@@ -34,15 +34,15 @@ export class AlgoSafeExactAvmScheme implements SchemeNetworkClient {
 
   constructor(
     private readonly signer: ClientAvmSigner,
-    private readonly config?: ClientAvmConfig,
+    private readonly config?: ClientAvmConfig & { safe?: Partial<SafePaymentConfig> },
   ) {}
 
   async createPaymentPayload(
     x402Version: number,
     paymentRequirements: PaymentRequirements,
   ): Promise<PaymentPayloadResult> {
-    const { extra, network } = paymentRequirements;
-    const safeConfig = this.getSafeConfig(extra);
+    const { network } = paymentRequirements;
+    const safeConfig = this.getSafeConfig();
     const algorandClient = this.getAlgorandClient(network);
     const safeClient = await this.getSafeClient(algorandClient, safeConfig.appId);
     const transactions: AlgokitTransaction[] = [];
@@ -145,31 +145,16 @@ export class AlgoSafeExactAvmScheme implements SchemeNetworkClient {
     }) as AlgoSafeClientInstance;
   }
 
-  private getSafeConfig(extra: PaymentRequirements['extra']): SafePaymentConfig {
+  /**
+   * The safe, group and proposal come only from the buyer's own config. The seller's 402 response
+   * must never choose them: it could name an unrelated ready proposal and have it executed.
+   */
+  private getSafeConfig(): SafePaymentConfig {
     return {
-      appId: this.toBigInt(extra?.algoSafeAppId ?? extra?.safeAppId ?? DEFAULT_SAFE_APP_ID, 'algoSafeAppId'),
-      groupId: this.toBigInt(extra?.algoSafeGroupId ?? extra?.safeGroupId ?? DEFAULT_SAFE_GROUP_ID, 'algoSafeGroupId'),
-      proposalId:
-        extra?.algoSafeProposalId === undefined && extra?.safeProposalId === undefined
-          ? undefined
-          : this.toBigInt(extra?.algoSafeProposalId ?? extra?.safeProposalId ?? 0n, 'algoSafeProposalId'),
+      appId: this.config?.safe?.appId ?? DEFAULT_SAFE_APP_ID,
+      groupId: this.config?.safe?.groupId ?? DEFAULT_SAFE_GROUP_ID,
+      proposalId: this.config?.safe?.proposalId,
     };
-  }
-
-  private toBigInt(value: unknown, fieldName: string): bigint {
-    if (typeof value === 'bigint') {
-      return value;
-    }
-
-    if (typeof value === 'number' && Number.isFinite(value)) {
-      return BigInt(value);
-    }
-
-    if (typeof value === 'string' && value.trim()) {
-      return BigInt(value.trim());
-    }
-
-    throw new Error(`${fieldName} must be a bigint-compatible value.`);
   }
 
   private getAssetId(asset: string): bigint {

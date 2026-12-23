@@ -4,16 +4,15 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { DEFAULT_NETWORK_CONFIG, NetworkId, WalletManager, WalletProvider } from '@txnlab/use-wallet-react'
 import { defly } from '@txnlab/use-wallet-defly'
 import { kmd as kmdWallet } from '@txnlab/use-wallet-kmd'
-import { pera } from '@perawallet/use-wallet-pera'
 import { walletConnect } from '@txnlab/use-wallet-walletconnect'
 import { biatec } from 'biatec-wallet-use-wallet-client'
 import { SnackbarProvider } from 'notistack'
 import { useMemo } from 'react'
 import { RouterProvider } from 'react-router-dom'
-import { PeraDiscoverAutoConnect } from './components/PeraDiscoverAutoConnect'
 import { router } from './routes'
 import { ServiceProvider, services } from './services'
 import { env } from './lib/env'
+import { peraWithDiscover } from './lib/peraDiscover'
 import { getAlgodConfigFromViteEnvironment, getKmdConfigFromViteEnvironment } from './utils/network/getAlgoClientConfigs'
 
 const walletConnectProjectId = env.walletConnectProjectId
@@ -30,7 +29,7 @@ const walletConnectOptions = {
 
 const browserWallets = [
   defly(),
-  pera(),
+  peraWithDiscover(),
   walletConnect(walletConnectOptions),
   // Biatec Wallet has its own adapter in v5 (Direct popup + Liquid Auth, plus WalletConnect via the shared project id).
   biatec({ projectId: walletConnectProjectId }),
@@ -131,7 +130,6 @@ export default function App() {
     <QueryClientProvider client={queryClient}>
       <SnackbarProvider maxSnack={3}>
         <WalletProvider manager={walletManager}>
-          <PeraDiscoverAutoConnect />
           <ServiceProvider value={services}>
             <RouterProvider router={router} />
           </ServiceProvider>
