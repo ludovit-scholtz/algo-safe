@@ -129,7 +129,10 @@ export class AlgoSafeExactAvmScheme implements SchemeNetworkClient {
 
     algorandClient.setSigner(this.signer.address, algokitSigner.signer as unknown as never);
 
-    const clientVersion = await getAlgoSafeContractVersion(algorandClient.client.algod as never, appId);
+    // algo-safe expects the algosdk request style (`.do()`); AlgoKit Utils v10 returns the app directly.
+    const { algod } = algorandClient.client;
+    const appLookup = { getApplicationByID: (id: number) => ({ do: () => algod.applicationById(id) }) };
+    const clientVersion = await getAlgoSafeContractVersion(appLookup as never, appId);
 
     return algorandClient.client.getTypedAppClientById(getClient(clientVersion ?? 'latest') as never, {
       appId,
@@ -183,8 +186,13 @@ export class AlgoSafeExactAvmScheme implements SchemeNetworkClient {
     // (removed from the latest ABI), so it is absent from the client union —
     // this flow targets an older safe resolved by version detection above.
     const createTransaction = safeClient.createTransaction as unknown as {
-      proposeAssetTransfer: (params: unknown) => Promise<{ transactions: unknown[] }>;
+      proposeAssetTransfer?: (params: unknown) => Promise<{ transactions: unknown[] }>;
     };
+    if (!createTransaction.proposeAssetTransfer) {
+      throw new Error(
+        `Safe ${appId} runs a contract version this x402 client does not support yet: it can only pay from safes that still have proposeAssetTransfer.`,
+      );
+    }
     return createTransaction.proposeAssetTransfer({
       args: {
         groupId,
