@@ -41,6 +41,7 @@ import { getKnownAssets, getNativeAssetMetadata } from '../lib/assetMetadata'
 import { formatUnits, getZeroAddress } from '../lib/onChainSafe'
 import { useSafeId } from '../lib/SafeContext'
 import type { TFunction } from 'i18next'
+import { adminChangeArgs } from '../services/adminChange'
 import type { AssetSymbol } from '../services/types'
 
 const TX_VALIDITY_WINDOW = 200
@@ -66,24 +67,6 @@ type SpendingAssetOption = {
   balanceDisplay: string
   isNative: boolean
 }
-
-type AdminChangeTuple = [
-  bigint,
-  bigint,
-  string,
-  string,
-  bigint,
-  string,
-  bigint,
-  bigint,
-  bigint,
-  bigint,
-  bigint,
-  bigint,
-  bigint,
-  bigint,
-  bigint,
-]
 
 function getCurrentRound(status: Record<string, unknown>) {
   const candidate = status.lastRound ?? status['last-round']
@@ -111,26 +94,6 @@ function accountTypeLabel(accountType: number, t: TFunction<'signers'>) {
 
 function flagSet(mask: number, flag: bigint) {
   return (mask & Number(flag)) !== 0
-}
-
-function toAdminChangeTuple(change: AdminChange): AdminChangeTuple {
-  return [
-    change.changeType,
-    change.targetGroupId,
-    change.groupName,
-    change.memberAddr,
-    change.memberType,
-    change.memberLabel,
-    change.threshold,
-    change.adminPrivileges,
-    change.allowedActions,
-    change.limitAssetId,
-    change.dailyLimit,
-    change.monthlyLimit,
-    change.cooldownRounds,
-    change.activeFlag,
-    change.guardAmount,
-  ]
 }
 
 export function SignerGroupManagementPage() {
@@ -355,10 +318,7 @@ export function SignerGroupManagementPage() {
       const status = (await algodClient.status().do()) as unknown as Record<string, unknown>
       const expiryRound = getCurrentRound(status) + 2000n
       const result = await appClient.send.proposeAdminChange({
-        // The versioned-client union types the args as the intersection of every
-        // contract version's shape, which no single value satisfies — narrow cast.
-        // eslint-disable-next-line @typescript-eslint/no-explicit-any
-        args: [BigInt(selectedAdminGroupId), toAdminChangeTuple(change) as unknown as AdminChange, expiryRound, 0n] as any,
+        args: adminChangeArgs(BigInt(selectedAdminGroupId), change, expiryRound),
         maxFee: PROPOSAL_MAX_FEE,
         coverAppCallInnerTransactionFees: true,
         populateAppCallResources: true,
@@ -637,8 +597,7 @@ export function SignerGroupManagementPage() {
       })
 
       const result = await appClient.send.proposeAdminChange({
-        // eslint-disable-next-line @typescript-eslint/no-explicit-any
-        args: [BigInt(groupId), toAdminChangeTuple(change) as unknown as AdminChange, expiryRound, 0n] as any,
+        args: adminChangeArgs(BigInt(groupId), change, expiryRound),
         maxFee: PROPOSAL_MAX_FEE,
         coverAppCallInnerTransactionFees: true,
         populateAppCallResources: true,

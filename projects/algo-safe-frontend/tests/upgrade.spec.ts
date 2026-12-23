@@ -3,7 +3,7 @@ import { expect, test } from '@playwright/test'
 import { ACT_ALL, AlgoSafeFactory, deployValidator, fetchAlgoSafeSignerGroupDetail, GT_STANDARD, PRIV_ALL } from 'algo-safe'
 import algosdk from 'algosdk'
 import { approveLiveProposal, executeLiveProposal } from '../src/services/algoSafeProposals'
-import { proposeMigrationRekey, upgradeSafeToLatest } from '../src/services/algoSafeMigration'
+import { fetchSafeRekeyedAddresses, proposeMigrationRekey, proposeRekeyedAddressChange, upgradeSafeToLatest } from '../src/services/algoSafeMigration'
 import type { Safe } from '../src/services/types'
 
 // Full safe-upgrade e2e against AlgoKit LocalNet (`algokit localnet start`):
@@ -125,13 +125,30 @@ test.describe('Safe upgrade (LocalNet)', () => {
       network: 'localnet',
     }
 
-    // --- Step 1: deploy + clone via the frontend migration service. --------
     const adminOneContext = {
       algodClient,
       safe: oldSafe,
       activeAddress: adminOne.addr.toString(),
       transactionSigner: algosdk.makeBasicAccountTransactionSigner(adminOne),
     }
+    const adminTwoContext = {
+      algodClient,
+      safe: oldSafe,
+      activeAddress: adminTwo.addr.toString(),
+      transactionSigner: algosdk.makeBasicAccountTransactionSigner(adminTwo),
+    }
+
+    // --- Registry: add and remove an entry through the frontend service. ---
+    const external = algosdk.generateAccount().addr.toString()
+    for (const action of ['add', 'remove'] as const) {
+      const change = await proposeRekeyedAddressChange(adminOneContext, { adminGroupId: 1n, action, address: external, label: 'ops' })
+      await approveLiveProposal(adminTwoContext, change.proposalId)
+      await executeLiveProposal(adminOneContext, change.proposalId)
+      const registered = (await fetchSafeRekeyedAddresses(adminOneContext)).map((record) => record.address)
+      expect(registered.includes(external)).toBe(action === 'add')
+    }
+
+    // --- Step 1: deploy + clone via the frontend migration service. --------
     const upgrade = await upgradeSafeToLatest(adminOneContext)
     expect(upgrade.config.groups).toHaveLength(1)
     expect(upgrade.config.groups[0].seed.threshold).toBe(2n)
@@ -148,12 +165,6 @@ test.describe('Safe upgrade (LocalNet)', () => {
     // Not executable yet: only the proposer's auto-approval (1 of 2).
     await expect(executeLiveProposal(adminOneContext, proposalId)).rejects.toThrow()
 
-    const adminTwoContext = {
-      algodClient,
-      safe: oldSafe,
-      activeAddress: adminTwo.addr.toString(),
-      transactionSigner: algosdk.makeBasicAccountTransactionSigner(adminTwo),
-    }
     await approveLiveProposal(adminTwoContext, proposalId)
     const executed = await executeLiveProposal(adminOneContext, proposalId)
     expect(executed.proposal.status).toBe('executed')
