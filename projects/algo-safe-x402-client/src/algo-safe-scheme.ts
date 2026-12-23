@@ -7,7 +7,7 @@ import {
   Transaction as AlgokitTransaction,
 } from '@algorandfoundation/algokit-utils/transact';
 import algosdk from 'algosdk';
-import { getAlgoSafeContractVersion, getClient, readProposal, readSafeConfig, TX_ASSET } from 'algo-safe';
+import { getAlgoSafeContractVersion, getClient, readSafeConfig, TX_ASSET } from 'algo-safe';
 import type { PaymentPayloadResult, PaymentRequirements, SchemeNetworkClient } from '@x402/core/types';
 import type { ClientAvmConfig, ClientAvmSigner, ExactAvmPayloadV2 } from '@x402/avm';
 import { findDefaultAsset, getAlgokitSigner, isTestnetNetwork } from '@x402/avm';
@@ -22,7 +22,6 @@ const EXECUTION_CALL_MAX_FEE = algo(0.2);
 type SafePaymentConfig = {
   appId: bigint;
   groupId: bigint;
-  proposalId?: bigint;
 };
 
 type AlgoSafeClientInstance = InstanceType<ReturnType<typeof getClient>>;
@@ -47,30 +46,23 @@ export class AlgoSafeExactAvmScheme implements SchemeNetworkClient {
     const safeClient = await this.getSafeClient(algorandClient, safeConfig.appId);
     const transactions: AlgokitTransaction[] = [];
 
-    const proposalId = safeConfig.proposalId ?? (await this.getNextProposalId(safeClient));
+    const proposalId = await this.getNextProposalId(safeClient);
 
-    if (safeConfig.proposalId === undefined) {
-      const proposalCall = await this.createAssetTransferProposal(
-        safeClient,
-        safeConfig.appId,
-        safeConfig.groupId,
-        proposalId,
-        paymentRequirements,
-        x402Version,
-      );
-      transactions.push(...proposalCall.transactions.map(unwrapTransaction));
-    }
+    const proposalCall = await this.createAssetTransferProposal(
+      safeClient,
+      safeConfig.appId,
+      safeConfig.groupId,
+      proposalId,
+      paymentRequirements,
+      x402Version,
+    );
+    transactions.push(...proposalCall.transactions.map(unwrapTransaction));
 
-    const payloadType =
-      safeConfig.proposalId === undefined
-        ? TX_ASSET
-        : // eslint-disable-next-line @typescript-eslint/no-explicit-any
-          ((await readProposal(safeClient as any, proposalId))?.payloadType ?? TX_ASSET);
     const executeBoxReferences = getExecuteBoxReferences(
       safeConfig.appId,
       proposalId,
       safeConfig.groupId,
-      payloadType,
+      TX_ASSET,
     );
 
     const executeCall = await safeClient.createTransaction.executeProposal({
@@ -146,14 +138,14 @@ export class AlgoSafeExactAvmScheme implements SchemeNetworkClient {
   }
 
   /**
-   * The safe, group and proposal come only from the buyer's own config. The seller's 402 response
-   * must never choose them: it could name an unrelated ready proposal and have it executed.
+   * The safe and group come only from the buyer's own config, never from the seller's 402 response.
+   * Every payment builds its own proposal from the quoted requirements, so an existing, unrelated
+   * proposal can never be executed.
    */
   private getSafeConfig(): SafePaymentConfig {
     return {
       appId: this.config?.safe?.appId ?? DEFAULT_SAFE_APP_ID,
       groupId: this.config?.safe?.groupId ?? DEFAULT_SAFE_GROUP_ID,
-      proposalId: this.config?.safe?.proposalId,
     };
   }
 
