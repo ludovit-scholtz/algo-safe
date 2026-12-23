@@ -6,34 +6,46 @@ const PARKED_SESSION_KEY = 'walletconnect-pera'
 const PERA_SESSION_KEY = 'PeraWallet.WalletConnect'
 const PERA_WALLET_KEY = 'PeraWallet.Wallet'
 
-function storedAccounts(key: string): string {
+function readStored(key: string): { type?: string; accounts: string } {
   try {
-    const accounts: unknown = JSON.parse(localStorage.getItem(key) ?? 'null')?.accounts
-    return Array.isArray(accounts) ? accounts.join() : ''
+    const value = JSON.parse(localStorage.getItem(key) ?? 'null')
+    return { type: value?.type, accounts: Array.isArray(value?.accounts) ? value.accounts.join() : '' }
   } catch {
-    return ''
+    return { accounts: '' }
   }
 }
 
 /**
- * The previous adapter (@txnlab/use-wallet-pera) parked Pera's session under its own key while
- * another wallet was active. Pera only migrates the shared `walletconnect` key, so without this
- * those users would be logged out of Pera by the upgrade. As in Pera's own migration, a session is
- * Pera's only if its accounts match the saved wallet; a live shared session wins over a parked one,
- * unless the shared session is Defly's, which can hold the same account.
+ * Moves the session of the previous adapter (@txnlab/use-wallet-pera) to where Pera now keeps it.
+ *
+ * Pera and Defly used to share the `walletconnect` key, parking Pera's session separately while
+ * Defly used it. Pera's own migration claims whatever is in the shared key if the accounts match,
+ * so with the same account in both wallets it would take Defly's session and log Defly out.
+ *
+ * Returns false when Pera has no session left to resume and the shared one is Defly's.
  */
-function migrateParkedSession(activeWallet: string | null) {
-  const parked = localStorage.getItem(PARKED_SESSION_KEY)
-  const accounts = storedAccounts(PERA_WALLET_KEY)
-  if (!parked || !accounts || localStorage.getItem(PERA_SESSION_KEY)) return
+function preparePeraSession(activeWallet: string | null): boolean {
+  const { type, accounts } = readStored(PERA_WALLET_KEY)
+  if (type !== 'pera-wallet' || !accounts || localStorage.getItem(PERA_SESSION_KEY)) return true
+
   // Defly keeps its session in the shared key unless Pera took over, which parks it separately.
   const sharedIsDefly =
     activeWallet === 'defly' ||
     (activeWallet !== 'pera' && !!localStorage.getItem('DeflyWallet.Wallet') && !localStorage.getItem('walletconnect-defly'))
-  const sharedIsPera = !sharedIsDefly && storedAccounts(SHARED_SESSION_KEY) === accounts
-  if (sharedIsPera || storedAccounts(PARKED_SESSION_KEY) !== accounts) return
-  localStorage.setItem(PERA_SESSION_KEY, parked)
-  localStorage.removeItem(PARKED_SESSION_KEY)
+  const sharedMatches = readStored(SHARED_SESSION_KEY).accounts === accounts
+  if (sharedMatches && !sharedIsDefly) return true
+
+  const parked = localStorage.getItem(PARKED_SESSION_KEY)
+  if (parked && readStored(PARKED_SESSION_KEY).accounts === accounts) {
+    localStorage.setItem(PERA_SESSION_KEY, parked)
+    localStorage.removeItem(PARKED_SESSION_KEY)
+    return true
+  }
+  if (!sharedMatches) return true
+
+  // Without its saved wallet Pera cannot claim the shared session, now or on a later connect.
+  localStorage.removeItem(PERA_WALLET_KEY)
+  return false
 }
 
 /**
@@ -56,7 +68,10 @@ class PeraDiscoverAdapter extends PeraAdapter {
           this.logger.warn('Pera Discover auto-connect failed:', error)
         }
       }
-      if (this.store.getWalletState()) migrateParkedSession(this.store.getActiveWallet())
+      if (this.store.getWalletState() && !preparePeraSession(this.store.getActiveWallet())) {
+        this.onDisconnect()
+        return
+      }
       await resumeSavedSession()
     }
   }

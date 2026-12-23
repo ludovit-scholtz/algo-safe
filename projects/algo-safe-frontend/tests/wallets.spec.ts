@@ -35,7 +35,7 @@ test.describe('wallet picker (use-wallet v5)', () => {
     })
   })
 
-  for (const { name, activeWallet, liveSession, expectedTopic, sharedAfter } of [
+  for (const { name, activeWallet, liveSession, parkedSession = true, expectedTopic, sharedAfter } of [
     { name: 'a session parked while Defly was active', activeWallet: 'defly', liveSession: false, expectedTopic: 'parked' },
     {
       name: "the parked session apart from Defly's live one for the same account",
@@ -51,12 +51,20 @@ test.describe('wallet picker (use-wallet v5)', () => {
       expectedTopic: 'parked',
       sharedAfter: 'live',
     },
+    {
+      name: "Defly's live session when Pera has none left",
+      activeWallet: 'defly',
+      liveSession: true,
+      parkedSession: false,
+      expectedTopic: null,
+      sharedAfter: 'live',
+    },
     { name: 'the live session over a stale parked one', activeWallet: 'pera', liveSession: true, expectedTopic: 'live' },
   ]) {
     test(`after replacing the old Pera adapter, keeps ${name}`, async ({ page }) => {
       const address = 'ZMFK2OI7ZBD2U27ISERZC4S6LKM6WMFJPZQ4MYNJDZ2VNBNMBA67RA22AA'
       await page.addInitScript(
-        ({ address, activeWallet, liveSession }) => {
+        ({ address, activeWallet, liveSession, parkedSession }) => {
           if (localStorage.getItem('seeded')) return
           const account = { name: 'Account 1', address }
           const wallet = { accounts: [account], activeAccount: account }
@@ -88,18 +96,23 @@ test.describe('wallet picker (use-wallet v5)', () => {
               'DeflyWallet.Wallet',
               JSON.stringify({ type: 'defly-wallet', accounts: [address], selectedAccount: address }),
             )
-          localStorage.setItem('walletconnect-pera', session('parked'))
+          if (parkedSession) localStorage.setItem('walletconnect-pera', session('parked'))
           if (liveSession) localStorage.setItem('walletconnect', session('live'))
         },
-        { address, activeWallet, liveSession },
+        { address, activeWallet, liveSession, parkedSession },
       )
       await page.goto('/')
 
       const peraSession = () => page.evaluate(() => localStorage.getItem('PeraWallet.WalletConnect') ?? '')
-      await expect.poll(peraSession, { timeout: 15000 }).toContain(`"handshakeTopic":"${expectedTopic}"`)
+      if (expectedTopic) {
+        await expect.poll(peraSession, { timeout: 15000 }).toContain(`"handshakeTopic":"${expectedTopic}"`)
+      } else {
+        await expect.poll(() => page.evaluate(() => localStorage.getItem('PeraWallet.Wallet')), { timeout: 15000 }).toBeNull()
+      }
       await page.waitForTimeout(2000)
       const state = await page.evaluate(() => JSON.parse(localStorage.getItem('@txnlab/use-wallet:v5') ?? '{}'))
-      expect(state.wallets.pera?.accounts[0].address).toBe(address)
+      expect(state.wallets.pera?.accounts[0].address).toBe(expectedTopic ? address : undefined)
+      if (!expectedTopic) expect(await peraSession()).toBe('')
       if (sharedAfter) {
         const shared = await page.evaluate(() => localStorage.getItem('walletconnect') ?? '')
         expect(shared).toContain(`"handshakeTopic":"${sharedAfter}"`)
