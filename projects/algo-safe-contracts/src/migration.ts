@@ -4,7 +4,7 @@ import { buildAlgoSafeAppClient, listAssetGuards, readMember, readSafeConfig, re
 import { resolveValidatorAppId } from './validator'
 import { AlgoSafeFactory } from './latest-client'
 import { LATEST_CONTRACT_HASH } from './get-client'
-import { getAlgoSafeContractVersion, isOlderContractVersion } from './version'
+import { getAlgoSafeContractVersion, isOlderContractVersion, MODERN_ABI_CONTRACT_HASHES } from './version'
 import { createRekeySafeTxn, toSafeTxnGroup, ZERO_ADDR, type SafeTxnTuple } from './safe-tx'
 import { ACT_PAY, ACT_AXFER, GT_CUSTODIAN } from './constants'
 
@@ -204,7 +204,7 @@ export async function fetchSafeCloneConfig(
     if (groupType === GT_CUSTODIAN) {
       const sanitized = allowedActions & (ACT_PAY | ACT_AXFER)
       if (sanitized !== allowedActions) {
-        // eslint-disable-next-line no-console
+         
         console.warn(
           `Custodian group ${groupId} ("${String(group.name)}") holds allowedActions=${allowedActions} beyond pay/axfer; ` +
             `masking to ${sanitized} for the clone (custodian groups may only hold ACT_PAY|ACT_AXFER as of v3.1.0).`,
@@ -443,7 +443,11 @@ async function readAuthAddress(algodClient: algosdk.Algodv2, address: string): P
 export type SafeMigrationState = {
   /** The address controlling the safe's own account: the safe itself, or its successor once migrated. */
   custodian: string
-  /** Registered addresses now rekeyed to another account, so a migration has started. */
+  /**
+   * Registered addresses now rekeyed to another account, so a migration has started.
+   * Addresses still held by a registered predecessor are left out: a fresh clone
+   * has yet to receive those.
+   */
   movedAddresses: string[]
 }
 
@@ -461,7 +465,7 @@ export async function readSafeMigrationState(
     [safeAddress, ...registered].map((address) => readAuthAddress(algodClient, address)),
   )
   const movedAddresses = registered.filter(
-    (address, index) => address !== safeAddress && ![address, safeAddress].includes(authAddresses[index]),
+    (address, index) => address !== safeAddress && ![safeAddress, ...registered].includes(authAddresses[index]),
   )
   return { custodian, movedAddresses }
 }
@@ -492,7 +496,9 @@ export async function checkMigrationTarget(
   })
   // An unrecognised program is reported as 'latest', never by its hash.
   if (newVersion === 'latest') return 'not-a-safe'
-  if (isOlderContractVersion(newVersion, await getAlgoSafeContractVersion(algodClient, BigInt(params.appId)))) {
+  const oldVersion = await getAlgoSafeContractVersion(algodClient, BigInt(params.appId))
+  // Versions outside the modern list have no order among themselves, so none of them is accepted.
+  if (!MODERN_ABI_CONTRACT_HASHES.includes(newVersion) || isOlderContractVersion(newVersion, oldVersion)) {
     return 'outdated'
   }
 

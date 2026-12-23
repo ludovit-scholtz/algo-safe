@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs'
 import { Config } from '@algorandfoundation/algokit-utils'
 import { algorandFixture } from '@algorandfoundation/algokit-utils/testing'
 import algosdk from 'algosdk'
@@ -2677,7 +2678,7 @@ describe('AlgoSafe contract', () => {
       })
       plans.push(plan)
     } while (!plans[plans.length - 1].isFinal)
-    const client = localnet.algorand.client.getTypedAppClientById(AlgoSafeClient, { appId: cloned.appId, defaultSender: deployer })
+    const client = localnet.algorand.client.getTypedAppClientById(AlgoSafeClient, { appId: cloned.appId, defaultSender: deployer.addr })
     return { client, plans }
   }
 
@@ -2777,6 +2778,12 @@ describe('AlgoSafe contract', () => {
     })
     await governAdminChange(client, 1n, mkAdminChange({ changeType: ADM_ADD_REKEYED_ADDR, memberAddr: late.toString() }))
 
+    // The clone has yet to receive this address, which must not look like a migration of its own.
+    const newClient = localnet.algorand.client.getTypedAppClientById(AlgoSafeClient, { appId: cloned.appId, defaultSender: deployer.addr })
+    await governAdminChange(newClient, 1n, mkAdminChange({ changeType: ADM_ADD_REKEYED_ADDR, memberAddr: late.toString() }))
+    expect((await readSafeMigrationState(algod, cloned.appId)).movedAddresses).toEqual([])
+    await governAdminChange(newClient, 1n, mkAdminChange({ changeType: ADM_REMOVE_REKEYED_ADDR, memberAddr: late.toString() }))
+
     const plan = await planMigrationRekey(algod, { appId: client.appId, newSafeAppId: cloned.appId })
     expect(plan.addresses).toEqual([late.toString()])
     expect(plan.missingOnNewSafe).toEqual([late.toString()])
@@ -2832,6 +2839,15 @@ describe('AlgoSafe contract', () => {
 
     const { client: seeding } = await deploy()
     expect(await check(seeding.appId)).toBe('not-finalized')
+
+    // Pre-v3 versions are never accepted, not even when the source is one too.
+    const v18Hash = 'd66a4b63aab9d09dab6db4b0babb2d2a0931c46a612c7e59e29591722a107d10'
+    const appSpec = readFileSync(`clients/${v18Hash}/AlgoSafe.arc56.json`, 'utf8')
+    const { result: v18 } = await localnet.algorand.client
+      .getAppFactory({ appSpec, defaultSender: deployer })
+      .send.create({ method: 'createApplication', args: ['Old Safe'], suppressLog: true })
+    expect(await check(v18.appId)).toBe('outdated')
+    expect(await checkMigrationTarget(algod, { appId: v18.appId, newSafeAppId: v18.appId })).toBe('outdated')
 
     // Guards may be missing or lower on the new safe, never higher.
     const newClient = localnet.algorand.client.getTypedAppClientById(AlgoSafeClient, { appId: cloned.appId, defaultSender: deployer.addr })
