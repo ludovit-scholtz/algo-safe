@@ -1,5 +1,6 @@
 import { pera, PeraAdapter } from '@perawallet/use-wallet-pera'
 import type { State, WalletAdapterConfig } from '@txnlab/use-wallet'
+import { isPeraDiscoverUserAgent } from './peraUserAgent'
 
 const SHARED_SESSION_KEY = 'walletconnect'
 const PARKED_SESSION_KEY = 'walletconnect-pera'
@@ -72,7 +73,7 @@ class PeraDiscoverAdapter extends PeraAdapter {
         return
       }
       const isFirstVisit = !isConnected && !this.store.getActiveWallet()
-      if (isFirstVisit && window.navigator.userAgent.includes('pera')) {
+      if (isFirstVisit && isPeraDiscoverUserAgent(window.navigator.userAgent)) {
         try {
           await this.connect()
           return
