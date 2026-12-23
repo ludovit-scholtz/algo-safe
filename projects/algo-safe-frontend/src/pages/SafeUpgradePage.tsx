@@ -21,6 +21,7 @@ import {
 import { useSafeId } from '../lib/SafeContext'
 import {
   assertMigrationTarget,
+  fetchCooldownEndRound,
   fetchMigrationPlan,
   fetchMigrationState,
   fetchSafeRekeyedAddresses,
@@ -112,6 +113,17 @@ export function SafeUpgradePage() {
     enabled: Boolean(safe && upgradeTarget && migrationState && !isMigrated),
     retry: false,
     queryFn: () => fetchMigrationPlan(context, BigInt(upgradeTarget!.appId)),
+  })
+  const { data: cooldownEnd } = useQuery({
+    queryKey: ['migration-cooldown', safeId, safe?.appId, adminGroupId],
+    enabled: Boolean(migrationPlan),
+    queryFn: async () => {
+      const [{ lastRound }, end] = await Promise.all([
+        algodClient.status().do(),
+        fetchCooldownEndRound(context, BigInt(adminGroupId || '1')),
+      ])
+      return end > lastRound ? end.toString() : null
+    },
   })
 
   // Never offer a second clone once anything has moved: custody would be split. This relies on
@@ -372,6 +384,11 @@ export function SafeUpgradePage() {
                   <Button type="button" variant="ghost" onClick={handleChangeTarget} data-test-id="change-upgrade-target">
                     {t('upgrade.changeTarget')}
                   </Button>
+                )}
+                {migrationPlan && cooldownEnd && (
+                  <p className="mt-1 text-xs text-warn" data-test-id="migration-cooldown">
+                    {t('upgrade.cooldownHint', { round: cooldownEnd })}
+                  </p>
                 )}
                 {migrationPlan && !migrationPlan.isFinal && (
                   <p className="mt-1 text-xs text-on-surface" data-test-id="migration-batch-hint">

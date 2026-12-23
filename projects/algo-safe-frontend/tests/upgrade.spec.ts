@@ -3,7 +3,7 @@ import { expect, test } from '@playwright/test'
 import { ACT_ALL, AlgoSafeFactory, deployValidator, fetchAlgoSafeSignerGroupDetail, GT_STANDARD, PRIV_ALL } from 'algo-safe'
 import algosdk from 'algosdk'
 import { approveLiveProposal, executeLiveProposal } from '../src/services/algoSafeProposals'
-import { fetchSafeRekeyedAddresses, proposeMigrationRekey, proposeRekeyedAddressChange, upgradeSafeToLatest } from '../src/services/algoSafeMigration'
+import { fetchCooldownEndRound, fetchSafeRekeyedAddresses, proposeMigrationRekey, proposeRekeyedAddressChange, upgradeSafeToLatest } from '../src/services/algoSafeMigration'
 import type { Safe } from '../src/services/types'
 
 // Full safe-upgrade e2e against AlgoKit LocalNet (`algokit localnet start`):
@@ -88,7 +88,7 @@ test.describe('Safe upgrade (LocalNet)', () => {
           limitAssetId: 0n,
           dailyLimit: 0n,
           monthlyLimit: 0n,
-          cooldownRounds: 0n,
+          cooldownRounds: 40n,
           groupType: GT_STANDARD,
         },
         members: [
@@ -200,9 +200,15 @@ test.describe('Safe upgrade (LocalNet)', () => {
     const secondUpgrade = await upgradeSafeToLatest(secondContext(adminOne))
     // Five addresses besides the second safe itself, so this takes two proposals.
     for (const isFinal of [false, true]) {
-      const migration = await proposeMigrationRekey(secondContext(adminOne), { groupId: 1n, newSafeAppId: secondUpgrade.appId })
+      const migration = await proposeMigrationRekey(secondContext(adminOne), { groupId: 1n, newSafeAppId: secondUpgrade.appId, expiryRounds: 15n })
       expect(migration.isFinal).toBe(isFinal)
       await approveLiveProposal(secondContext(adminTwo), migration.proposalId)
+      // The second batch waits for the group's cooldown and must still be valid afterwards.
+      const cooldownEnd = await fetchCooldownEndRound(secondContext(adminOne), 1n)
+      expect(cooldownEnd > 0n).toBe(isFinal)
+      while ((await algodClient.status().do()).lastRound + 1n < cooldownEnd) {
+        await algorand.send.payment({ sender: dispenser.addr, receiver: dispenser.addr, amount: microAlgo(0n), note: `${Math.random()}`, suppressLog: true })
+      }
       await executeLiveProposal(secondContext(adminOne), migration.proposalId)
     }
     for (const address of [oldSafe.address, secondSafe.address, ...externals.map((external) => external.addr.toString())]) {

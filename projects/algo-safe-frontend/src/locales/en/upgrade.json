@@ -54,7 +54,8 @@
     "useExisting": "Continue with this safe",
     "migrated": "This safe has been migrated. It is now controlled by:",
     "changeTarget": "Use a different new safe",
-    "started": "A migration has already started: these addresses are controlled by another account. Enter the App ID of the new safe above to continue."
+    "started": "A migration has already started: these addresses are controlled by another account. Enter the App ID of the new safe above to continue. If they were released on purpose, remove them from the registry first.",
+    "cooldownHint": "This group's cooldown blocks execution until round {{round}}. The proposal stays valid until after that."
   },
   "registry": {
     "title": "Rekeyed Addresses",

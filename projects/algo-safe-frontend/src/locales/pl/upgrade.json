@@ -54,7 +54,8 @@
     "useExisting": "Kontynuuj z tym sejfem",
     "migrated": "Ten sejf został zmigrowany. Teraz kontroluje go:",
     "changeTarget": "Użyj innego nowego sejfu",
-    "started": "Migracja już się rozpoczęła: te adresy kontroluje inne konto. Aby kontynuować, podaj powyżej App ID nowego sejfu."
+    "started": "Migracja już się rozpoczęła: te adresy kontroluje inne konto. Aby kontynuować, podaj powyżej App ID nowego sejfu. Jeśli zwolniono je celowo, najpierw usuń je z rejestru.",
+    "cooldownHint": "Okres oczekiwania tej grupy blokuje wykonanie do rundy {{round}}. Propozycja pozostanie ważna także później."
   },
   "registry": {
     "title": "Adresy z rekey",

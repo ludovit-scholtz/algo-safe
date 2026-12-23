@@ -54,7 +54,8 @@
     "useExisting": "Mit diesem Safe fortfahren",
     "migrated": "Dieser Safe wurde migriert. Er wird jetzt kontrolliert von:",
     "changeTarget": "Anderen neuen Safe verwenden",
-    "started": "Eine Migration wurde bereits begonnen: Diese Adressen werden von einem anderen Konto kontrolliert. Geben Sie oben die App-ID des neuen Safes ein, um fortzufahren."
+    "started": "Eine Migration wurde bereits begonnen: Diese Adressen werden von einem anderen Konto kontrolliert. Geben Sie oben die App-ID des neuen Safes ein, um fortzufahren. Wurden sie absichtlich freigegeben, entfernen Sie sie zuerst aus der Registry.",
+    "cooldownHint": "Die Wartezeit dieser Gruppe verhindert die Ausführung bis Runde {{round}}. Der Vorschlag bleibt darüber hinaus gültig."
   },
   "registry": {
     "title": "Rekey-Adressen",

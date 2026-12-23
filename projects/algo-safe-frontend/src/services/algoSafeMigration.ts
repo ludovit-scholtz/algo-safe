@@ -3,6 +3,7 @@ import { algo } from '@algorandfoundation/algokit-utils'
 import {
   ADM_ADD_REKEYED_ADDR,
   ADM_REMOVE_REKEYED_ADDR,
+  buildAlgoSafeAppClient,
   checkMigrationTarget,
   deployClonedSafe,
   deployValidator,
@@ -14,6 +15,7 @@ import {
   getClient,
   listRekeyedAddresses,
   planMigrationRekey,
+  readSignerGroup,
   readSafeMigrationState,
   type MigrationRekeyPlan,
   type RekeyedAddressRecord,
@@ -194,6 +196,15 @@ export async function upgradeSafeToLatest(
   return { ...result, config }
 }
 
+/** First round in which the group may execute its next transaction proposal; 0 when no cooldown applies. */
+export async function fetchCooldownEndRound(context: MigrationContext, groupId: bigint): Promise<bigint> {
+  const client = await buildAlgoSafeAppClient(context.algodClient, context.safe)
+  const group = await readSignerGroup(client, groupId)
+  // A group that never executed is exempt from its cooldown.
+  if (!group || group.cooldownRounds === 0n || group.lastExecutionRound === 0n) return 0n
+  return group.lastExecutionRound + group.cooldownRounds
+}
+
 /**
  * Step 2 of a safe upgrade: propose the migration rekey on the OLD safe — the
  * registered external addresses, then the old safe's own application account,
@@ -215,10 +226,16 @@ export async function proposeMigrationRekey(
   if (missingOnNewSafe.length > 0) {
     throw new Error(i18n.t('upgrade:errors.missingOnNewSafe'))
   }
+  // A batch cannot run until the group's cooldown ends, so it must not expire before that.
+  const [{ lastRound }, cooldownEnd] = await Promise.all([
+    context.algodClient.status().do(),
+    fetchCooldownEndRound(context, params.groupId),
+  ])
+  const cooldownLeft = cooldownEnd > lastRound ? cooldownEnd - lastRound : 0n
   const result = await proposeLiveTransactionGroup(context, {
     groupId: params.groupId,
     payload,
-    expiryRounds: params.expiryRounds ?? DEFAULT_EXPIRY_ROUNDS,
+    expiryRounds: cooldownLeft + (params.expiryRounds ?? DEFAULT_EXPIRY_ROUNDS),
   })
   return { ...result, isFinal }
 }

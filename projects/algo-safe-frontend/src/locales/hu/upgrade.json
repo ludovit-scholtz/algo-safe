@@ -54,7 +54,8 @@
     "useExisting": "Folytatás ezzel a széffel",
     "migrated": "Ez a széf már migrálva lett. Jelenlegi vezérlője:",
     "changeTarget": "Másik új széf használata",
-    "started": "A migráció már elkezdődött: ezeket a címeket egy másik számla vezérli. A folytatáshoz adja meg fent az új széf App ID-ját."
+    "started": "A migráció már elkezdődött: ezeket a címeket egy másik számla vezérli. A folytatáshoz adja meg fent az új széf App ID-ját. Ha szándékosan engedték el őket, először távolítsa el őket a nyilvántartásból.",
+    "cooldownHint": "A csoport várakozási ideje a(z) {{round}}. körig megakadályozza a végrehajtást. A javaslat azután is érvényes marad."
   },
   "registry": {
     "title": "Rekey-elt címek",

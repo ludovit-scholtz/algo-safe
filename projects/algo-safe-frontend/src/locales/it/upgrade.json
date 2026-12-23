@@ -54,7 +54,8 @@
     "useExisting": "Continua con questa cassaforte",
     "migrated": "Questa cassaforte è stata migrata. Ora è controllata da:",
     "changeTarget": "Usa un'altra nuova cassaforte",
-    "started": "Una migrazione è già iniziata: questi indirizzi sono controllati da un altro account. Inserisci sopra l'App ID della nuova cassaforte per continuare."
+    "started": "Una migrazione è già iniziata: questi indirizzi sono controllati da un altro account. Inserisci sopra l'App ID della nuova cassaforte per continuare. Se sono stati rilasciati di proposito, rimuovili prima dal registro.",
+    "cooldownHint": "Il periodo di attesa di questo gruppo blocca l'esecuzione fino al round {{round}}. La proposta resterà valida anche dopo."
   },
   "registry": {
     "title": "Indirizzi con rekey",

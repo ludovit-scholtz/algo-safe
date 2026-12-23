@@ -54,7 +54,8 @@
     "useExisting": "Pokračovať s týmto trezorom",
     "migrated": "Tento trezor bol migrovaný. Teraz ho ovláda:",
     "changeTarget": "Použiť iný nový trezor",
-    "started": "Migrácia sa už začala: tieto adresy ovláda iný účet. Ak chcete pokračovať, zadajte vyššie App ID nového trezora."
+    "started": "Migrácia sa už začala: tieto adresy ovláda iný účet. Ak chcete pokračovať, zadajte vyššie App ID nového trezora. Ak boli uvoľnené zámerne, najprv ich odstráňte z registra.",
+    "cooldownHint": "Čakacia lehota tejto skupiny blokuje vykonanie do kola {{round}}. Návrh zostane platný aj potom."
   },
   "registry": {
     "title": "Adresy s rekey",
