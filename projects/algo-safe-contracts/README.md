@@ -615,7 +615,7 @@ Admin change types: `ADM_CREATE_GROUP`, `ADM_ADD_MEMBER`, `ADM_REMOVE_MEMBER`, `
 
 ### Spending policies (limits, tracked asset, cooldown)
 
-`ADM_SET_POLICY` sets a group's allowed actions, spend limits, and execution cooldown in one change. Limits track **one asset per group** (`limitAssetId: 0n` = ALGO, otherwise that ASA) over fixed daily/monthly windows; `0n` means "no limit". A close-out counts the account's *entire swept balance* against the limit, so closes can't bypass it.
+`ADM_SET_POLICY` sets a group's allowed actions, spend limits, and execution cooldown in one change. Limits track **one asset per group** (`limitAssetId: 0n` = ALGO, otherwise that ASA) over fixed daily/monthly windows; `0n` means "no limit". A close-out counts the account's *entire swept balance* against the limit. The balance is read before any inner transaction runs, so (v3.5.0) a group with a daily or monthly limit cannot close out its limit asset *after* an app call in the same proposal: it reverts with `close-out after app call`, because the app call could have paid in funds the limit never saw. Close out first, or use a second proposal. Safes older than v3.5.0 lack this check: on those, do not give a limited group both `ACT_APPL` and `ACT_PAY`/`ACT_AXFER`.
 
 ```ts
 import { createAdminChange, ADM_SET_POLICY, ACT_PAY, ACT_AXFER } from 'algo-safe'

@@ -5,6 +5,7 @@ import algosdk from 'algosdk'
 import { beforeAll, beforeEach, describe, expect, test } from 'vitest'
 import {
   ACT_ALL,
+  ACT_APPL,
   ACT_AXFER,
   ACT_PAY,
   ACT_REKEY,
@@ -2894,6 +2895,227 @@ describe('AlgoSafe contract', () => {
     }
     expect(await findUnregisteredRekeyedAddresses(algorand.client.algod, indexer, client.appId)).toEqual([forgotten.toString()])
   }, 30_000)
+
+  // Pays its whole balance to the caller: an ASA when one is referenced, otherwise 1 ALGO.
+  const VAULT_TEAL = `#pragma version 10
+txn ApplicationID
+bz done
+txn NumAssets
+bz algo
+itxn_begin
+int axfer
+itxn_field TypeEnum
+txna Assets 0
+itxn_field XferAsset
+txna ApplicationArgs 0
+byte "optin"
+==
+bnz optin
+txn Sender
+itxn_field AssetReceiver
+global CurrentApplicationAddress
+txna Assets 0
+asset_holding_get AssetBalance
+pop
+itxn_field AssetAmount
+b submit
+optin:
+global CurrentApplicationAddress
+itxn_field AssetReceiver
+b submit
+algo:
+itxn_begin
+int pay
+itxn_field TypeEnum
+txna Accounts 1
+itxn_field Receiver
+int 1000000
+itxn_field Amount
+submit:
+int 0
+itxn_field Fee
+itxn_submit
+done:
+int 1`
+
+  const deployVault = async (deployer: algosdk.Account) => {
+    const algod = localnet.algorand.client.algod
+    const compile = async (teal: string) => new Uint8Array(Buffer.from((await algod.compile(Buffer.from(teal)).do()).result, 'base64'))
+    const createTxn = algosdk.makeApplicationCreateTxnFromObject({
+      sender: deployer.addr,
+      suggestedParams: await algod.getTransactionParams().do(),
+      onComplete: algosdk.OnApplicationComplete.NoOpOC,
+      approvalProgram: await compile(VAULT_TEAL),
+      clearProgram: await compile('#pragma version 10\nint 1'),
+      numLocalInts: 0,
+      numLocalByteSlices: 0,
+      numGlobalInts: 0,
+      numGlobalByteSlices: 0,
+    })
+    await algod.sendRawTransaction(createTxn.signTxn(deployer.sk)).do()
+    const vault = BigInt((await algosdk.waitForConfirmation(algod, createTxn.txID(), 4)).applicationIndex!)
+    const address = algosdk.getApplicationAddress(vault)
+    await localnet.algorand.send.payment({ sender: deployer.addr, receiver: address, amount: (3).algo(), suppressLog: true })
+    return { vault, address }
+  }
+
+  /** Propose in one or more payload chunks, then execute alongside a no-op call that widens the shared references. */
+  const runAsAgent = async (client: AlgoSafeClient, agent: algosdk.Account, noOpApp: bigint, chunks: SafeTxn[][]) => {
+    const { return: pid } = await client.send.proposeTransactionGroup({
+      args: { groupId: 2n, payload: toSafeTxnGroup(chunks[0]), expiryRound: FAR_EXPIRY, execute: false, ensureBudgetValue: 0n },
+      sender: agent.addr,
+      suppressLog: true,
+      staticFee: (0.2).algo(),
+    })
+    for (const [index, chunk] of chunks.slice(1).entries()) {
+      await client.send.appendTransactionGroupPayload({
+        args: { proposalId: pid!, payloadIndex: BigInt(index + 2), payload: toSafeTxnGroup(chunk), ensureBudgetValue: 0n },
+        sender: agent.addr,
+        suppressLog: true,
+        staticFee: (0.2).algo(),
+      })
+    }
+    await localnet.algorand
+      .newGroup()
+      .addAppCall({ sender: agent.addr, appId: noOpApp })
+      .addAppCallMethodCall(
+        await client.params.executeProposal({
+          args: { proposalId: pid!, ensureBudgetValue: 0n },
+          sender: agent.addr,
+          staticFee: (0.02).algo(),
+        }),
+      )
+      .send({ populateAppCallResources: true, suppressLog: true })
+  }
+
+  test('a close-out after an app call cannot bypass an ASA spending limit (2026-12-23 audit, H-01)', async () => {
+    const { client, deployer } = await deployAndBootstrap()
+    const agent = await localnet.context.generateAccount({ initialFunds: (5).algo() })
+    const receiver = await localnet.context.generateAccount({ initialFunds: (1).algo() })
+    const { assetId } = await localnet.algorand.send.assetCreate({ sender: deployer, total: 1_000_000n, suppressLog: true })
+    const { vault, address } = await deployVault(deployer)
+    const noOpApp = await createBareNoOpApp(deployer)
+    await localnet.algorand.send.appCall({
+      sender: deployer,
+      appId: vault,
+      args: [new TextEncoder().encode('optin')],
+      assetReferences: [assetId],
+      staticFee: (0.002).algo(),
+      suppressLog: true,
+    })
+    const fundVault = () =>
+      localnet.algorand.send.assetTransfer({ sender: deployer, receiver: address, assetId, amount: 1000n, suppressLog: true })
+    await fundVault()
+    await localnet.algorand.send.assetOptIn({ sender: receiver, assetId, suppressLog: true })
+    await governAdminChange(
+      client,
+      1n,
+      mkAdminChange({
+        changeType: ADM_CREATE_GROUP,
+        groupName: 'Agent',
+        threshold: 1n,
+        memberAddr: agent.toString(),
+        allowedActions: ACT_APPL | ACT_AXFER,
+        limitAssetId: assetId,
+        dailyLimit: 50n,
+      }),
+    )
+
+    const transfer = (assetAmount: bigint, assetReceiver: string, closeTo?: string) =>
+      createAssetSafeTxn({
+        sender: ZERO_ADDR,
+        xferAsset: assetId,
+        assetReceiver,
+        assetAmount,
+        hasClose: closeTo ? 1n : 0n,
+        assetCloseTo: closeTo ?? ZERO_ADDR,
+        note: '',
+      })
+    const optIn = transfer(0n, client.appAddress.toString())
+    const withdraw = createAppCallSafeTxn(
+      createAppCallPayload(vault, [new TextEncoder().encode('withdraw')], { foreignAssets: [assetId] }),
+    )
+    const closeOut = transfer(0n, receiver.toString(), receiver.toString())
+    const run = (...chunks: SafeTxn[][]) => runAsAgent(client, agent, noOpApp, chunks)
+    const received = async () => (await localnet.algorand.asset.getAccountInformation(receiver, assetId)).balance
+
+    await run([optIn])
+    await expect(run([withdraw, closeOut])).rejects.toThrow('close-out after app call')
+    // The rule also spans payload chunks.
+    await expect(run([withdraw], [closeOut])).rejects.toThrow('close-out after app call')
+    expect(await received()).toBe(0n)
+
+    // A close-out before the app call is counted correctly, so it stays allowed.
+    await localnet.algorand.send.assetTransfer({
+      sender: deployer,
+      receiver: client.appAddress,
+      assetId,
+      amount: 40n,
+      suppressLog: true,
+    })
+    await run([closeOut, optIn, withdraw])
+    expect(await received()).toBe(40n)
+    expect((await getSignerGroup(client, 2n)).return!.dailyUsage).toBe(40n)
+
+    // An ordinary transfer after an app call is counted in full, so it stays allowed too.
+    await fundVault()
+    await run([withdraw, transfer(10n, receiver.toString())])
+    expect((await getSignerGroup(client, 2n)).return!.dailyUsage).toBe(50n)
+
+    // Without a limit there is nothing to bypass.
+    await governAdminChange(
+      client,
+      1n,
+      mkAdminChange({ changeType: ADM_SET_POLICY, targetGroupId: 2n, allowedActions: ACT_APPL | ACT_AXFER, limitAssetId: assetId }),
+    )
+    await fundVault()
+    await run([withdraw, closeOut])
+    expect(await received()).toBeGreaterThan(1000n)
+  }, 90_000)
+
+  test('a close-out after an app call cannot bypass an ALGO limit from a rekeyed address (2026-12-23 audit, H-01)', async () => {
+    const { client, deployer } = await deployAndBootstrap()
+    const agent = await localnet.context.generateAccount({ initialFunds: (5).algo() })
+    const treasury = await localnet.context.generateAccount({ initialFunds: (0.2).algo() })
+    const receiver = await localnet.context.generateAccount({ initialFunds: (1).algo() })
+    await localnet.algorand.send.payment({
+      sender: treasury,
+      receiver: treasury,
+      amount: (0).algo(),
+      rekeyTo: client.appAddress,
+      suppressLog: true,
+    })
+    const { vault } = await deployVault(deployer)
+    const noOpApp = await createBareNoOpApp(deployer)
+    await governAdminChange(
+      client,
+      1n,
+      mkAdminChange({
+        changeType: ADM_CREATE_GROUP,
+        groupName: 'Agent',
+        threshold: 1n,
+        memberAddr: agent.toString(),
+        allowedActions: ACT_APPL | ACT_PAY,
+        dailyLimit: 500_000n,
+      }),
+    )
+    const deposit = createAppCallSafeTxn(createAppCallPayload(vault, [], { accounts: [treasury.toString()] }))
+    const closeOut = createPaymentSafeTxn({
+      sender: treasury.toString(),
+      receiver: receiver.toString(),
+      amount: 0n,
+      hasClose: 1n,
+      closeRemainderTo: receiver.toString(),
+      note: '',
+    })
+    const run = (...chunks: SafeTxn[][]) => runAsAgent(client, agent, noOpApp, chunks)
+
+    await expect(run([deposit, closeOut])).rejects.toThrow('close-out after app call')
+    // In two proposals the inflow is part of the balance, so the limit itself stops it.
+    await run([deposit])
+    await expect(run([closeOut])).rejects.toThrow('daily limit exceeded')
+    expect((await localnet.algorand.account.getInformation(receiver)).balance.microAlgo).toBe(1_000_000n)
+  }, 60_000)
 
   test('rejects a stale approval when a multi-chunk payload is edited after review but before confirmation (H-01 regression)', async () => {
     const { client } = await deployAndBootstrap()
