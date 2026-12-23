@@ -52,6 +52,10 @@ import {
   deployClonedSafe,
   deployValidator,
   fetchSafeCloneConfig,
+  findUnregisteredRekeyedAddresses,
+  listRekeyedAddresses,
+  type MigrationRekeyPlan,
+  planMigrationRekey,
   readAssetGuard,
   readIsMember,
   readProposal,
@@ -2605,7 +2609,8 @@ describe('AlgoSafe contract', () => {
     expect(config.groups[0].members.map((member) => member.addr).sort()).toEqual(
       [deployer.toString(), second.toString()].sort(),
     )
-    expect(config.rekeyedAddresses.map((record) => record.address)).toEqual([external.toString()])
+    // The old safe's own account is cloned too, so the next upgrade can move it (M-01, 2026-12-23).
+    expect(config.rekeyedAddresses.map((record) => record.address)).toEqual([external.toString(), client.appAddress.toString()])
 
     const cloned = await deployClonedSafe({
       algodClient: algod,
@@ -2643,6 +2648,138 @@ describe('AlgoSafe contract', () => {
     const externalInfo = await localnet.algorand.account.getInformation(external)
     expect(externalInfo.authAddr?.toString()).toBe(cloned.appAddress)
   })
+
+  /** Clone `from` onto a fresh safe and execute migration proposals until custody has moved. */
+  const upgradeSafe = async (from: AlgoSafeClient, deployer: algosdk.Account, validatorAppId: bigint) => {
+    const algod = localnet.algorand.client.algod
+    const config = await fetchSafeCloneConfig(algod, { appId: from.appId, address: from.appAddress.toString() })
+    const cloned = await deployClonedSafe({
+      algodClient: algod,
+      sender: deployer.toString(),
+      signer: algosdk.makeBasicAccountTransactionSigner(deployer),
+      validatorAppId,
+      config,
+    })
+    const plans: MigrationRekeyPlan[] = []
+    do {
+      const plan = await planMigrationRekey(algod, { appId: from.appId, newSafeAddress: cloned.appAddress })
+      const { return: pid } = await from.send.proposeTransactionGroup({
+        args: { groupId: 1n, payload: plan.payload, expiryRound: FAR_EXPIRY, execute: false, ensureBudgetValue: 0n },
+        suppressLog: true,
+        staticFee: (0.2).algo(),
+      })
+      await from.send.executeProposal({
+        args: { proposalId: pid!, ensureBudgetValue: 6000n },
+        ...execParams,
+        maxFee: (0.2).algo(),
+      })
+      plans.push(plan)
+    } while (!plans[plans.length - 1].isFinal)
+    const client = localnet.algorand.client.getTypedAppClientById(AlgoSafeClient, { appId: cloned.appId, defaultSender: deployer })
+    return { client, plans }
+  }
+
+  const authAddrOf = async (address: string) => (await localnet.algorand.account.getInformation(address)).authAddr?.toString()
+
+  test('two consecutive upgrades keep control of the original treasury address (2026-12-23 audit, M-01)', async () => {
+    const { client: first, deployer, validatorAppId } = await deployAndBootstrap()
+    const recipient = await localnet.context.generateAccount({ initialFunds: (1).algo() })
+    const treasury = first.appAddress.toString()
+
+    const { client: second } = await upgradeSafe(first, deployer, validatorAppId)
+    expect(await authAddrOf(treasury)).toBe(second.appAddress.toString())
+
+    const { client: third } = await upgradeSafe(second, deployer, validatorAppId)
+    expect(await authAddrOf(treasury)).toBe(third.appAddress.toString())
+
+    const { return: pid } = await third.send.proposeTransactionGroup({
+      args: {
+        groupId: 1n,
+        payload: toSafeTxnGroup([
+          createPaymentSafeTxn({
+            sender: treasury,
+            receiver: recipient.toString(),
+            amount: 100_000n,
+            hasClose: 0n,
+            closeRemainderTo: ZERO_ADDR,
+            note: '',
+          }),
+        ]),
+        expiryRound: FAR_EXPIRY,
+        execute: false,
+        ensureBudgetValue: 0n,
+      },
+      suppressLog: true,
+      staticFee: (0.2).algo(),
+    })
+    await third.send.executeProposal({ args: { proposalId: pid!, ensureBudgetValue: 6000n }, ...execParams })
+    expect((await localnet.algorand.account.getInformation(recipient)).balance.microAlgo).toBe(1_100_000n)
+
+    // A migrated safe has nothing left to plan.
+    await expect(
+      planMigrationRekey(localnet.algorand.client.algod, { appId: second.appId, newSafeAddress: first.appAddress.toString() }),
+    ).rejects.toThrow('already been migrated')
+  }, 60_000)
+
+  test('migration moves external addresses in batches and the safe itself last (2026-12-23 audit, M-01)', async () => {
+    const { client, deployer, validatorAppId } = await deployAndBootstrap()
+    const algod = localnet.algorand.client.algod
+    const externals = await Promise.all(
+      Array.from({ length: 6 }, () => localnet.context.generateAccount({ initialFunds: (1).algo() })),
+    )
+    // The last one is registered but never rekeyed, so the safe cannot move it.
+    for (const [index, external] of externals.entries()) {
+      await governAdminChange(client, 1n, mkAdminChange({ changeType: ADM_ADD_REKEYED_ADDR, memberAddr: external.toString() }))
+      if (index === externals.length - 1) continue
+      await localnet.algorand.send.payment({
+        sender: external,
+        receiver: external,
+        amount: (0).algo(),
+        rekeyTo: client.appAddress,
+        suppressLog: true,
+      })
+    }
+
+    const { client: next, plans } = await upgradeSafe(client, deployer, validatorAppId)
+    expect(plans.map((plan) => [plan.addresses.length, plan.remaining.length, plan.isFinal])).toEqual([
+      [4, 1, false],
+      [1, 0, true],
+    ])
+    expect(plans[0].notControlled).toEqual([externals[5].toString()])
+    for (const external of externals.slice(0, 5)) {
+      expect(await authAddrOf(external.toString())).toBe(next.appAddress.toString())
+    }
+    expect(await authAddrOf(client.appAddress.toString())).toBe(next.appAddress.toString())
+    expect((await listRekeyedAddresses(algod, next.appId)).map((record) => record.address)).toContain(client.appAddress.toString())
+  }, 90_000)
+
+  test('findUnregisteredRekeyedAddresses reports accounts a migration would strand (2026-12-23 audit, M-01)', async () => {
+    const { client } = await deployAndBootstrap()
+    const algorand = localnet.algorand
+    const [registered, forgotten] = await Promise.all([
+      localnet.context.generateAccount({ initialFunds: (1).algo() }),
+      localnet.context.generateAccount({ initialFunds: (1).algo() }),
+    ])
+    await governAdminChange(client, 1n, mkAdminChange({ changeType: ADM_ADD_REKEYED_ADDR, memberAddr: registered.toString() }))
+    let lastRound = 0n
+    for (const account of [registered, forgotten]) {
+      const { confirmation } = await algorand.send.payment({
+        sender: account,
+        receiver: account,
+        amount: (0).algo(),
+        rekeyTo: client.appAddress,
+        suppressLog: true,
+      })
+      lastRound = confirmation.confirmedRound!
+    }
+
+    const indexer = algorand.client.indexer
+    for (let attempt = 0; attempt < 50; attempt += 1) {
+      if ((await indexer.makeHealthCheck().do()).round >= lastRound) break
+      await new Promise((resolve) => setTimeout(resolve, 200))
+    }
+    expect(await findUnregisteredRekeyedAddresses(algorand.client.algod, indexer, client.appId)).toEqual([forgotten.toString()])
+  }, 30_000)
 
   test('rejects a stale approval when a multi-chunk payload is edited after review but before confirmation (H-01 regression)', async () => {
     const { client } = await deployAndBootstrap()

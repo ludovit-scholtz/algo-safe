@@ -3,17 +3,19 @@ import { algo } from '@algorandfoundation/algokit-utils'
 import {
   ADM_ADD_REKEYED_ADDR,
   ADM_REMOVE_REKEYED_ADDR,
-  buildMigrationRekeyPayload,
   createAdminChange,
   deployClonedSafe,
   deployValidator,
   resolveValidatorAppId,
   fetchSafeCloneConfig,
   fetchSafeVersionStatus,
+  findUnregisteredRekeyedAddresses,
   getAlgoSafeContractVersion,
   getClient,
   listRekeyedAddresses,
+  planMigrationRekey,
   type AdminChange,
+  type MigrationRekeyPlan,
   type RekeyedAddressRecord,
   type SafeCloneConfig,
   type SafeVersionStatus,
@@ -65,6 +67,23 @@ export function getSafeUpgradeStatus(context: MigrationContext): Promise<SafeVer
 
 export function fetchSafeRekeyedAddresses(context: MigrationContext): Promise<RekeyedAddressRecord[]> {
   return listRekeyedAddresses(context.algodClient, BigInt(context.safe.appId))
+}
+
+/**
+ * Accounts rekeyed to the safe but missing from its registry, which an upgrade
+ * would strand. Returns undefined when the network has no known indexer.
+ */
+export async function fetchUnregisteredRekeyedAddresses(
+  context: MigrationContext,
+  indexerClient: algosdk.Indexer | undefined,
+): Promise<string[] | undefined> {
+  if (!indexerClient) return undefined
+  return findUnregisteredRekeyedAddresses(context.algodClient, indexerClient, BigInt(context.safe.appId))
+}
+
+/** What the next migration proposal would move, based on live auth addresses. */
+export function fetchMigrationPlan(context: MigrationContext, newSafeAddress: string): Promise<MigrationRekeyPlan> {
+  return planMigrationRekey(context.algodClient, { appId: BigInt(context.safe.appId), newSafeAddress })
 }
 
 export type RekeyedAddressChange = {
@@ -170,26 +189,23 @@ export async function upgradeSafeToLatest(
 }
 
 /**
- * Step 2 of a safe upgrade: propose the migration rekey on the OLD safe — one
- * rekey per registered external address, then the old safe's own application
- * account, all to the new safe's application address. Executing it (once the
- * admin group's threshold approves) irrevocably moves custody to the new safe.
+ * Step 2 of a safe upgrade: propose the migration rekey on the OLD safe — the
+ * registered external addresses, then the old safe's own application account,
+ * all to the new safe's application address. A long registry needs several
+ * proposals: execute each one and call this again until `isFinal`. Executing the
+ * final one irrevocably moves custody to the new safe.
  */
 export async function proposeMigrationRekey(
   context: MigrationContext,
   params: { groupId: bigint; newSafeAddress: string; expiryRounds?: bigint },
-): Promise<ProposeTransactionGroupResult> {
+): Promise<ProposeTransactionGroupResult & { isFinal: boolean }> {
   assertWalletContext(context)
 
-  const rekeyedAddresses = await listRekeyedAddresses(context.algodClient, BigInt(context.safe.appId))
-  const payload = buildMigrationRekeyPayload(
-    rekeyedAddresses.map((record) => record.address),
-    params.newSafeAddress,
-  )
-
-  return proposeLiveTransactionGroup(context, {
+  const { payload, isFinal } = await fetchMigrationPlan(context, params.newSafeAddress)
+  const result = await proposeLiveTransactionGroup(context, {
     groupId: params.groupId,
     payload,
     expiryRounds: params.expiryRounds ?? DEFAULT_EXPIRY_ROUNDS,
   })
+  return { ...result, isFinal }
 }

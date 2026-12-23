@@ -35,7 +35,9 @@
     "proposing": "제안 중…",
     "proposeButton": "2 · 마이그레이션 Rekey 제안",
     "deployed": "새 금고가 배포되었습니다 — 앱 ID <mono>{{appId}}</mono>",
-    "savedHint": "이 브라우저의 금고 목록에 저장되었습니다. 이제 마이그레이션 rekey 제안을 만들고 관리자 승인을 받으세요."
+    "savedHint": "이 브라우저의 금고 목록에 저장되었습니다. 이제 마이그레이션 rekey 제안을 만들고 관리자 승인을 받으세요.",
+    "batchHint": "이 제안은 주소 {{moved}}개를 이전하고 {{remaining}}개를 나중으로 남깁니다. 실행한 후 여기로 돌아와 다음 제안을 만드세요. 금고 자체는 마지막에 이전됩니다.",
+    "notControlled": "다음 등록된 주소는 이 금고가 제어하지 않으므로 마이그레이션에서 건너뜁니다."
   },
   "registry": {
     "title": "Rekey된 주소",
@@ -51,7 +53,9 @@
     "unlabelled": "레이블 없음",
     "recordMeta": "{{label}} · 라운드 {{round}}에 등록됨",
     "proposeRemove": "제거 제안",
-    "refresh": "새로 고침"
+    "refresh": "새로 고침",
+    "unregistered": "다음 계정은 이 금고로 rekey되었지만 등록되지 않았습니다. 업그레이드하면 남겨지므로 본인 소유의 계정을 먼저 등록하세요.",
+    "unregisteredUnknown": "등록되지 않은 계정을 확인할 수 없습니다. 업그레이드하기 전에 이 금고로 rekey된 모든 주소가 아래에 있는지 확인하세요."
   },
   "service": {
     "connectWallet": "금고 마이그레이션 작업을 실행하기 전에 지갑을 연결하세요."

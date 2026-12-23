@@ -35,7 +35,9 @@
     "proposing": "提案中…",
     "proposeButton": "2 · 提出迁移 Rekey",
     "deployed": "新保险库已部署 — 应用 ID <mono>{{appId}}</mono>",
-    "savedHint": "已保存到此浏览器的保险库列表。现在请创建迁移 rekey 提案并收集管理员批准。"
+    "savedHint": "已保存到此浏览器的保险库列表。现在请创建迁移 rekey 提案并收集管理员批准。",
+    "batchHint": "此提案将移交 {{moved}} 个地址，另有 {{remaining}} 个留待之后处理。请执行该提案，然后返回此处提出下一个提案。保险库自身最后移交。",
+    "notControlled": "以下已注册地址不受此保险库控制，迁移时将跳过："
   },
   "registry": {
     "title": "Rekey 地址",
@@ -51,7 +53,9 @@
     "unlabelled": "无标签",
     "recordMeta": "{{label}} · 注册于轮次 {{round}}",
     "proposeRemove": "提议移除",
-    "refresh": "刷新"
+    "refresh": "刷新",
+    "unregistered": "以下账户已 rekey 到此保险库，但尚未注册。升级会将其遗留，请先注册属于您的账户：",
+    "unregisteredUnknown": "无法检查未注册的账户。升级前，请确保所有 rekey 到此保险库的地址都已列在下方。"
   },
   "service": {
     "connectWallet": "请先连接钱包，再执行保险库迁移操作。"

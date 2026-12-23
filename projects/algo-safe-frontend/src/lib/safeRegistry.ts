@@ -48,6 +48,33 @@ function writeEntries(entries: SafeRegistryEntry[]) {
   window.localStorage.setItem(STORAGE_KEY, JSON.stringify(entries))
 }
 
+export type UpgradeTarget = { appId: number; address: string }
+
+const UPGRADE_TARGETS_KEY = 'algo-safe.upgrade-targets'
+
+function readUpgradeTargets(): Record<string, UpgradeTarget> {
+  if (!canUseStorage()) return {}
+  try {
+    const parsed = JSON.parse(window.localStorage.getItem(UPGRADE_TARGETS_KEY) ?? '{}') as unknown
+    return typeof parsed === 'object' && parsed !== null && !Array.isArray(parsed) ? (parsed as Record<string, UpgradeTarget>) : {}
+  } catch {
+    return {}
+  }
+}
+
+/** Remember which new safe an upgrade deployed: a migration can take several proposals and page visits. */
+export function saveUpgradeTarget(safeId: string, appId: number) {
+  if (!canUseStorage()) return
+  const targets = { ...readUpgradeTargets(), [safeId]: { appId, address: getCanonicalAppAddress(appId) } }
+  window.localStorage.setItem(UPGRADE_TARGETS_KEY, JSON.stringify(targets))
+}
+
+export function getUpgradeTarget(safeId: string): UpgradeTarget | null {
+  const appId = readUpgradeTargets()[safeId]?.appId
+  // The address is derived again so an edited entry cannot pair an app with another address.
+  return Number.isSafeInteger(appId) && appId > 0 ? { appId, address: getCanonicalAppAddress(appId) } : null
+}
+
 function getCanonicalAppAddress(appId: number) {
   return algosdk.getApplicationAddress(appId).toString()
 }

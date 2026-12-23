@@ -35,7 +35,9 @@
     "proposing": "Wird vorgeschlagen…",
     "proposeButton": "2 · Migrations-Rekey vorschlagen",
     "deployed": "Neuer Safe bereitgestellt — App-ID <mono>{{appId}}</mono>",
-    "savedHint": "In der Safe-Liste dieses Browsers gespeichert. Erstellen Sie nun den Migrations-Rekey-Vorschlag und holen Sie die Admin-Genehmigungen ein."
+    "savedHint": "In der Safe-Liste dieses Browsers gespeichert. Erstellen Sie nun den Migrations-Rekey-Vorschlag und holen Sie die Admin-Genehmigungen ein.",
+    "batchHint": "Dieser Vorschlag überträgt {{moved}} Adressen und lässt {{remaining}} für später übrig. Führen Sie ihn aus und kehren Sie dann hierher zurück, um den nächsten vorzuschlagen. Der Safe selbst wird zuletzt übertragen.",
+    "notControlled": "Diese registrierten Adressen werden nicht von diesem Safe kontrolliert und bei der Migration übersprungen:"
   },
   "registry": {
     "title": "Rekey-Adressen",
@@ -51,7 +53,9 @@
     "unlabelled": "ohne Bezeichnung",
     "recordMeta": "{{label}} · registriert in Runde {{round}}",
     "proposeRemove": "Entfernen vorschlagen",
-    "refresh": "Aktualisieren"
+    "refresh": "Aktualisieren",
+    "unregistered": "Diese Konten sind per Rekey an diesen Safe übertragen, aber nicht registriert. Ein Upgrade würde sie zurücklassen. Registrieren Sie daher zuerst die Konten, die Ihnen gehören:",
+    "unregisteredUnknown": "Nicht registrierte Konten konnten nicht geprüft werden. Stellen Sie vor dem Upgrade sicher, dass jede per Rekey an diesen Safe übertragene Adresse unten aufgeführt ist."
   },
   "service": {
     "connectWallet": "Verbinden Sie eine Wallet, bevor Sie Safe-Migrationsaktionen ausführen."

@@ -93,6 +93,12 @@ export function getIndexerConfigFromViteEnvironment(): AlgoViteClientConfig {
   }
 }
 
+/** Indexer for a specific network, or undefined when none is known for it. */
+export function getIndexerConfigForNetwork(network: string): AlgoViteClientConfig | undefined {
+  if (network === getSelectedNetwork() && network in INDEXER_DEFAULTS) return getIndexerConfigFromViteEnvironment()
+  return INDEXER_DEFAULTS[network]
+}
+
 export function getKmdConfigFromViteEnvironment(): AlgoViteKMDConfig {
   return {
     server: import.meta.env.VITE_KMD_SERVER || KMD_DEFAULTS.server,

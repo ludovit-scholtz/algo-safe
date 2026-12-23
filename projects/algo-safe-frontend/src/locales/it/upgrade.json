@@ -35,7 +35,9 @@
     "proposing": "Proposta in corso…",
     "proposeButton": "2 · Proponi il rekey di migrazione",
     "deployed": "Nuova cassaforte distribuita — ID app <mono>{{appId}}</mono>",
-    "savedHint": "Salvata nell'elenco delle casseforti di questo browser. Ora crea la proposta di rekey di migrazione e raccogli le approvazioni degli amministratori."
+    "savedHint": "Salvata nell'elenco delle casseforti di questo browser. Ora crea la proposta di rekey di migrazione e raccogli le approvazioni degli amministratori.",
+    "batchHint": "Questa proposta sposta {{moved}} indirizzi e ne lascia {{remaining}} per dopo. Eseguila, poi torna qui per proporre la successiva. La cassaforte stessa viene spostata per ultima.",
+    "notControlled": "Questi indirizzi registrati non sono controllati da questa cassaforte, quindi la migrazione li salta:"
   },
   "registry": {
     "title": "Indirizzi con rekey",
@@ -51,7 +53,9 @@
     "unlabelled": "senza etichetta",
     "recordMeta": "{{label}} · registrato al round {{round}}",
     "proposeRemove": "Proponi rimozione",
-    "refresh": "Aggiorna"
+    "refresh": "Aggiorna",
+    "unregistered": "Questi account hanno il rekey verso questa cassaforte ma non sono registrati. Un aggiornamento li lascerebbe indietro, quindi registra prima quelli che ti appartengono:",
+    "unregisteredUnknown": "Impossibile verificare la presenza di account non registrati. Prima di aggiornare, assicurati che ogni indirizzo con rekey verso questa cassaforte sia elencato qui sotto."
   },
   "service": {
     "connectWallet": "Collega un wallet prima di eseguire le azioni di migrazione della cassaforte."

@@ -74,7 +74,7 @@ test.describe('Safe upgrade (LocalNet)', () => {
     })
     await algorand.send.payment({
       sender: adminOne.addr,
-      receiver: oldSafeClient.appAddress,
+      receiver: oldSafeClient.appAddress.toString(),
       amount: microAlgo(3_000_000n),
       suppressLog: true,
     })
@@ -157,6 +157,27 @@ test.describe('Safe upgrade (LocalNet)', () => {
     const newMemberAddresses = newGroupDetail!.members.map((member) => member.address).sort()
     expect(newMemberAddresses).toEqual([adminOne.addr.toString(), adminTwo.addr.toString()].sort())
 
+    // --- Second upgrade: the original treasury address must follow (M-01). ---
+    const secondSafe: Safe = { ...oldSafe, appId: Number(upgrade.appId), address: upgrade.appAddress }
+    const secondContext = (admin: algosdk.Account) => ({
+      algodClient,
+      safe: secondSafe,
+      activeAddress: admin.addr.toString(),
+      transactionSigner: algosdk.makeBasicAccountTransactionSigner(admin),
+    })
+    const secondUpgrade = await upgradeSafeToLatest(secondContext(adminOne))
+    const secondMigration = await proposeMigrationRekey(secondContext(adminOne), {
+      groupId: 1n,
+      newSafeAddress: secondUpgrade.appAddress,
+    })
+    expect(secondMigration.isFinal).toBe(true)
+    await approveLiveProposal(secondContext(adminTwo), secondMigration.proposalId)
+    await executeLiveProposal(secondContext(adminOne), secondMigration.proposalId)
+    for (const address of [oldSafe.address, secondSafe.address]) {
+      const account = await algodClient.accountInformation(address).do()
+      expect(account.authAddr?.toString()).toBe(secondUpgrade.appAddress)
+    }
+
     // --- UI assertion: the new safe's admin group shows both admins. --------
     const registryEntry = {
       safeId: `localnet-${upgrade.appId.toString()}`,
@@ -176,5 +197,9 @@ test.describe('Safe upgrade (LocalNet)', () => {
     await expect(page.locator(`[title="${adminOne.addr.toString()}"]`).first()).toBeVisible()
     await expect(page.locator(`[title="${adminTwo.addr.toString()}"]`).first()).toBeVisible()
     await expect(page.getByText('2 members')).toBeVisible()
+
+    // --- UI assertion: the upgrade page lists the first safe as rekeyed. ----
+    await page.goto(`/safe/${registryEntry.safeId}/upgrade`)
+    await expect(page.getByTestId('rekeyed-address-list').locator(`[title="${oldSafe.address}"]`).first()).toBeVisible({ timeout: 30000 })
   })
 })

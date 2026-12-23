@@ -35,7 +35,9 @@
     "proposing": "Javaslattétel…",
     "proposeButton": "2 · Migrációs rekey javaslata",
     "deployed": "Az új széf telepítve — alkalmazásazonosító: <mono>{{appId}}</mono>",
-    "savedHint": "Elmentve a böngésző széflistájába. Most hozza létre a migrációs rekey javaslatot, és gyűjtse be az adminisztrátorok jóváhagyását."
+    "savedHint": "Elmentve a böngésző széflistájába. Most hozza létre a migrációs rekey javaslatot, és gyűjtse be az adminisztrátorok jóváhagyását.",
+    "batchHint": "Ez a javaslat {{moved}} címet helyez át, és {{remaining}} marad későbbre. Hajtsa végre, majd térjen vissza ide a következő javaslathoz. Maga a széf kerül át utoljára.",
+    "notControlled": "Ezeket a regisztrált címeket nem ez a széf vezérli, ezért a migráció kihagyja őket:"
   },
   "registry": {
     "title": "Rekey-elt címek",
@@ -51,7 +53,9 @@
     "unlabelled": "címke nélkül",
     "recordMeta": "{{label}} · regisztrálva a(z) {{round}}. körben",
     "proposeRemove": "Eltávolítás javaslata",
-    "refresh": "Frissítés"
+    "refresh": "Frissítés",
+    "unregistered": "Ezek a számlák ehhez a széfhez vannak rekey-elve, de nincsenek regisztrálva. A frissítés hátrahagyná őket, ezért először regisztrálja a sajátjait:",
+    "unregisteredUnknown": "Nem sikerült ellenőrizni a nem regisztrált számlákat. Frissítés előtt győződjön meg arról, hogy minden ehhez a széfhez rekey-elt cím szerepel az alábbi listában."
   },
   "service": {
     "connectWallet": "A széf migrációs műveleteinek futtatása előtt csatlakoztasson pénztárcát."

@@ -10,16 +10,33 @@ import { Card } from '../components/ui/Card'
 import { FormField, inputCls } from '../components/ui/FormField'
 import { Icon } from '../components/ui/Icon'
 import { useSafe, useSignerGroups } from '../hooks'
-import { upsertSafeRegistryEntry, normalizeNetworkId } from '../lib/safeRegistry'
+import { getUpgradeTarget, normalizeNetworkId, saveUpgradeTarget, upsertSafeRegistryEntry } from '../lib/safeRegistry'
 import { useSafeId } from '../lib/SafeContext'
 import {
+  fetchMigrationPlan,
   fetchSafeRekeyedAddresses,
+  fetchUnregisteredRekeyedAddresses,
   getSafeUpgradeStatus,
   proposeMigrationRekey,
   proposeRekeyedAddressChange,
   upgradeSafeToLatest,
-  type UpgradeSafeResult,
 } from '../services/algoSafeMigration'
+import { getIndexerConfigForNetwork } from '../utils/network/getAlgoClientConfigs'
+
+function AddressWarning({ message, addresses, testId }: { message: string; addresses: string[]; testId: string }) {
+  return (
+    <div className="mt-3 rounded-sm border border-warn/40 bg-warn/10 px-3 py-2 text-sm text-on-surface" data-test-id={testId}>
+      <p>{message}</p>
+      <ul className="mt-1 space-y-1">
+        {addresses.map((address) => (
+          <li key={address}>
+            <AddressDisplay address={address} textClassName="text-xs text-on-surface-variant" />
+          </li>
+        ))}
+      </ul>
+    </div>
+  )
+}
 
 export function SafeUpgradePage() {
   const { t } = useTranslation('upgrade')
@@ -36,7 +53,9 @@ export function SafeUpgradePage() {
   const [newLabel, setNewLabel] = useState('')
   const [busy, setBusy] = useState<string | null>(null)
   const [errorMessage, setErrorMessage] = useState<string | null>(null)
-  const [upgradeResult, setUpgradeResult] = useState<UpgradeSafeResult | null>(null)
+  // Read per safe on every render: the page stays mounted when switching safes, and a stale
+  // target would propose rekeying one safe to another safe's successor.
+  const upgradeTarget = getUpgradeTarget(safeId)
 
   const context = { algodClient, safe: safe!, activeAddress, transactionSigner }
   const walletReady = Boolean(isReady && activeAddress && transactionSigner)
@@ -51,6 +70,23 @@ export function SafeUpgradePage() {
     queryKey: ['rekeyed-addresses', safeId, safe?.appId],
     enabled: Boolean(safe),
     queryFn: () => fetchSafeRekeyedAddresses(context),
+  })
+
+  const { data: unregistered, isError: unregisteredFailed } = useQuery({
+    queryKey: ['unregistered-rekeyed-addresses', safeId, safe?.appId],
+    enabled: Boolean(safe),
+    retry: 1,
+    queryFn: async () => {
+      const config = getIndexerConfigForNetwork(safe!.network)
+      const indexer = config && new algosdk.Indexer(String(config.token), config.server, config.port)
+      return (await fetchUnregisteredRekeyedAddresses(context, indexer)) ?? null
+    },
+  })
+  const { data: migrationPlan } = useQuery({
+    queryKey: ['migration-plan', safeId, safe?.appId, upgradeTarget?.appId],
+    enabled: Boolean(safe && upgradeTarget),
+    retry: false,
+    queryFn: () => fetchMigrationPlan(context, upgradeTarget!.address),
   })
 
   function reportError(error: unknown, fallback: string) {
@@ -97,7 +133,7 @@ export function SafeUpgradePage() {
     try {
       setBusy('deploy')
       const result = await upgradeSafeToLatest(context)
-      setUpgradeResult(result)
+      saveUpgradeTarget(safeId, Number(result.appId))
       // Save the clone in the browser's safe registry so it opens like any other safe.
       upsertSafeRegistryEntry({
         appId: Number(result.appId),
@@ -116,13 +152,13 @@ export function SafeUpgradePage() {
 
   async function handleProposeMigration() {
     setErrorMessage(null)
-    if (!safe || !walletReady || !upgradeResult) return
+    if (!safe || !walletReady || !upgradeTarget) return
 
     try {
       setBusy('migrate')
       const { proposalId, txId } = await proposeMigrationRekey(context, {
         groupId: BigInt(adminGroupId || '1'),
-        newSafeAddress: upgradeResult.appAddress,
+        newSafeAddress: upgradeTarget.address,
       })
       await queryClient.invalidateQueries({ queryKey: ['proposals', safeId] })
       navigate(`/safe/${safeId}/proposals/${proposalId}`, { state: { txId } })
@@ -220,7 +256,7 @@ export function SafeUpgradePage() {
               <Button
                 type="button"
                 variant="secondary"
-                disabled={busy !== null || !walletReady || !upgradeResult}
+                disabled={busy !== null || !walletReady || !upgradeTarget}
                 onClick={() => void handleProposeMigration()}
                 data-test-id="propose-migration"
               >
@@ -228,7 +264,7 @@ export function SafeUpgradePage() {
                 {busy === 'migrate' ? t('upgrade.proposing') : t('upgrade.proposeButton')}
               </Button>
             </div>
-            {upgradeResult && (
+            {upgradeTarget && (
               <div
                 className="rounded-sm border border-primary/30 bg-primary/10 px-3 py-2 text-sm text-on-surface"
                 data-test-id="upgrade-result"
@@ -237,13 +273,25 @@ export function SafeUpgradePage() {
                   <Trans
                     t={t}
                     i18nKey="upgrade.deployed"
-                    values={{ appId: upgradeResult.appId.toString() }}
+                    values={{ appId: upgradeTarget.appId.toString() }}
                     components={{ mono: <span className="font-mono" /> }}
                   />
                 </p>
-                <AddressDisplay address={upgradeResult.appAddress} textClassName="text-xs text-on-surface-variant" />
+                <AddressDisplay address={upgradeTarget.address} textClassName="text-xs text-on-surface-variant" />
                 <p className="mt-1 text-xs text-on-surface-variant">{t('upgrade.savedHint')}</p>
+                {migrationPlan && !migrationPlan.isFinal && (
+                  <p className="mt-1 text-xs text-on-surface" data-test-id="migration-batch-hint">
+                    {t('upgrade.batchHint', { moved: migrationPlan.addresses.length, remaining: migrationPlan.remaining.length })}
+                  </p>
+                )}
               </div>
+            )}
+            {migrationPlan && migrationPlan.notControlled.length > 0 && (
+              <AddressWarning
+                message={t('upgrade.notControlled')}
+                addresses={migrationPlan.notControlled}
+                testId="migration-not-controlled"
+              />
             )}
           </div>
         </Card>
@@ -252,6 +300,14 @@ export function SafeUpgradePage() {
       <Card>
         <h2 className="mb-3 font-mono text-xs uppercase tracking-wide text-on-surface-variant">{t('registry.title')}</h2>
         <p className="mb-4 text-sm text-on-surface-variant">{t('registry.description')}</p>
+        {unregistered && unregistered.length > 0 && (
+          <AddressWarning message={t('registry.unregistered')} addresses={unregistered} testId="unregistered-addresses" />
+        )}
+        {(unregisteredFailed || unregistered === null) && (
+          <p className="mb-4 text-sm text-warn" data-test-id="unregistered-unknown">
+            {t('registry.unregisteredUnknown')}
+          </p>
+        )}
 
         <form
           className="mb-4 grid gap-3 md:grid-cols-[minmax(0,2fr)_minmax(0,1fr)_auto]"

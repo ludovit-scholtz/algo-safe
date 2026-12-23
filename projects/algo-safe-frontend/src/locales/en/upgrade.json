@@ -35,7 +35,9 @@
     "proposing": "Proposing…",
     "proposeButton": "2 · Propose Migration Rekey",
     "deployed": "New safe deployed — App ID <mono>{{appId}}</mono>",
-    "savedHint": "Saved to this browser's safe list. Now create the migration rekey proposal and collect admin approvals."
+    "savedHint": "Saved to this browser's safe list. Now create the migration rekey proposal and collect admin approvals.",
+    "batchHint": "This proposal moves {{moved}} addresses and leaves {{remaining}} for later. Execute it, then return here to propose the next one. The safe itself moves last.",
+    "notControlled": "These registered addresses are not controlled by this safe, so the migration skips them:"
   },
   "registry": {
     "title": "Rekeyed Addresses",
@@ -51,7 +53,9 @@
     "unlabelled": "unlabelled",
     "recordMeta": "{{label}} · registered at round {{round}}",
     "proposeRemove": "Propose Remove",
-    "refresh": "Refresh"
+    "refresh": "Refresh",
+    "unregistered": "These accounts are rekeyed to this safe but are not registered. An upgrade would leave them behind, so register the ones you own first:",
+    "unregisteredUnknown": "Could not check for unregistered accounts. Before upgrading, make sure every address rekeyed to this safe is listed below."
   },
   "service": {
     "connectWallet": "Connect a wallet before running safe migration actions."

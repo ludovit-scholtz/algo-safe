@@ -35,7 +35,9 @@
     "proposing": "Proponiendo…",
     "proposeButton": "2 · Proponer rekey de migración",
     "deployed": "Nueva caja fuerte desplegada — ID de app <mono>{{appId}}</mono>",
-    "savedHint": "Guardada en la lista de cajas fuertes de este navegador. Ahora cree la propuesta de rekey de migración y reúna las aprobaciones de los administradores."
+    "savedHint": "Guardada en la lista de cajas fuertes de este navegador. Ahora cree la propuesta de rekey de migración y reúna las aprobaciones de los administradores.",
+    "batchHint": "Esta propuesta mueve {{moved}} direcciones y deja {{remaining}} para más adelante. Ejecútela y vuelva aquí para proponer la siguiente. La propia caja fuerte se mueve al final.",
+    "notControlled": "Esta caja fuerte no controla estas direcciones registradas, por lo que la migración las omite:"
   },
   "registry": {
     "title": "Direcciones con rekey",
@@ -51,7 +53,9 @@
     "unlabelled": "sin etiqueta",
     "recordMeta": "{{label}} · registrada en la ronda {{round}}",
     "proposeRemove": "Proponer eliminar",
-    "refresh": "Actualizar"
+    "refresh": "Actualizar",
+    "unregistered": "Estas cuentas tienen rekey a esta caja fuerte pero no están registradas. Una actualización las dejaría atrás, así que registre primero las que sean suyas:",
+    "unregisteredUnknown": "No se pudo comprobar si hay cuentas sin registrar. Antes de actualizar, asegúrese de que todas las direcciones con rekey a esta caja fuerte figuren a continuación."
   },
   "service": {
     "connectWallet": "Conecte una wallet antes de ejecutar acciones de migración de la caja fuerte."

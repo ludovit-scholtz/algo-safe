@@ -402,13 +402,17 @@ The safe keeps an **admin-governed registry** of external addresses rekeyed to i
 
 ```ts
 import {
-  buildMigrationRekeyPayload,
   deployClonedSafe,
   fetchSafeCloneConfig,
-  listRekeyedAddresses,
+  findUnregisteredRekeyedAddresses,
+  planMigrationRekey,
 } from 'algo-safe'
 
-// 1. Read the old safe's active groups, members, and registry.
+// 0. Accounts rekeyed to the safe but not registered would be stranded. Review and register them first.
+const unregistered = await findUnregisteredRekeyedAddresses(algod, indexer, oldAppId)
+
+// 1. Read the old safe's active groups, members, and registry. The old safe's own
+//    address is added to the registry: the funds stay there.
 const config = await fetchSafeCloneConfig(algod, { appId: oldAppId, address: oldSafeAddress })
 
 // 2. Deploy a fresh latest-contract safe and seed it (creator-only bootstrap
@@ -416,12 +420,15 @@ const config = await fetchSafeCloneConfig(algod, { appId: oldAppId, address: old
 //    finalizeBootstrap — no proposals are accepted until the phase closes).
 const { appId, appAddress } = await deployClonedSafe({ algodClient: algod, sender, signer, config })
 
-// 3. Governed rekey on the OLD safe: every registered address, then the safe
-//    itself. Requires ACT_REKEY + PRIV_GROUP at the group's full threshold.
-const rekeyed = await listRekeyedAddresses(algod, oldAppId)
-const payload = buildMigrationRekeyPayload(rekeyed.map((r) => r.address), appAddress)
-await oldClient.send.proposeTransactionGroup({ args: { groupId: 1n, payload, expiryRound, execute: false, ensureBudgetValue: 0n }, staticFee: (0.2).algo() })
-// ... collect approvals, then executeProposal — custody moves to the new safe.
+// 3. Governed rekey on the OLD safe: registered addresses in batches of four, the
+//    safe itself in the last batch. Requires ACT_REKEY + PRIV_GROUP at the group's
+//    full threshold.
+let plan
+do {
+  plan = await planMigrationRekey(algod, { appId: oldAppId, newSafeAddress: appAddress })
+  await oldClient.send.proposeTransactionGroup({ args: { groupId: 1n, payload: plan.payload, expiryRound, execute: false, ensureBudgetValue: 0n }, staticFee: (0.2).algo() })
+  // ... collect approvals, then executeProposal with a fee cap of about 0.2 ALGO, before planning the next batch.
+} while (!plan.isFinal)
 ```
 
 ### Convert native algosdk transactions

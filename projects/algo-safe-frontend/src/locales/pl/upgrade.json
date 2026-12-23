@@ -35,7 +35,9 @@
     "proposing": "Proponowanie…",
     "proposeButton": "2 · Zaproponuj rekey migracji",
     "deployed": "Nowy sejf został wdrożony — ID aplikacji <mono>{{appId}}</mono>",
-    "savedHint": "Zapisano na liście sejfów w tej przeglądarce. Teraz utwórz propozycję rekey migracji i zbierz zatwierdzenia administratorów."
+    "savedHint": "Zapisano na liście sejfów w tej przeglądarce. Teraz utwórz propozycję rekey migracji i zbierz zatwierdzenia administratorów.",
+    "batchHint": "Ta propozycja przenosi adresy w liczbie {{moved}}, a na później pozostaje {{remaining}}. Wykonaj ją, a następnie wróć tutaj, aby zaproponować kolejną. Sam sejf zostanie przeniesiony na końcu.",
+    "notControlled": "Ten sejf nie kontroluje poniższych zarejestrowanych adresów, dlatego migracja je pominie:"
   },
   "registry": {
     "title": "Adresy z rekey",
@@ -51,7 +53,9 @@
     "unlabelled": "bez etykiety",
     "recordMeta": "{{label}} · zarejestrowano w rundzie {{round}}",
     "proposeRemove": "Zaproponuj usunięcie",
-    "refresh": "Odśwież"
+    "refresh": "Odśwież",
+    "unregistered": "Te konta mają rekey na ten sejf, ale nie są zarejestrowane. Aktualizacja by je pominęła, dlatego najpierw zarejestruj te, które należą do Ciebie:",
+    "unregisteredUnknown": "Nie udało się sprawdzić niezarejestrowanych kont. Przed aktualizacją upewnij się, że każdy adres z rekey na ten sejf znajduje się na poniższej liście."
   },
   "service": {
     "connectWallet": "Przed uruchomieniem akcji migracji sejfu połącz portfel."
