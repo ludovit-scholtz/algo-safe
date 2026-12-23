@@ -165,9 +165,23 @@ Algorand's rekeying primitive lets any account hand its signing authority to ano
 
 The contract is non-upgradable in place, so moving to a newer contract version is a **migration**: deploy a fresh safe on the latest contract, clone the configuration, and rekey custody over. The frontend exposes this as a guided flow:
 
-1. **Deploy & clone.** A fresh safe is deployed and seeded through the clone-friendly bootstrap path: the creator calls `bootstrapGroup` once per active signer group (full policy, threshold, privileges, and all members in one call), `bootstrapRekeyedAddress` for every registry entry, then `finalizeBootstrap`. Until finalization the new safe accepts **no proposals** (members of seeded groups cannot act mid-clone), and finalization requires at least one active group holding group-admin privileges — the same lockout guard as normal governance. Usage counters, membership epochs, and pending proposals are intentionally not cloned.
-2. **Migration rekey.** On the old safe, a single governed transaction-group proposal rekeys every registered external address — and the old safe's own application account last — to the new safe's application address. It executes only under admin consensus (`ACT_REKEY` + `PRIV_GROUP` at full threshold).
-3. **Cut-over.** After execution the new contract controls every address; funds never moved. The old app remains on-chain as history but can no longer spend.
+1. **Deploy & clone.** A fresh safe is deployed and seeded through the clone-friendly bootstrap path: the creator calls `bootstrapGroup` once per active signer group (full policy, threshold, privileges, and all members in one call), `bootstrapRekeyedAddress` for every registry entry **and for the old safe's own address**, then `finalizeBootstrap`. Until finalization the new safe accepts **no proposals** (members of seeded groups cannot act mid-clone), and finalization requires at least one active group holding group-admin privileges — the same lockout guard as normal governance. Usage counters, membership epochs, and pending proposals are intentionally not cloned.
+2. **Migration rekey.** On the old safe, governed transaction-group proposals rekey the registered external addresses — and the old safe's own application account last — to the new safe's application address. One proposal carries up to four external addresses, so a longer registry takes several, executed in order. Each executes only under admin consensus (`ACT_REKEY` + `PRIV_GROUP` at full threshold).
+3. **Cut-over.** After the final proposal the new contract controls every address that was **registered** and rekeyed to the old safe, plus the old safe's own address. The old app remains on-chain as history but can no longer spend.
+
+**Where the funds are.** An upgrade moves control, not funds. The treasury stays at the *first* safe's address, and every later safe spends from it as a rekeyed sender. That address must therefore stay in the registry of every successor.
+
+**Before you upgrade**, check that every account rekeyed to the safe is registered. An unregistered account stays rekeyed to the old safe, which can no longer act after step 3. The upgrade page lists such accounts when an indexer is available.
+
+**Safes upgraded once with tooling older than the 2026-12-23 audit fix (M-01)** do not have the first safe's address in their registry. Register it (`ADM_ADD_REKEYED_ADDR`, or the form on the upgrade page) before upgrading again.
+
+**Recovering a stranded address.** If address `A` is still rekeyed to old safe `S2` after custody moved to `S3`:
+
+1. On `S3`, execute a rekey with sender `S2` and target `S2`. `S2` controls itself again.
+2. On `S2`, execute one proposal with two rekeys, in this order: `A` to `S3`, then `S2` itself to `S3`.
+3. On `S3`, register `A`.
+
+Steps 1 and 2 need `ACT_REKEY` and `PRIV_GROUP` at full threshold, and step 2 needs the signers of `S2`.
 
 ---
 

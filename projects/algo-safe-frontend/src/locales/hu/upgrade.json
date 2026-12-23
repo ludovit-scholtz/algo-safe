@@ -8,7 +8,17 @@
     "registryProposalFailed": "A nyilvántartási javaslat létrehozása sikertelen.",
     "connectDeploy": "A frissített széf telepítése előtt csatlakoztasson pénztárcát.",
     "deployFailed": "A frissített széf telepítése és klónozása sikertelen.",
-    "migrationProposalFailed": "A migrációs rekey javaslat létrehozása sikertelen."
+    "migrationProposalFailed": "A migrációs rekey javaslat létrehozása sikertelen.",
+    "notASafe": "Ez az App ID nem ismert Algo Safe.",
+    "missingOnNewSafe": "Néhány cím még nincs regisztrálva az új széfben. Először ott regisztrálja őket.",
+    "notFinalized": "Az új széf nincs kész: a beállítását sosem véglegesítették, ezért a létrehozója még hozzáadhat aláírókat. Telepítsen egy újat.",
+    "groupsDiffer": "Az új széf aláírócsoportjai eltérnek ennek a széfnek a csoportjaitól. Egyeztesse őket, vagy telepítse újra az új széfet.",
+    "heldElsewhere": "Néhány regisztrált címet egy másik számla vezérel, lehet, hogy egy második új széf. Migrálás előtt rekey-elje vissza őket, vagy távolítsa el őket a nyilvántartásból.",
+    "planFailed": "Nem sikerült beolvasni a migráció állapotát.",
+    "targetMigrated": "Azt a széfet már migrálták, ezért nem tud műveletet végezni. Használja helyette az utódját.",
+    "guardsDiffer": "Az új széfben olyan letétkezelői keretek vannak, amelyek ebben a széfben nincsenek. Először csökkentse vagy távolítsa el őket.",
+    "targetOutdated": "Az a széf régebbi szerződésverziót futtat, mint ez.",
+    "migrationStarted": "Ennek a széfnek a migrációja már elkezdődött. Folytassa azzal az új széffel ahelyett, hogy egy másikat telepítene."
   },
   "version": {
     "title": "Szerződésverzió",
@@ -35,7 +45,17 @@
     "proposing": "Javaslattétel…",
     "proposeButton": "2 · Migrációs rekey javaslata",
     "deployed": "Az új széf telepítve — alkalmazásazonosító: <mono>{{appId}}</mono>",
-    "savedHint": "Elmentve a böngésző széflistájába. Most hozza létre a migrációs rekey javaslatot, és gyűjtse be az adminisztrátorok jóváhagyását."
+    "savedHint": "Elmentve a böngésző széflistájába. Most hozza létre a migrációs rekey javaslatot, és gyűjtse be az adminisztrátorok jóváhagyását.",
+    "batchHint": "Ez a javaslat {{moved}} címet helyez át, és {{remaining}} marad későbbre. Hajtsa végre, majd térjen vissza ide a következő javaslathoz. Maga a széf kerül át utoljára.",
+    "notControlled": "Ezeket a regisztrált címeket nem ez a széf vezérli, ezért a migráció kihagyja őket:",
+    "missingOnNewSafe": "Ezek a címek nincsenek regisztrálva az új széfben, ezért egy későbbi frissítés hátrahagyná őket. Regisztrálja őket ott, vagy telepítse újra az új széfet, ha még semmi sem került át:",
+    "existingLabel": "Már telepítették az új széfet?",
+    "existingHint": "Ha egy másik adminisztrátor vagy böngésző telepítette, adja meg az App ID-ját a folytatáshoz ahelyett, hogy egy másodikat telepítene.",
+    "useExisting": "Folytatás ezzel a széffel",
+    "migrated": "Ez a széf már migrálva lett. Jelenlegi vezérlője:",
+    "changeTarget": "Másik új széf használata",
+    "started": "A migráció már elkezdődött: ezeket a címeket egy másik számla vezérli. A folytatáshoz adja meg fent az új széf App ID-ját. Ha szándékosan engedték el őket, először távolítsa el őket a nyilvántartásból.",
+    "cooldownHint": "A csoport várakozási ideje a(z) {{round}}. körig megakadályozza a végrehajtást. A javaslat azután is érvényes marad."
   },
   "registry": {
     "title": "Rekey-elt címek",
@@ -51,7 +71,9 @@
     "unlabelled": "címke nélkül",
     "recordMeta": "{{label}} · regisztrálva a(z) {{round}}. körben",
     "proposeRemove": "Eltávolítás javaslata",
-    "refresh": "Frissítés"
+    "refresh": "Frissítés",
+    "unregistered": "Ezek a számlák ehhez a széfhez vannak rekey-elve, de nincsenek regisztrálva. A frissítés hátrahagyná őket, ezért először regisztrálja a sajátjait:",
+    "unregisteredUnknown": "Nem sikerült ellenőrizni a nem regisztrált számlákat. Frissítés előtt győződjön meg arról, hogy minden ehhez a széfhez rekey-elt cím szerepel az alábbi listában."
   },
   "service": {
     "connectWallet": "A széf migrációs műveleteinek futtatása előtt csatlakoztasson pénztárcát."

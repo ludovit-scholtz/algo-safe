@@ -3,7 +3,7 @@ import { expect, test } from '@playwright/test'
 import { ACT_ALL, AlgoSafeFactory, deployValidator, fetchAlgoSafeSignerGroupDetail, GT_STANDARD, PRIV_ALL } from 'algo-safe'
 import algosdk from 'algosdk'
 import { approveLiveProposal, executeLiveProposal } from '../src/services/algoSafeProposals'
-import { fetchSafeRekeyedAddresses, proposeMigrationRekey, proposeRekeyedAddressChange, upgradeSafeToLatest } from '../src/services/algoSafeMigration'
+import { fetchCooldownEndRound, fetchSafeRekeyedAddresses, proposeMigrationRekey, proposeRekeyedAddressChange, upgradeSafeToLatest } from '../src/services/algoSafeMigration'
 import type { Safe } from '../src/services/types'
 
 // Full safe-upgrade e2e against AlgoKit LocalNet (`algokit localnet start`):
@@ -88,7 +88,7 @@ test.describe('Safe upgrade (LocalNet)', () => {
           limitAssetId: 0n,
           dailyLimit: 0n,
           monthlyLimit: 0n,
-          cooldownRounds: 0n,
+          cooldownRounds: 40n,
           groupType: GT_STANDARD,
         },
         members: [
@@ -100,6 +100,22 @@ test.describe('Safe upgrade (LocalNet)', () => {
       populateAppCallResources: true,
       suppressLog: true,
     })
+
+    // Four external addresses: with the safe itself, the largest batch one execution can carry.
+    const externals = Array.from({ length: 4 }, () => algosdk.generateAccount())
+    for (const external of externals) {
+      const address = external.addr.toString()
+      algorand.setSigner(address, algosdk.makeBasicAccountTransactionSigner(external))
+      await algorand.send.payment({ sender: dispenser.addr, receiver: address, amount: microAlgo(200_000n), suppressLog: true })
+      await algorand.send.payment({
+        sender: address,
+        receiver: address,
+        amount: microAlgo(0n),
+        rekeyTo: oldSafeClient.appAddress.toString(),
+        suppressLog: true,
+      })
+      await oldSafeClient.send.bootstrapRekeyedAddress({ args: { addr: address, label: 'external' }, suppressLog: true })
+    }
     await oldSafeClient.send.finalizeBootstrap({ args: {}, suppressLog: true })
 
     const oldSafe: Safe = {
@@ -129,7 +145,7 @@ test.describe('Safe upgrade (LocalNet)', () => {
       await approveLiveProposal(adminTwoContext, change.proposalId)
       await executeLiveProposal(adminOneContext, change.proposalId)
       const registered = (await fetchSafeRekeyedAddresses(adminOneContext)).map((record) => record.address)
-      expect(registered).toEqual(action === 'add' ? [external] : [])
+      expect(registered.includes(external)).toBe(action === 'add')
     }
 
     // --- Step 1: deploy + clone via the frontend migration service. --------
@@ -142,7 +158,7 @@ test.describe('Safe upgrade (LocalNet)', () => {
     // then executed once the 2-of-2 threshold is met. ------------------------
     const { proposalId } = await proposeMigrationRekey(adminOneContext, {
       groupId: 1n,
-      newSafeAddress: upgrade.appAddress,
+      newSafeAppId: upgrade.appId,
     })
     expect(proposalId).not.toBe('')
 
@@ -152,6 +168,11 @@ test.describe('Safe upgrade (LocalNet)', () => {
     await approveLiveProposal(adminTwoContext, proposalId)
     const executed = await executeLiveProposal(adminOneContext, proposalId)
     expect(executed.proposal.status).toBe('executed')
+
+    for (const external of externals) {
+      const account = await algodClient.accountInformation(external.addr.toString()).do()
+      expect(account.authAddr?.toString()).toBe(upgrade.appAddress)
+    }
 
     // --- On-chain assertions. ----------------------------------------------
     const oldSafeAccount = await algodClient.accountInformation(oldSafe.address).do()
@@ -167,6 +188,33 @@ test.describe('Safe upgrade (LocalNet)', () => {
     expect(newGroupDetail!.group.memberCount).toBe(2)
     const newMemberAddresses = newGroupDetail!.members.map((member) => member.address).sort()
     expect(newMemberAddresses).toEqual([adminOne.addr.toString(), adminTwo.addr.toString()].sort())
+
+    // --- Second upgrade: the original treasury address must follow (M-01). ---
+    const secondSafe: Safe = { ...oldSafe, appId: Number(upgrade.appId), address: upgrade.appAddress }
+    const secondContext = (admin: algosdk.Account) => ({
+      algodClient,
+      safe: secondSafe,
+      activeAddress: admin.addr.toString(),
+      transactionSigner: algosdk.makeBasicAccountTransactionSigner(admin),
+    })
+    const secondUpgrade = await upgradeSafeToLatest(secondContext(adminOne))
+    // Five addresses besides the second safe itself, so this takes two proposals.
+    for (const isFinal of [false, true]) {
+      const migration = await proposeMigrationRekey(secondContext(adminOne), { groupId: 1n, newSafeAppId: secondUpgrade.appId, expiryRounds: 15n })
+      expect(migration.isFinal).toBe(isFinal)
+      await approveLiveProposal(secondContext(adminTwo), migration.proposalId)
+      // The second batch waits for the group's cooldown and must still be valid afterwards.
+      const cooldownEnd = await fetchCooldownEndRound(secondContext(adminOne), 1n)
+      expect(cooldownEnd > 0n).toBe(isFinal)
+      while ((await algodClient.status().do()).lastRound + 1n < cooldownEnd) {
+        await algorand.send.payment({ sender: dispenser.addr, receiver: dispenser.addr, amount: microAlgo(0n), note: `${Math.random()}`, suppressLog: true })
+      }
+      await executeLiveProposal(secondContext(adminOne), migration.proposalId)
+    }
+    for (const address of [oldSafe.address, secondSafe.address, ...externals.map((external) => external.addr.toString())]) {
+      const account = await algodClient.accountInformation(address).do()
+      expect(account.authAddr?.toString()).toBe(secondUpgrade.appAddress)
+    }
 
     // --- UI assertion: the new safe's admin group shows both admins. --------
     const registryEntry = {
@@ -187,5 +235,9 @@ test.describe('Safe upgrade (LocalNet)', () => {
     await expect(page.locator(`[title="${adminOne.addr.toString()}"]`).first()).toBeVisible()
     await expect(page.locator(`[title="${adminTwo.addr.toString()}"]`).first()).toBeVisible()
     await expect(page.getByText('2 members')).toBeVisible()
+
+    // --- UI assertion: the upgrade page lists the first safe as rekeyed. ----
+    await page.goto(`/safe/${registryEntry.safeId}/upgrade`)
+    await expect(page.getByTestId('rekeyed-address-list').locator(`[title="${oldSafe.address}"]`).first()).toBeVisible({ timeout: 30000 })
   })
 })

@@ -176,6 +176,8 @@ export type AlgoSafeConfigRecord = {
   paused: bigint
   version: string
   activePrivGroupCount: bigint
+  /** False while a cloned safe is still being seeded: it accepts no proposals until then. */
+  bootstrapped: boolean
 }
 
 /** Read the safe's global configuration (former `getConfig` + `getActivePrivGroupCount`). */
@@ -189,6 +191,7 @@ export async function readSafeConfig(client: SafeStateClient): Promise<AlgoSafeC
     paused: BigInt(globalState.paused ?? 0n),
     version: String(globalState.version ?? ''),
     activePrivGroupCount: BigInt(globalState.activePrivGroupCount ?? 0n),
+    bootstrapped: BigInt(globalState.bootstrapped ?? 0n) !== 0n,
   }
 }
 

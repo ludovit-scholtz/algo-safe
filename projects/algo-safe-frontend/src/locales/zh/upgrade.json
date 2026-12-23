@@ -8,7 +8,17 @@
     "registryProposalFailed": "创建注册表提案失败。",
     "connectDeploy": "请先连接钱包，再部署升级后的保险库。",
     "deployFailed": "部署并克隆升级后的保险库失败。",
-    "migrationProposalFailed": "创建迁移 rekey 提案失败。"
+    "migrationProposalFailed": "创建迁移 rekey 提案失败。",
+    "notASafe": "该 App ID 不是可识别的 Algo Safe。",
+    "missingOnNewSafe": "部分地址尚未在新保险库中注册。请先在新保险库中注册。",
+    "notFinalized": "新保险库尚未完成：其设置从未最终确认，创建者仍可添加签名者。请重新部署。",
+    "groupsDiffer": "新保险库的签名者组与此保险库不同。请使其一致，或重新部署新保险库。",
+    "heldElsewhere": "部分已注册地址由其他账户控制，可能是另一个新保险库。请在迁移前将其 rekey 回来或从注册表中移除。",
+    "planFailed": "无法读取迁移状态。",
+    "targetMigrated": "该保险库自身已迁移，无法再执行操作。请改用其后继保险库。",
+    "guardsDiffer": "新保险库包含此保险库没有的托管方额度。请先降低或移除。",
+    "targetOutdated": "该保险库运行的合约版本比此保险库旧。",
+    "migrationStarted": "此保险库的迁移已经开始。请继续使用那个新保险库，而不要再部署一个。"
   },
   "version": {
     "title": "合约版本",
@@ -35,7 +45,17 @@
     "proposing": "提案中…",
     "proposeButton": "2 · 提出迁移 Rekey",
     "deployed": "新保险库已部署 — 应用 ID <mono>{{appId}}</mono>",
-    "savedHint": "已保存到此浏览器的保险库列表。现在请创建迁移 rekey 提案并收集管理员批准。"
+    "savedHint": "已保存到此浏览器的保险库列表。现在请创建迁移 rekey 提案并收集管理员批准。",
+    "batchHint": "此提案将移交 {{moved}} 个地址，另有 {{remaining}} 个留待之后处理。请执行该提案，然后返回此处提出下一个提案。保险库自身最后移交。",
+    "notControlled": "以下已注册地址不受此保险库控制，迁移时将跳过：",
+    "missingOnNewSafe": "以下地址未在新保险库中注册，之后的升级会将其遗留。请在新保险库中注册；如果尚未移交任何地址，也可以重新部署新保险库：",
+    "existingLabel": "新保险库已部署？",
+    "existingHint": "如果其他管理员或浏览器已部署，请输入其 App ID 继续，而不要再部署一个。",
+    "useExisting": "使用此保险库继续",
+    "migrated": "此保险库已迁移，现由以下地址控制：",
+    "changeTarget": "使用其他新保险库",
+    "started": "迁移已经开始：以下地址由其他账户控制。请在上方输入新保险库的 App ID 以继续。如果是有意释放的，请先将其从注册表中移除。",
+    "cooldownHint": "该组的冷却期使提案在第 {{round}} 轮之前无法执行。提案在此之后仍然有效。"
   },
   "registry": {
     "title": "Rekey 地址",
@@ -51,7 +71,9 @@
     "unlabelled": "无标签",
     "recordMeta": "{{label}} · 注册于轮次 {{round}}",
     "proposeRemove": "提议移除",
-    "refresh": "刷新"
+    "refresh": "刷新",
+    "unregistered": "以下账户已 rekey 到此保险库，但尚未注册。升级会将其遗留，请先注册属于您的账户：",
+    "unregisteredUnknown": "无法检查未注册的账户。升级前，请确保所有 rekey 到此保险库的地址都已列在下方。"
   },
   "service": {
     "connectWallet": "请先连接钱包，再执行保险库迁移操作。"

@@ -8,7 +8,17 @@
     "registryProposalFailed": "Nie udało się utworzyć propozycji zmiany rejestru.",
     "connectDeploy": "Przed wdrożeniem zaktualizowanego sejfu połącz portfel.",
     "deployFailed": "Nie udało się wdrożyć i sklonować zaktualizowanego sejfu.",
-    "migrationProposalFailed": "Nie udało się utworzyć propozycji rekey migracji."
+    "migrationProposalFailed": "Nie udało się utworzyć propozycji rekey migracji.",
+    "notASafe": "Ten App ID nie należy do rozpoznanego Algo Safe.",
+    "missingOnNewSafe": "Niektóre adresy nie są jeszcze zarejestrowane w nowym sejfie. Najpierw zarejestruj je tam.",
+    "notFinalized": "Nowy sejf nie jest gotowy: jego konfiguracji nigdy nie sfinalizowano, więc jego twórca wciąż mógłby dodać podpisujących. Wdróż nowy.",
+    "groupsDiffer": "Grupy podpisujących nowego sejfu różnią się od grup tego sejfu. Ujednolić je lub wdróż nowy sejf ponownie.",
+    "heldElsewhere": "Niektóre zarejestrowane adresy są kontrolowane przez inne konto, być może drugi nowy sejf. Przed migracją przywróć je przez rekey lub usuń z rejestru.",
+    "planFailed": "Nie udało się odczytać stanu migracji.",
+    "targetMigrated": "Ten sejf sam został już zmigrowany i nie może działać. Użyj jego następcy.",
+    "guardsDiffer": "Nowy sejf ma limity powiernika, których ten sejf nie ma. Najpierw je obniż lub usuń.",
+    "targetOutdated": "Tamten sejf działa na starszej wersji kontraktu niż ten.",
+    "migrationStarted": "Migracja tego sejfu już się rozpoczęła. Kontynuuj z tamtym nowym sejfem zamiast wdrażać kolejny."
   },
   "version": {
     "title": "Wersja kontraktu",
@@ -35,7 +45,17 @@
     "proposing": "Proponowanie…",
     "proposeButton": "2 · Zaproponuj rekey migracji",
     "deployed": "Nowy sejf został wdrożony — ID aplikacji <mono>{{appId}}</mono>",
-    "savedHint": "Zapisano na liście sejfów w tej przeglądarce. Teraz utwórz propozycję rekey migracji i zbierz zatwierdzenia administratorów."
+    "savedHint": "Zapisano na liście sejfów w tej przeglądarce. Teraz utwórz propozycję rekey migracji i zbierz zatwierdzenia administratorów.",
+    "batchHint": "Ta propozycja przenosi adresy w liczbie {{moved}}, a na później pozostaje {{remaining}}. Wykonaj ją, a następnie wróć tutaj, aby zaproponować kolejną. Sam sejf zostanie przeniesiony na końcu.",
+    "notControlled": "Ten sejf nie kontroluje poniższych zarejestrowanych adresów, dlatego migracja je pominie:",
+    "missingOnNewSafe": "Te adresy nie są zarejestrowane w nowym sejfie, więc późniejsza aktualizacja by je pominęła. Zarejestruj je tam albo wdróż nowy sejf ponownie, jeśli nic jeszcze nie przeniesiono:",
+    "existingLabel": "Nowy sejf jest już wdrożony?",
+    "existingHint": "Jeśli wdrożył go inny administrator lub inna przeglądarka, podaj jego App ID, aby kontynuować, zamiast wdrażać drugi.",
+    "useExisting": "Kontynuuj z tym sejfem",
+    "migrated": "Ten sejf został zmigrowany. Teraz kontroluje go:",
+    "changeTarget": "Użyj innego nowego sejfu",
+    "started": "Migracja już się rozpoczęła: te adresy kontroluje inne konto. Aby kontynuować, podaj powyżej App ID nowego sejfu. Jeśli zwolniono je celowo, najpierw usuń je z rejestru.",
+    "cooldownHint": "Okres oczekiwania tej grupy blokuje wykonanie do rundy {{round}}. Propozycja pozostanie ważna także później."
   },
   "registry": {
     "title": "Adresy z rekey",
@@ -51,7 +71,9 @@
     "unlabelled": "bez etykiety",
     "recordMeta": "{{label}} · zarejestrowano w rundzie {{round}}",
     "proposeRemove": "Zaproponuj usunięcie",
-    "refresh": "Odśwież"
+    "refresh": "Odśwież",
+    "unregistered": "Te konta mają rekey na ten sejf, ale nie są zarejestrowane. Aktualizacja by je pominęła, dlatego najpierw zarejestruj te, które należą do Ciebie:",
+    "unregisteredUnknown": "Nie udało się sprawdzić niezarejestrowanych kont. Przed aktualizacją upewnij się, że każdy adres z rekey na ten sejf znajduje się na poniższej liście."
   },
   "service": {
     "connectWallet": "Przed uruchomieniem akcji migracji sejfu połącz portfel."

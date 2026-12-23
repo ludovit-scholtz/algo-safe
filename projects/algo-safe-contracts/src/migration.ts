@@ -1,10 +1,10 @@
 import { AlgorandClient, microAlgo } from '@algorandfoundation/algokit-utils'
 import algosdk, { type TransactionSigner } from 'algosdk'
-import { buildAlgoSafeAppClient, readMember, readSafeConfig, readSignerGroup, type AlgoSafeOnChainRef } from './on-chain'
+import { buildAlgoSafeAppClient, listAssetGuards, readMember, readSafeConfig, readSignerGroup, type AlgoSafeOnChainRef } from './on-chain'
 import { resolveValidatorAppId } from './validator'
 import { AlgoSafeFactory } from './latest-client'
 import { LATEST_CONTRACT_HASH } from './get-client'
-import { getAlgoSafeContractVersion } from './version'
+import { getAlgoSafeContractVersion, isOlderContractVersion, MODERN_ABI_CONTRACT_HASHES } from './version'
 import { createRekeySafeTxn, toSafeTxnGroup, ZERO_ADDR, type SafeTxnTuple } from './safe-tx'
 import { ACT_PAY, ACT_AXFER, GT_CUSTODIAN } from './constants'
 
@@ -19,6 +19,10 @@ import { ACT_PAY, ACT_AXFER, GT_CUSTODIAN } from './constants'
 // safe's application account itself — to the new safe's application address.
 // After step 3 the new contract controls all funds; the old app remains only
 // as an on-chain record.
+//
+// Funds never move: they stay at the FIRST safe's address, which every later
+// safe must keep in its rekeyed-address registry. `fetchSafeCloneConfig` adds
+// the source safe's own address for that reason (2026-12-23 audit, M-01).
 // ---------------------------------------------------------------------------
 
 const REKEYED_BOX_PREFIX = 'r'.charCodeAt(0)
@@ -52,6 +56,8 @@ export type SafeMemberSeedRecord = {
 }
 
 export type SafeGroupCloneRecord = {
+  /** Group ID on the source safe. The clone numbers its groups 1, 2, 3 in list order. */
+  sourceGroupId: bigint
   seed: SafeGroupSeedRecord
   members: SafeMemberSeedRecord[]
 }
@@ -139,8 +145,10 @@ export async function listRekeyedAddresses(
 /**
  * Read everything needed to clone a safe's configuration onto a fresh
  * deployment: name, every *active* signer group (threshold, policy,
- * privileges, and members), and the rekeyed-address registry. Usage counters,
- * pending proposals, and inactive groups are intentionally not cloned.
+ * privileges, and members), and the rekeyed-address registry plus the source
+ * safe's own address, which the successor will control after the migration.
+ * Usage counters, pending proposals, and inactive groups are intentionally not
+ * cloned.
  */
 export async function fetchSafeCloneConfig(
   algodClient: algosdk.Algodv2,
@@ -196,7 +204,7 @@ export async function fetchSafeCloneConfig(
     if (groupType === GT_CUSTODIAN) {
       const sanitized = allowedActions & (ACT_PAY | ACT_AXFER)
       if (sanitized !== allowedActions) {
-        // eslint-disable-next-line no-console
+         
         console.warn(
           `Custodian group ${groupId} ("${String(group.name)}") holds allowedActions=${allowedActions} beyond pay/axfer; ` +
             `masking to ${sanitized} for the clone (custodian groups may only hold ACT_PAY|ACT_AXFER as of v3.1.0).`,
@@ -206,6 +214,7 @@ export async function fetchSafeCloneConfig(
     }
 
     groups.push({
+      sourceGroupId: groupId,
       seed: {
         name: String(group.name),
         threshold: BigInt(group.threshold),
@@ -221,7 +230,15 @@ export async function fetchSafeCloneConfig(
     })
   }
 
+  // The source safe's own account is rekeyed to the successor by the migration, so
+  // the successor must have it registered. Otherwise the next upgrade leaves it (and
+  // the treasury it holds) behind, rekeyed to a safe that can no longer act
+  // (2026-12-23 audit, M-01).
   const rekeyedAddresses = await listRekeyedAddresses(algodClient, safe.appId)
+  const sourceAddress = algosdk.getApplicationAddress(BigInt(safe.appId)).toString()
+  if (!rekeyedAddresses.some((record) => record.address === sourceAddress)) {
+    rekeyedAddresses.push({ address: sourceAddress, label: `previous safe ${safe.appId}`, addedRound: 0n })
+  }
   return { name, groups, rekeyedAddresses }
 }
 
@@ -310,6 +327,10 @@ export async function deployClonedSafe(params: DeployClonedSafeParams): Promise<
  * application account last. Submit it via `proposeTransactionGroup` on the
  * old safe; the executing group needs ACT_REKEY, PRIV_GROUP, and its M-of-N
  * threshold, and after execution the old safe can no longer move funds.
+ *
+ * Anything still rekeyed to the old safe at that point is stranded. Prefer
+ * `planMigrationRekey`, which checks live auth addresses and splits long lists
+ * into batches that a single `executeProposal` call can actually reference.
  */
 export function buildMigrationRekeyPayload(rekeyedAddresses: string[], newSafeAddress: string): SafeTxnTuple[] {
   if (rekeyedAddresses.length > 15) {
@@ -326,4 +347,218 @@ export function buildMigrationRekeyPayload(rekeyedAddresses: string[], newSafeAd
   })
   txns.push(createRekeySafeTxn({ sender: ZERO_ADDR, rekeyTo: newSafeAddress, note: 'algo-safe migration' }))
   return toSafeTxnGroup(txns)
+}
+
+/**
+ * External addresses one migration proposal can carry. The contract accepts a
+ * 16-transaction group, but `executeProposal` is one app call with eight
+ * resource references: the proposal, group and payload boxes and the validator
+ * app take four, which leaves four for accounts.
+ */
+export const MAX_MIGRATION_ADDRESSES_PER_PROPOSAL = 4
+
+export type MigrationRekeyPlan = {
+  /** Payload for the next migration proposal on the old safe. */
+  payload: SafeTxnTuple[]
+  /** External addresses moved by `payload`. */
+  addresses: string[]
+  /** External addresses left for later proposals. */
+  remaining: string[]
+  /** True when `payload` also moves the old safe itself, which completes the migration. */
+  isFinal: boolean
+  /** Registered addresses already moved to the new safe. */
+  moved: string[]
+  /** Registered addresses that were never rekeyed, or were released. They are skipped. */
+  notControlled: string[]
+  /**
+   * Registered addresses rekeyed to something other than the old or the new safe,
+   * for example to a second clone. Finishing the migration would split custody.
+   */
+  heldElsewhere: string[]
+  /**
+   * Addresses this migration hands over that the new safe's registry lacks, for
+   * example because they were registered after the clone was deployed. The upgrade
+   * after this one would strand them, so register them on the new safe.
+   */
+  missingOnNewSafe: string[]
+}
+
+/**
+ * Plan the next migration proposal. External addresses are moved in batches and
+ * the old safe itself only in the last one, because it cannot sign for anything
+ * after that. Execute each proposal, then call this again until `isFinal`.
+ *
+ * Addresses already moved to the new safe are skipped, so repeating a call is
+ * safe. Addresses the old safe does not control are reported in `notControlled`
+ * or `heldElsewhere`: the AVM would reject them and fail the whole proposal.
+ */
+export async function planMigrationRekey(
+  algodClient: algosdk.Algodv2,
+  params: { appId: bigint | number; newSafeAppId: bigint | number },
+): Promise<MigrationRekeyPlan> {
+  const { appId, newSafeAppId } = params
+  const newSafeAddress = algosdk.getApplicationAddress(BigInt(newSafeAppId)).toString()
+  const oldSafeAddress = algosdk.getApplicationAddress(BigInt(appId)).toString()
+  if (newSafeAddress === oldSafeAddress) {
+    throw new Error('The new safe must be different from the safe being migrated.')
+  }
+
+  if ((await readAuthAddress(algodClient, oldSafeAddress)) !== oldSafeAddress) {
+    throw new Error('This safe no longer controls its own account; it has already been migrated.')
+  }
+
+  const [oldRegistry, newRegistry] = await Promise.all([
+    listRekeyedAddresses(algodClient, appId),
+    listRekeyedAddresses(algodClient, newSafeAppId),
+  ])
+  const registered = oldRegistry.map((record) => record.address).filter((address) => address !== oldSafeAddress)
+  const authAddresses = await Promise.all(registered.map((address) => readAuthAddress(algodClient, address)))
+
+  const movable = registered.filter((_address, index) => authAddresses[index] === oldSafeAddress)
+  const moved = registered.filter((_address, index) => authAddresses[index] === newSafeAddress)
+  const notControlled = registered.filter((address, index) => authAddresses[index] === address)
+  const heldElsewhere = registered.filter(
+    (address, index) => ![address, oldSafeAddress, newSafeAddress].includes(authAddresses[index]),
+  )
+
+  const addresses = movable.slice(0, MAX_MIGRATION_ADDRESSES_PER_PROPOSAL)
+  const remaining = movable.slice(MAX_MIGRATION_ADDRESSES_PER_PROPOSAL)
+  const isFinal = remaining.length === 0
+  const fullPayload = buildMigrationRekeyPayload(addresses, newSafeAddress)
+  // buildMigrationRekeyPayload puts the safe itself last; hold it back until the final batch.
+  const payload = isFinal ? fullPayload : fullPayload.slice(0, -1)
+
+  const knownToNewSafe = new Set(newRegistry.map((record) => record.address))
+  const missingOnNewSafe = [...moved, ...movable, oldSafeAddress].filter((address) => !knownToNewSafe.has(address))
+
+  return { payload, addresses, remaining, isFinal, moved, notControlled, heldElsewhere, missingOnNewSafe }
+}
+
+/** The address that signs for an account: its auth address, or the account itself. */
+async function readAuthAddress(algodClient: algosdk.Algodv2, address: string): Promise<string> {
+  const account = await algodClient.accountInformation(address).exclude('all').do()
+  return account.authAddr?.toString() ?? address
+}
+
+export type SafeMigrationState = {
+  /** The address controlling the safe's own account: the safe itself, or its successor once migrated. */
+  custodian: string
+  /**
+   * Registered addresses now rekeyed to another account, so a migration has started.
+   * Addresses still held by a registered predecessor are left out: a fresh clone
+   * has yet to receive those.
+   */
+  movedAddresses: string[]
+}
+
+/**
+ * Read from the chain whether a migration has started or finished. Check this
+ * before deploying a clone: a second one would split custody between two safes.
+ */
+export async function readSafeMigrationState(
+  algodClient: algosdk.Algodv2,
+  appId: bigint | number,
+): Promise<SafeMigrationState> {
+  const safeAddress = algosdk.getApplicationAddress(BigInt(appId)).toString()
+  const registered = (await listRekeyedAddresses(algodClient, appId)).map((record) => record.address)
+  const [custodian, ...authAddresses] = await Promise.all(
+    [safeAddress, ...registered].map((address) => readAuthAddress(algodClient, address)),
+  )
+  const movedAddresses = registered.filter(
+    (address, index) => address !== safeAddress && ![safeAddress, ...registered].includes(authAddresses[index]),
+  )
+  return { custodian, movedAddresses }
+}
+
+export type MigrationTargetProblem =
+  | 'not-a-safe'
+  | 'outdated'
+  | 'not-finalized'
+  | 'already-migrated'
+  | 'groups-differ'
+  | 'guards-differ'
+
+/**
+ * Check that a safe can take over from another one. It must run a known contract
+ * version no older than the source, have finished seeding, still control its own
+ * account, and give nobody more authority: the same active signer groups in the
+ * same order, and no custodian guard above the source's. Migration hands over
+ * full custody, so run this before proposing it. A safe that is still being
+ * seeded could be given any signers by its creator.
+ */
+export async function checkMigrationTarget(
+  algodClient: algosdk.Algodv2,
+  params: { appId: bigint | number; newSafeAppId: bigint | number },
+): Promise<MigrationTargetProblem | undefined> {
+  const newVersion = await getAlgoSafeContractVersion(algodClient, BigInt(params.newSafeAppId)).catch((error: unknown) => {
+    if (String(error).includes('404')) return 'latest'
+    throw error
+  })
+  // An unrecognised program is reported as 'latest', never by its hash.
+  if (newVersion === 'latest') return 'not-a-safe'
+  const oldVersion = await getAlgoSafeContractVersion(algodClient, BigInt(params.appId))
+  // Versions outside the modern list have no order among themselves, so none of them is accepted.
+  if (!MODERN_ABI_CONTRACT_HASHES.includes(newVersion) || isOlderContractVersion(newVersion, oldVersion)) {
+    return 'outdated'
+  }
+
+  const refOf = (appId: bigint | number) => ({
+    appId: BigInt(appId),
+    address: algosdk.getApplicationAddress(BigInt(appId)).toString(),
+  })
+  const oldRef = refOf(params.appId)
+  const newRef = refOf(params.newSafeAppId)
+  const newConfig = await readSafeConfig(await buildAlgoSafeAppClient(algodClient, newRef))
+  if (!newConfig.bootstrapped) return 'not-finalized'
+  if ((await readAuthAddress(algodClient, newRef.address)) !== newRef.address) return 'already-migrated'
+
+  const [oldClone, newClone, oldGuards, newGuards] = await Promise.all([
+    fetchSafeCloneConfig(algodClient, oldRef),
+    fetchSafeCloneConfig(algodClient, newRef),
+    listAssetGuards(algodClient, oldRef.appId),
+    listAssetGuards(algodClient, newRef.appId),
+  ])
+  const describe = ({ groups }: SafeCloneConfig) =>
+    JSON.stringify(groups.map(({ seed, members }) => [...Object.values(seed).map(String), ...members.map((member) => member.addr)]))
+  if (describe(oldClone) !== describe(newClone)) return 'groups-differ'
+
+  const exceedsSource = newGuards.some((guard) => {
+    const index = newClone.groups.findIndex((group) => group.sourceGroupId === guard.custodianGroupId)
+    const sourceGroupId = oldClone.groups[index]?.sourceGroupId
+    const source = oldGuards.find((entry) => entry.custodianGroupId === sourceGroupId && entry.assetId === guard.assetId)
+    return !source || guard.lockedAmount > source.lockedAmount
+  })
+  return exceedsSource ? 'guards-differ' : undefined
+}
+
+/**
+ * Find accounts that are rekeyed to a safe but missing from its registry. A
+ * migration would strand them. Needs an indexer, as algod cannot search by auth
+ * address. Anyone can rekey an account to a safe, so treat the result as
+ * something to review, not as addresses to register automatically.
+ */
+export async function findUnregisteredRekeyedAddresses(
+  algodClient: algosdk.Algodv2,
+  indexerClient: algosdk.Indexer,
+  appId: bigint | number,
+): Promise<string[]> {
+  const safeAddress = algosdk.getApplicationAddress(BigInt(appId)).toString()
+  const known = new Set((await listRekeyedAddresses(algodClient, appId)).map((record) => record.address))
+  known.add(safeAddress)
+
+  const found: string[] = []
+  let nextToken: string | undefined
+  do {
+    let query = indexerClient.searchAccounts().authAddr(safeAddress).exclude('all').limit(100)
+    if (nextToken) query = query.nextToken(nextToken)
+    const page = await query.do()
+    for (const account of page.accounts) {
+      const address = account.address.toString()
+      if (!known.has(address)) found.push(address)
+    }
+    // Some indexers return a next token even for the last, empty page.
+    nextToken = page.accounts.length > 0 ? page.nextToken : undefined
+  } while (nextToken)
+
+  return found
 }

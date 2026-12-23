@@ -3,17 +3,24 @@ import { algo } from '@algorandfoundation/algokit-utils'
 import {
   ADM_ADD_REKEYED_ADDR,
   ADM_REMOVE_REKEYED_ADDR,
-  buildMigrationRekeyPayload,
+  buildAlgoSafeAppClient,
+  checkMigrationTarget,
   deployClonedSafe,
   deployValidator,
   resolveValidatorAppId,
   fetchSafeCloneConfig,
   fetchSafeVersionStatus,
+  findUnregisteredRekeyedAddresses,
   getAlgoSafeContractVersion,
   getClient,
   listRekeyedAddresses,
+  planMigrationRekey,
+  readSignerGroup,
+  readSafeMigrationState,
+  type MigrationRekeyPlan,
   type RekeyedAddressRecord,
   type SafeCloneConfig,
+  type SafeMigrationState,
   type SafeVersionStatus,
 } from 'algo-safe'
 import algosdk, { type TransactionSigner } from 'algosdk'
@@ -45,6 +52,43 @@ export function getSafeUpgradeStatus(context: MigrationContext): Promise<SafeVer
 
 export function fetchSafeRekeyedAddresses(context: MigrationContext): Promise<RekeyedAddressRecord[]> {
   return listRekeyedAddresses(context.algodClient, BigInt(context.safe.appId))
+}
+
+/**
+ * Accounts rekeyed to the safe but missing from its registry, which an upgrade
+ * would strand. Returns undefined when the network has no known indexer.
+ */
+export async function fetchUnregisteredRekeyedAddresses(
+  context: MigrationContext,
+  indexerClient: algosdk.Indexer | undefined,
+): Promise<string[] | undefined> {
+  if (!indexerClient) return undefined
+  return findUnregisteredRekeyedAddresses(context.algodClient, indexerClient, BigInt(context.safe.appId))
+}
+
+/** What the next migration proposal would move, based on live auth addresses. */
+export function fetchMigrationPlan(context: MigrationContext, newSafeAppId: bigint): Promise<MigrationRekeyPlan> {
+  return planMigrationRekey(context.algodClient, { appId: BigInt(context.safe.appId), newSafeAppId })
+}
+
+/** Whether a migration of the safe has started or finished, read from the chain. */
+export function fetchMigrationState(context: MigrationContext): Promise<SafeMigrationState> {
+  return readSafeMigrationState(context.algodClient, BigInt(context.safe.appId))
+}
+
+const TARGET_PROBLEM_KEYS = {
+  'not-a-safe': 'upgrade:errors.notASafe',
+  'not-finalized': 'upgrade:errors.notFinalized',
+  'already-migrated': 'upgrade:errors.targetMigrated',
+  'groups-differ': 'upgrade:errors.groupsDiffer',
+  'guards-differ': 'upgrade:errors.guardsDiffer',
+  outdated: 'upgrade:errors.targetOutdated',
+} as const
+
+/** Refuse a new safe that must not receive custody. */
+export async function assertMigrationTarget(context: MigrationContext, newSafeAppId: bigint): Promise<void> {
+  const problem = await checkMigrationTarget(context.algodClient, { appId: BigInt(context.safe.appId), newSafeAppId })
+  if (problem) throw new Error(i18n.t(TARGET_PROBLEM_KEYS[problem]))
 }
 
 export type RekeyedAddressChange = {
@@ -116,6 +160,12 @@ export async function upgradeSafeToLatest(
 ): Promise<UpgradeSafeResult> {
   assertWalletContext(context)
 
+  // Read this again right before deploying: another admin may have started a migration meanwhile.
+  const { custodian, movedAddresses } = await fetchMigrationState(context)
+  if (custodian !== algosdk.getApplicationAddress(BigInt(context.safe.appId)).toString() || movedAddresses.length > 0) {
+    throw new Error(i18n.t('upgrade:errors.migrationStarted'))
+  }
+
   const config = await fetchSafeCloneConfig(context.algodClient, {
     appId: BigInt(context.safe.appId),
     address: context.safe.address,
@@ -146,27 +196,46 @@ export async function upgradeSafeToLatest(
   return { ...result, config }
 }
 
+/** First round in which the group may execute its next transaction proposal; 0 when no cooldown applies. */
+export async function fetchCooldownEndRound(context: MigrationContext, groupId: bigint): Promise<bigint> {
+  const client = await buildAlgoSafeAppClient(context.algodClient, context.safe)
+  const group = await readSignerGroup(client, groupId)
+  // A group that never executed is exempt from its cooldown.
+  if (!group || group.cooldownRounds === 0n || group.lastExecutionRound === 0n) return 0n
+  return group.lastExecutionRound + group.cooldownRounds
+}
+
 /**
- * Step 2 of a safe upgrade: propose the migration rekey on the OLD safe — one
- * rekey per registered external address, then the old safe's own application
- * account, all to the new safe's application address. Executing it (once the
- * admin group's threshold approves) irrevocably moves custody to the new safe.
+ * Step 2 of a safe upgrade: propose the migration rekey on the OLD safe — the
+ * registered external addresses, then the old safe's own application account,
+ * all to the new safe's application address. A long registry needs several
+ * proposals: execute each one and call this again until `isFinal`. Executing the
+ * final one irrevocably moves custody to the new safe.
  */
 export async function proposeMigrationRekey(
   context: MigrationContext,
-  params: { groupId: bigint; newSafeAddress: string; expiryRounds?: bigint },
-): Promise<ProposeTransactionGroupResult> {
+  params: { groupId: bigint; newSafeAppId: bigint; expiryRounds?: bigint },
+): Promise<ProposeTransactionGroupResult & { isFinal: boolean }> {
   assertWalletContext(context)
 
-  const rekeyedAddresses = await listRekeyedAddresses(context.algodClient, BigInt(context.safe.appId))
-  const payload = buildMigrationRekeyPayload(
-    rekeyedAddresses.map((record) => record.address),
-    params.newSafeAddress,
-  )
-
-  return proposeLiveTransactionGroup(context, {
+  await assertMigrationTarget(context, params.newSafeAppId)
+  const { payload, isFinal, missingOnNewSafe, heldElsewhere } = await fetchMigrationPlan(context, params.newSafeAppId)
+  if (heldElsewhere.length > 0) {
+    throw new Error(i18n.t('upgrade:errors.heldElsewhere'))
+  }
+  if (missingOnNewSafe.length > 0) {
+    throw new Error(i18n.t('upgrade:errors.missingOnNewSafe'))
+  }
+  // A batch cannot run until the group's cooldown ends, so it must not expire before that.
+  const [{ lastRound }, cooldownEnd] = await Promise.all([
+    context.algodClient.status().do(),
+    fetchCooldownEndRound(context, params.groupId),
+  ])
+  const cooldownLeft = cooldownEnd > lastRound ? cooldownEnd - lastRound : 0n
+  const result = await proposeLiveTransactionGroup(context, {
     groupId: params.groupId,
     payload,
-    expiryRounds: params.expiryRounds ?? DEFAULT_EXPIRY_ROUNDS,
+    expiryRounds: cooldownLeft + (params.expiryRounds ?? DEFAULT_EXPIRY_ROUNDS),
   })
+  return { ...result, isFinal }
 }

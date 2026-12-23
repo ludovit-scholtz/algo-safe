@@ -8,7 +8,17 @@
     "registryProposalFailed": "Návrh zmeny registra sa nepodarilo vytvoriť.",
     "connectDeploy": "Pred nasadením aktualizovaného trezora pripojte peňaženku.",
     "deployFailed": "Aktualizovaný trezor sa nepodarilo nasadiť a naklonovať.",
-    "migrationProposalFailed": "Návrh migračného rekey sa nepodarilo vytvoriť."
+    "migrationProposalFailed": "Návrh migračného rekey sa nepodarilo vytvoriť.",
+    "notASafe": "Toto App ID nepatrí rozpoznanému Algo Safe.",
+    "missingOnNewSafe": "Niektoré adresy ešte nie sú registrované v novom trezore. Najprv ich tam zaregistrujte.",
+    "notFinalized": "Nový trezor nie je dokončený: jeho nastavenie nebolo nikdy finalizované, takže jeho tvorca by stále mohol pridať podpisovateľov. Nasaďte nový.",
+    "groupsDiffer": "Skupiny podpisovateľov nového trezora sa líšia od skupín tohto trezora. Zosúlaďte ich alebo nasaďte nový trezor znova.",
+    "heldElsewhere": "Niektoré registrované adresy ovláda iný účet, možno druhý nový trezor. Pred migráciou ich vráťte cez rekey alebo odstráňte z registra.",
+    "planFailed": "Stav migrácie sa nepodarilo načítať.",
+    "targetMigrated": "Tento trezor bol sám už migrovaný a nemôže konať. Použite jeho nástupcu.",
+    "guardsDiffer": "Nový trezor má limity správcu, ktoré tento trezor nemá. Najprv ich znížte alebo odstráňte.",
+    "targetOutdated": "Tamten trezor používa staršiu verziu kontraktu ako tento.",
+    "migrationStarted": "Migrácia tohto trezora sa už začala. Pokračujte s tamtým novým trezorom namiesto nasadenia ďalšieho."
   },
   "version": {
     "title": "Verzia kontraktu",
@@ -35,7 +45,17 @@
     "proposing": "Navrhuje sa…",
     "proposeButton": "2 · Navrhnúť migračný rekey",
     "deployed": "Nový trezor bol nasadený — ID aplikácie <mono>{{appId}}</mono>",
-    "savedHint": "Uložené do zoznamu trezorov v tomto prehliadači. Teraz vytvorte návrh migračného rekey a získajte schválenia administrátorov."
+    "savedHint": "Uložené do zoznamu trezorov v tomto prehliadači. Teraz vytvorte návrh migračného rekey a získajte schválenia administrátorov.",
+    "batchHint": "Tento návrh presunie {{moved}} adries a {{remaining}} ponechá na neskôr. Vykonajte ho a potom sa sem vráťte a navrhnite ďalší. Samotný trezor sa presúva ako posledný.",
+    "notControlled": "Tieto registrované adresy tento trezor neovláda, preto ich migrácia preskočí:",
+    "missingOnNewSafe": "Tieto adresy nie sú registrované v novom trezore, takže by ich neskorší upgrade ponechal bokom. Zaregistrujte ich tam alebo nasaďte nový trezor znova, ak sa ešte nič nepresunulo:",
+    "existingLabel": "Nový trezor je už nasadený?",
+    "existingHint": "Ak ho nasadil iný administrátor alebo prehliadač, zadajte jeho App ID a pokračujte namiesto nasadenia druhého.",
+    "useExisting": "Pokračovať s týmto trezorom",
+    "migrated": "Tento trezor bol migrovaný. Teraz ho ovláda:",
+    "changeTarget": "Použiť iný nový trezor",
+    "started": "Migrácia sa už začala: tieto adresy ovláda iný účet. Ak chcete pokračovať, zadajte vyššie App ID nového trezora. Ak boli uvoľnené zámerne, najprv ich odstráňte z registra.",
+    "cooldownHint": "Čakacia lehota tejto skupiny blokuje vykonanie do kola {{round}}. Návrh zostane platný aj potom."
   },
   "registry": {
     "title": "Adresy s rekey",
@@ -51,7 +71,9 @@
     "unlabelled": "bez označenia",
     "recordMeta": "{{label}} · zaregistrované v kole {{round}}",
     "proposeRemove": "Navrhnúť odstránenie",
-    "refresh": "Obnoviť"
+    "refresh": "Obnoviť",
+    "unregistered": "Tieto účty majú rekey na tento trezor, ale nie sú registrované. Upgrade by ich ponechal bokom, preto najprv zaregistrujte tie, ktoré vám patria:",
+    "unregisteredUnknown": "Neregistrované účty sa nepodarilo overiť. Pred upgradom sa uistite, že každá adresa s rekey na tento trezor je uvedená nižšie."
   },
   "service": {
     "connectWallet": "Pred spustením migračných akcií trezora pripojte peňaženku."
