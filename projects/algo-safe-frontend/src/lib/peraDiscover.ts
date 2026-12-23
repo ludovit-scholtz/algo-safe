@@ -1,5 +1,5 @@
 import { pera, PeraAdapter } from '@perawallet/use-wallet-pera'
-import type { WalletAdapterConfig } from '@txnlab/use-wallet'
+import type { State, WalletAdapterConfig } from '@txnlab/use-wallet'
 
 const SHARED_SESSION_KEY = 'walletconnect'
 const PARKED_SESSION_KEY = 'walletconnect-pera'
@@ -22,16 +22,22 @@ function readStored(key: string): { type?: string; accounts: string } {
  * Defly used it. Pera's own migration claims whatever is in the shared key if the accounts match,
  * so with the same account in both wallets it would take Defly's session and log Defly out.
  *
- * Returns false when Pera has no session left to resume and the shared one is Defly's.
+ * Returns false when Pera has no session left to resume and the shared one is Defly's, or when Pera
+ * is not connected at all; its leftover record is then cleared so a later connect cannot claim one.
  */
-function preparePeraSession(activeWallet: string | null): boolean {
+function preparePeraSession({ wallets, activeWallet }: State): boolean {
+  const isConnected = !!wallets.pera
   const { type, accounts } = readStored(PERA_WALLET_KEY)
-  if (type !== 'pera-wallet' || !accounts || localStorage.getItem(PERA_SESSION_KEY)) return true
+  if (type !== 'pera-wallet' || !accounts || localStorage.getItem(PERA_SESSION_KEY)) return isConnected
+  if (!isConnected) {
+    localStorage.removeItem(PERA_WALLET_KEY)
+    return false
+  }
 
   // Defly keeps its session in the shared key unless Pera took over, which parks it separately.
+  // Its own `DeflyWallet.Wallet` record outlives a remote disconnect, so only the store is reliable.
   const sharedIsDefly =
-    activeWallet === 'defly' ||
-    (activeWallet !== 'pera' && !!localStorage.getItem('DeflyWallet.Wallet') && !localStorage.getItem('walletconnect-defly'))
+    activeWallet === 'defly' || (activeWallet !== 'pera' && !!wallets.defly && !localStorage.getItem('walletconnect-defly'))
   const sharedMatches = readStored(SHARED_SESSION_KEY).accounts === accounts
   if (sharedMatches && !sharedIsDefly) return true
 
@@ -59,7 +65,13 @@ class PeraDiscoverAdapter extends PeraAdapter {
     super(params)
     const resumeSavedSession = this.resumeSession
     this.resumeSession = async () => {
-      const isFirstVisit = !this.store.getWalletState() && !this.store.getActiveWallet()
+      const isConnected = !!this.store.getWalletState()
+      const canResume = preparePeraSession(this.store.getState())
+      if (isConnected && !canResume) {
+        this.onDisconnect()
+        return
+      }
+      const isFirstVisit = !isConnected && !this.store.getActiveWallet()
       if (isFirstVisit && window.navigator.userAgent.includes('pera')) {
         try {
           await this.connect()
@@ -67,10 +79,6 @@ class PeraDiscoverAdapter extends PeraAdapter {
         } catch (error) {
           this.logger.warn('Pera Discover auto-connect failed:', error)
         }
-      }
-      if (this.store.getWalletState() && !preparePeraSession(this.store.getActiveWallet())) {
-        this.onDisconnect()
-        return
       }
       await resumeSavedSession()
     }

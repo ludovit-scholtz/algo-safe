@@ -35,7 +35,7 @@ test.describe('wallet picker (use-wallet v5)', () => {
     })
   })
 
-  for (const { name, activeWallet, liveSession, parkedSession = true, expectedTopic, sharedAfter } of [
+  for (const { name, activeWallet, connected = ['pera', 'defly'], liveSession, parkedSession = true, expectedTopic, sharedAfter } of [
     { name: 'a session parked while Defly was active', activeWallet: 'defly', liveSession: false, expectedTopic: 'parked' },
     {
       name: "the parked session apart from Defly's live one for the same account",
@@ -59,12 +59,35 @@ test.describe('wallet picker (use-wallet v5)', () => {
       expectedTopic: null,
       sharedAfter: 'live',
     },
-    { name: 'the live session over a stale parked one', activeWallet: 'pera', liveSession: true, expectedTopic: 'live' },
+    {
+      name: "Defly's live session when only a leftover Pera record remains",
+      activeWallet: 'defly',
+      connected: ['defly'],
+      liveSession: true,
+      parkedSession: false,
+      expectedTopic: null,
+      sharedAfter: 'live',
+    },
+    {
+      name: "Pera's live session when only a leftover Defly record remains",
+      activeWallet: 'biatec',
+      connected: ['pera'],
+      liveSession: true,
+      parkedSession: false,
+      expectedTopic: 'live',
+    },
+    {
+      name: 'the live session over a stale parked one',
+      activeWallet: 'pera',
+      connected: ['pera'],
+      liveSession: true,
+      expectedTopic: 'live',
+    },
   ]) {
     test(`after replacing the old Pera adapter, keeps ${name}`, async ({ page }) => {
       const address = 'ZMFK2OI7ZBD2U27ISERZC4S6LKM6WMFJPZQ4MYNJDZ2VNBNMBA67RA22AA'
       await page.addInitScript(
-        ({ address, activeWallet, liveSession, parkedSession }) => {
+        ({ address, activeWallet, connected, liveSession, parkedSession }) => {
           if (localStorage.getItem('seeded')) return
           const account = { name: 'Account 1', address }
           const wallet = { accounts: [account], activeAccount: account }
@@ -84,7 +107,7 @@ test.describe('wallet picker (use-wallet v5)', () => {
             })
           // A third wallet gets no session of its own: starting WalletConnect v2 in a fresh browser runs its
           // one-time storage move, which real users of that wallet are past and which sweeps these keys.
-          const wallets = activeWallet === 'pera' ? { pera: wallet } : { pera: wallet, defly: wallet }
+          const wallets = Object.fromEntries(connected.map((id) => [id, wallet]))
           localStorage.setItem('seeded', '1')
           localStorage.setItem(
             '@txnlab/use-wallet:v5',
@@ -99,7 +122,7 @@ test.describe('wallet picker (use-wallet v5)', () => {
           if (parkedSession) localStorage.setItem('walletconnect-pera', session('parked'))
           if (liveSession) localStorage.setItem('walletconnect', session('live'))
         },
-        { address, activeWallet, liveSession, parkedSession },
+        { address, activeWallet, connected, liveSession, parkedSession },
       )
       await page.goto('/')
 
