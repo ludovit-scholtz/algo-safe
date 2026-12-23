@@ -425,7 +425,8 @@ const { appId, appAddress } = await deployClonedSafe({ algodClient: algod, sende
 //    full threshold.
 let plan
 do {
-  plan = await planMigrationRekey(algod, { appId: oldAppId, newSafeAddress: appAddress })
+  plan = await planMigrationRekey(algod, { appId: oldAppId, newSafeAppId: appId })
+  // plan.missingOnNewSafe lists addresses registered after step 2: register them on the new safe too.
   await oldClient.send.proposeTransactionGroup({ args: { groupId: 1n, payload: plan.payload, expiryRound, execute: false, ensureBudgetValue: 0n }, staticFee: (0.2).algo() })
   // ... collect approvals, then executeProposal with a fee cap of about 0.2 ALGO, before planning the next batch.
 } while (!plan.isFinal)

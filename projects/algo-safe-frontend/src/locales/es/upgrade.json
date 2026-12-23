@@ -8,7 +8,9 @@
     "registryProposalFailed": "No se pudo crear la propuesta del registro.",
     "connectDeploy": "Conecte una wallet antes de desplegar la caja fuerte actualizada.",
     "deployFailed": "No se pudo desplegar y clonar la caja fuerte actualizada.",
-    "migrationProposalFailed": "No se pudo crear la propuesta de rekey de migración."
+    "migrationProposalFailed": "No se pudo crear la propuesta de rekey de migración.",
+    "notASafe": "Ese App ID no corresponde a un Algo Safe reconocido.",
+    "missingOnNewSafe": "Algunas direcciones aún no están registradas en la nueva caja fuerte. Regístrelas allí primero."
   },
   "version": {
     "title": "Versión del contrato",
@@ -37,7 +39,11 @@
     "deployed": "Nueva caja fuerte desplegada — ID de app <mono>{{appId}}</mono>",
     "savedHint": "Guardada en la lista de cajas fuertes de este navegador. Ahora cree la propuesta de rekey de migración y reúna las aprobaciones de los administradores.",
     "batchHint": "Esta propuesta mueve {{moved}} direcciones y deja {{remaining}} para más adelante. Ejecútela y vuelva aquí para proponer la siguiente. La propia caja fuerte se mueve al final.",
-    "notControlled": "Esta caja fuerte no controla estas direcciones registradas, por lo que la migración las omite:"
+    "notControlled": "Esta caja fuerte no controla estas direcciones registradas, por lo que la migración las omite:",
+    "missingOnNewSafe": "Estas direcciones no están registradas en la nueva caja fuerte, por lo que una actualización posterior las dejaría atrás. Regístrelas allí o vuelva a desplegar la nueva caja fuerte si aún no se ha movido nada:",
+    "existingLabel": "¿Ya se desplegó la nueva caja fuerte?",
+    "existingHint": "Si la desplegó otro administrador u otro navegador, introduzca su App ID para continuar en lugar de desplegar una segunda.",
+    "useExisting": "Continuar con esta caja fuerte"
   },
   "registry": {
     "title": "Direcciones con rekey",

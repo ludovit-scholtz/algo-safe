@@ -82,8 +82,24 @@ export async function fetchUnregisteredRekeyedAddresses(
 }
 
 /** What the next migration proposal would move, based on live auth addresses. */
-export function fetchMigrationPlan(context: MigrationContext, newSafeAddress: string): Promise<MigrationRekeyPlan> {
-  return planMigrationRekey(context.algodClient, { appId: BigInt(context.safe.appId), newSafeAddress })
+export function fetchMigrationPlan(context: MigrationContext, newSafeAppId: bigint): Promise<MigrationRekeyPlan> {
+  return planMigrationRekey(context.algodClient, { appId: BigInt(context.safe.appId), newSafeAppId })
+}
+
+/**
+ * Check that an app is an Algo Safe before custody is handed to it. A rekey to
+ * any other app cannot be undone, so an unknown program is refused.
+ */
+export async function assertAlgoSafeApp(context: MigrationContext, appId: bigint): Promise<void> {
+  let versionHash: string | undefined
+  try {
+    versionHash = (await fetchSafeVersionStatus(context.algodClient, appId)).versionHash
+  } catch {
+    versionHash = undefined
+  }
+  if (!versionHash || versionHash === 'latest') {
+    throw new Error(i18n.t('upgrade:errors.notASafe'))
+  }
 }
 
 export type RekeyedAddressChange = {
@@ -197,11 +213,15 @@ export async function upgradeSafeToLatest(
  */
 export async function proposeMigrationRekey(
   context: MigrationContext,
-  params: { groupId: bigint; newSafeAddress: string; expiryRounds?: bigint },
+  params: { groupId: bigint; newSafeAppId: bigint; expiryRounds?: bigint },
 ): Promise<ProposeTransactionGroupResult & { isFinal: boolean }> {
   assertWalletContext(context)
 
-  const { payload, isFinal } = await fetchMigrationPlan(context, params.newSafeAddress)
+  await assertAlgoSafeApp(context, params.newSafeAppId)
+  const { payload, isFinal, missingOnNewSafe } = await fetchMigrationPlan(context, params.newSafeAppId)
+  if (missingOnNewSafe.length > 0) {
+    throw new Error(i18n.t('upgrade:errors.missingOnNewSafe'))
+  }
   const result = await proposeLiveTransactionGroup(context, {
     groupId: params.groupId,
     payload,

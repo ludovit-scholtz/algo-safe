@@ -100,6 +100,22 @@ test.describe('Safe upgrade (LocalNet)', () => {
       populateAppCallResources: true,
       suppressLog: true,
     })
+
+    // Four external addresses: with the safe itself, the largest batch one execution can carry.
+    const externals = Array.from({ length: 4 }, () => algosdk.generateAccount())
+    for (const external of externals) {
+      const address = external.addr.toString()
+      algorand.setSigner(address, algosdk.makeBasicAccountTransactionSigner(external))
+      await algorand.send.payment({ sender: dispenser.addr, receiver: address, amount: microAlgo(200_000n), suppressLog: true })
+      await algorand.send.payment({
+        sender: address,
+        receiver: address,
+        amount: microAlgo(0n),
+        rekeyTo: oldSafeClient.appAddress.toString(),
+        suppressLog: true,
+      })
+      await oldSafeClient.send.bootstrapRekeyedAddress({ args: { addr: address, label: 'external' }, suppressLog: true })
+    }
     await oldSafeClient.send.finalizeBootstrap({ args: {}, suppressLog: true })
 
     const oldSafe: Safe = {
@@ -125,7 +141,7 @@ test.describe('Safe upgrade (LocalNet)', () => {
     // then executed once the 2-of-2 threshold is met. ------------------------
     const { proposalId } = await proposeMigrationRekey(adminOneContext, {
       groupId: 1n,
-      newSafeAddress: upgrade.appAddress,
+      newSafeAppId: upgrade.appId,
     })
     expect(proposalId).not.toBe('')
 
@@ -141,6 +157,11 @@ test.describe('Safe upgrade (LocalNet)', () => {
     await approveLiveProposal(adminTwoContext, proposalId)
     const executed = await executeLiveProposal(adminOneContext, proposalId)
     expect(executed.proposal.status).toBe('executed')
+
+    for (const external of externals) {
+      const account = await algodClient.accountInformation(external.addr.toString()).do()
+      expect(account.authAddr?.toString()).toBe(upgrade.appAddress)
+    }
 
     // --- On-chain assertions. ----------------------------------------------
     const oldSafeAccount = await algodClient.accountInformation(oldSafe.address).do()
@@ -166,14 +187,14 @@ test.describe('Safe upgrade (LocalNet)', () => {
       transactionSigner: algosdk.makeBasicAccountTransactionSigner(admin),
     })
     const secondUpgrade = await upgradeSafeToLatest(secondContext(adminOne))
-    const secondMigration = await proposeMigrationRekey(secondContext(adminOne), {
-      groupId: 1n,
-      newSafeAddress: secondUpgrade.appAddress,
-    })
-    expect(secondMigration.isFinal).toBe(true)
-    await approveLiveProposal(secondContext(adminTwo), secondMigration.proposalId)
-    await executeLiveProposal(secondContext(adminOne), secondMigration.proposalId)
-    for (const address of [oldSafe.address, secondSafe.address]) {
+    // Five addresses besides the second safe itself, so this takes two proposals.
+    for (const isFinal of [false, true]) {
+      const migration = await proposeMigrationRekey(secondContext(adminOne), { groupId: 1n, newSafeAppId: secondUpgrade.appId })
+      expect(migration.isFinal).toBe(isFinal)
+      await approveLiveProposal(secondContext(adminTwo), migration.proposalId)
+      await executeLiveProposal(secondContext(adminOne), migration.proposalId)
+    }
+    for (const address of [oldSafe.address, secondSafe.address, ...externals.map((external) => external.addr.toString())]) {
       const account = await algodClient.accountInformation(address).do()
       expect(account.authAddr?.toString()).toBe(secondUpgrade.appAddress)
     }

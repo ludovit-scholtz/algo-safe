@@ -8,7 +8,9 @@
     "registryProposalFailed": "Failed to create the registry proposal.",
     "connectDeploy": "Connect a wallet before deploying the upgraded safe.",
     "deployFailed": "Failed to deploy and clone the upgraded safe.",
-    "migrationProposalFailed": "Failed to create the migration rekey proposal."
+    "migrationProposalFailed": "Failed to create the migration rekey proposal.",
+    "notASafe": "That App ID is not a recognised Algo Safe.",
+    "missingOnNewSafe": "Some addresses are not registered on the new safe yet. Register them there first."
   },
   "version": {
     "title": "Contract Version",
@@ -37,7 +39,11 @@
     "deployed": "New safe deployed — App ID <mono>{{appId}}</mono>",
     "savedHint": "Saved to this browser's safe list. Now create the migration rekey proposal and collect admin approvals.",
     "batchHint": "This proposal moves {{moved}} addresses and leaves {{remaining}} for later. Execute it, then return here to propose the next one. The safe itself moves last.",
-    "notControlled": "These registered addresses are not controlled by this safe, so the migration skips them:"
+    "notControlled": "These registered addresses are not controlled by this safe, so the migration skips them:",
+    "missingOnNewSafe": "These addresses are not registered on the new safe, so a later upgrade would leave them behind. Register them there, or deploy the new safe again if nothing has moved yet:",
+    "existingLabel": "New safe already deployed?",
+    "existingHint": "If another admin or browser deployed it, enter its App ID to continue instead of deploying a second one.",
+    "useExisting": "Continue with this safe"
   },
   "registry": {
     "title": "Rekeyed Addresses",

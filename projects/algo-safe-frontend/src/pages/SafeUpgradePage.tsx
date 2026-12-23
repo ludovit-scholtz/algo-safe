@@ -13,6 +13,7 @@ import { useSafe, useSignerGroups } from '../hooks'
 import { getUpgradeTarget, normalizeNetworkId, saveUpgradeTarget, upsertSafeRegistryEntry } from '../lib/safeRegistry'
 import { useSafeId } from '../lib/SafeContext'
 import {
+  assertAlgoSafeApp,
   fetchMigrationPlan,
   fetchSafeRekeyedAddresses,
   fetchUnregisteredRekeyedAddresses,
@@ -51,6 +52,7 @@ export function SafeUpgradePage() {
   const [adminGroupId, setAdminGroupId] = useState('1')
   const [newAddress, setNewAddress] = useState('')
   const [newLabel, setNewLabel] = useState('')
+  const [existingAppId, setExistingAppId] = useState('')
   const [busy, setBusy] = useState<string | null>(null)
   const [errorMessage, setErrorMessage] = useState<string | null>(null)
   // Read per safe on every render: the page stays mounted when switching safes, and a stale
@@ -82,11 +84,11 @@ export function SafeUpgradePage() {
       return (await fetchUnregisteredRekeyedAddresses(context, indexer)) ?? null
     },
   })
-  const { data: migrationPlan } = useQuery({
+  const { data: migrationPlan, refetch: refetchPlan } = useQuery({
     queryKey: ['migration-plan', safeId, safe?.appId, upgradeTarget?.appId],
     enabled: Boolean(safe && upgradeTarget),
     retry: false,
-    queryFn: () => fetchMigrationPlan(context, upgradeTarget!.address),
+    queryFn: () => fetchMigrationPlan(context, BigInt(upgradeTarget!.appId)),
   })
 
   function reportError(error: unknown, fallback: string) {
@@ -150,6 +152,27 @@ export function SafeUpgradePage() {
     }
   }
 
+  // Another admin (or browser) may have deployed the new safe already. Continuing with
+  // it matters: a second clone would split custody between two safes.
+  async function handleUseExisting() {
+    setErrorMessage(null)
+    const appId = Number(existingAppId.trim())
+    if (!safe || !Number.isSafeInteger(appId) || appId <= 0 || appId === safe.appId) {
+      setErrorMessage(t('errors.notASafe'))
+      return
+    }
+    try {
+      setBusy('existing')
+      await assertAlgoSafeApp(context, BigInt(appId))
+      saveUpgradeTarget(safeId, appId)
+      setExistingAppId('')
+    } catch (error) {
+      reportError(error, t('errors.notASafe'))
+    } finally {
+      setBusy(null)
+    }
+  }
+
   async function handleProposeMigration() {
     setErrorMessage(null)
     if (!safe || !walletReady || !upgradeTarget) return
@@ -158,7 +181,7 @@ export function SafeUpgradePage() {
       setBusy('migrate')
       const { proposalId, txId } = await proposeMigrationRekey(context, {
         groupId: BigInt(adminGroupId || '1'),
-        newSafeAddress: upgradeTarget.address,
+        newSafeAppId: BigInt(upgradeTarget.appId),
       })
       await queryClient.invalidateQueries({ queryKey: ['proposals', safeId] })
       navigate(`/safe/${safeId}/proposals/${proposalId}`, { state: { txId } })
@@ -242,7 +265,7 @@ export function SafeUpgradePage() {
             <div className="flex flex-wrap items-center gap-3 pt-2">
               <Button
                 type="button"
-                disabled={busy !== null || !walletReady}
+                disabled={busy !== null || !walletReady || (migrationPlan?.moved.length ?? 0) > 0}
                 onClick={() => void handleDeployUpgrade()}
                 data-test-id="deploy-upgrade"
               >
@@ -284,6 +307,40 @@ export function SafeUpgradePage() {
                     {t('upgrade.batchHint', { moved: migrationPlan.addresses.length, remaining: migrationPlan.remaining.length })}
                   </p>
                 )}
+              </div>
+            )}
+            {!upgradeTarget && (
+              <form
+                className="flex flex-wrap items-end gap-3"
+                onSubmit={(event) => {
+                  event.preventDefault()
+                  void handleUseExisting()
+                }}
+              >
+                <FormField label={t('upgrade.existingLabel')} hint={t('upgrade.existingHint')}>
+                  <input
+                    className={inputCls}
+                    inputMode="numeric"
+                    value={existingAppId}
+                    onChange={(event) => setExistingAppId(event.target.value)}
+                    data-test-id="existing-upgrade-app-id"
+                  />
+                </FormField>
+                <Button type="submit" variant="ghost" disabled={busy !== null || !existingAppId.trim()} data-test-id="use-existing-upgrade">
+                  {t('upgrade.useExisting')}
+                </Button>
+              </form>
+            )}
+            {migrationPlan && migrationPlan.missingOnNewSafe.length > 0 && (
+              <div>
+                <AddressWarning
+                  message={t('upgrade.missingOnNewSafe')}
+                  addresses={migrationPlan.missingOnNewSafe}
+                  testId="migration-missing-on-new-safe"
+                />
+                <Button type="button" variant="ghost" onClick={() => void refetchPlan()}>
+                  <Icon name="refresh" className="text-base" /> {t('registry.refresh')}
+                </Button>
               </div>
             )}
             {migrationPlan && migrationPlan.notControlled.length > 0 && (

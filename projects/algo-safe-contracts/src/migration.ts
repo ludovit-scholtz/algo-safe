@@ -363,8 +363,16 @@ export type MigrationRekeyPlan = {
   remaining: string[]
   /** True when `payload` also moves the old safe itself, which completes the migration. */
   isFinal: boolean
+  /** Registered addresses already moved to the new safe. */
+  moved: string[]
   /** Registered addresses the old safe does not control, so cannot move. */
   notControlled: string[]
+  /**
+   * Addresses this migration hands over that the new safe's registry lacks, for
+   * example because they were registered after the clone was deployed. The upgrade
+   * after this one would strand them, so register them on the new safe.
+   */
+  missingOnNewSafe: string[]
 }
 
 /**
@@ -378,9 +386,10 @@ export type MigrationRekeyPlan = {
  */
 export async function planMigrationRekey(
   algodClient: algosdk.Algodv2,
-  params: { appId: bigint | number; newSafeAddress: string },
+  params: { appId: bigint | number; newSafeAppId: bigint | number },
 ): Promise<MigrationRekeyPlan> {
-  const { appId, newSafeAddress } = params
+  const { appId, newSafeAppId } = params
+  const newSafeAddress = algosdk.getApplicationAddress(BigInt(newSafeAppId)).toString()
   const oldSafeAddress = algosdk.getApplicationAddress(BigInt(appId)).toString()
   if (newSafeAddress === oldSafeAddress) {
     throw new Error('The new safe must be different from the safe being migrated.')
@@ -394,12 +403,15 @@ export async function planMigrationRekey(
     throw new Error('This safe no longer controls its own account; it has already been migrated.')
   }
 
-  const registered = (await listRekeyedAddresses(algodClient, appId))
-    .map((record) => record.address)
-    .filter((address) => address !== oldSafeAddress)
+  const [oldRegistry, newRegistry] = await Promise.all([
+    listRekeyedAddresses(algodClient, appId),
+    listRekeyedAddresses(algodClient, newSafeAppId),
+  ])
+  const registered = oldRegistry.map((record) => record.address).filter((address) => address !== oldSafeAddress)
   const authAddresses = await Promise.all(registered.map(authAddressOf))
 
   const movable = registered.filter((_address, index) => authAddresses[index] === oldSafeAddress)
+  const moved = registered.filter((_address, index) => authAddresses[index] === newSafeAddress)
   const notControlled = registered.filter(
     (_address, index) => authAddresses[index] !== oldSafeAddress && authAddresses[index] !== newSafeAddress,
   )
@@ -411,7 +423,10 @@ export async function planMigrationRekey(
   // buildMigrationRekeyPayload puts the safe itself last; hold it back until the final batch.
   const payload = isFinal ? fullPayload : fullPayload.slice(0, -1)
 
-  return { payload, addresses, remaining, isFinal, notControlled }
+  const knownToNewSafe = new Set(newRegistry.map((record) => record.address))
+  const missingOnNewSafe = [...moved, ...movable, oldSafeAddress].filter((address) => !knownToNewSafe.has(address))
+
+  return { payload, addresses, remaining, isFinal, moved, notControlled, missingOnNewSafe }
 }
 
 /**

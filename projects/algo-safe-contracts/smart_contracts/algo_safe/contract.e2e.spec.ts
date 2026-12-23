@@ -2662,7 +2662,7 @@ describe('AlgoSafe contract', () => {
     })
     const plans: MigrationRekeyPlan[] = []
     do {
-      const plan = await planMigrationRekey(algod, { appId: from.appId, newSafeAddress: cloned.appAddress })
+      const plan = await planMigrationRekey(algod, { appId: from.appId, newSafeAppId: cloned.appId })
       const { return: pid } = await from.send.proposeTransactionGroup({
         args: { groupId: 1n, payload: plan.payload, expiryRound: FAR_EXPIRY, execute: false, ensureBudgetValue: 0n },
         suppressLog: true,
@@ -2717,7 +2717,7 @@ describe('AlgoSafe contract', () => {
 
     // A migrated safe has nothing left to plan.
     await expect(
-      planMigrationRekey(localnet.algorand.client.algod, { appId: second.appId, newSafeAddress: first.appAddress.toString() }),
+      planMigrationRekey(localnet.algorand.client.algod, { appId: second.appId, newSafeAppId: first.appId }),
     ).rejects.toThrow('already been migrated')
   }, 60_000)
 
@@ -2746,12 +2746,39 @@ describe('AlgoSafe contract', () => {
       [1, 0, true],
     ])
     expect(plans[0].notControlled).toEqual([externals[5].toString()])
+    expect(plans[1].moved.length).toBe(4)
+    expect(plans[1].missingOnNewSafe).toEqual([])
     for (const external of externals.slice(0, 5)) {
       expect(await authAddrOf(external.toString())).toBe(next.appAddress.toString())
     }
     expect(await authAddrOf(client.appAddress.toString())).toBe(next.appAddress.toString())
     expect((await listRekeyedAddresses(algod, next.appId)).map((record) => record.address)).toContain(client.appAddress.toString())
   }, 90_000)
+
+  test('planMigrationRekey reports addresses registered after the clone was deployed (2026-12-23 audit, M-01)', async () => {
+    const { client, deployer, validatorAppId } = await deployAndBootstrap()
+    const algod = localnet.algorand.client.algod
+    const cloned = await deployClonedSafe({
+      algodClient: algod,
+      sender: deployer.toString(),
+      signer: algosdk.makeBasicAccountTransactionSigner(deployer),
+      validatorAppId,
+      config: await fetchSafeCloneConfig(algod, { appId: client.appId, address: client.appAddress.toString() }),
+    })
+    const late = await localnet.context.generateAccount({ initialFunds: (1).algo() })
+    await localnet.algorand.send.payment({
+      sender: late,
+      receiver: late,
+      amount: (0).algo(),
+      rekeyTo: client.appAddress,
+      suppressLog: true,
+    })
+    await governAdminChange(client, 1n, mkAdminChange({ changeType: ADM_ADD_REKEYED_ADDR, memberAddr: late.toString() }))
+
+    const plan = await planMigrationRekey(algod, { appId: client.appId, newSafeAppId: cloned.appId })
+    expect(plan.addresses).toEqual([late.toString()])
+    expect(plan.missingOnNewSafe).toEqual([late.toString()])
+  }, 30_000)
 
   test('findUnregisteredRekeyedAddresses reports accounts a migration would strand (2026-12-23 audit, M-01)', async () => {
     const { client } = await deployAndBootstrap()

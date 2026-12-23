@@ -8,7 +8,9 @@
     "registryProposalFailed": "Nie udało się utworzyć propozycji zmiany rejestru.",
     "connectDeploy": "Przed wdrożeniem zaktualizowanego sejfu połącz portfel.",
     "deployFailed": "Nie udało się wdrożyć i sklonować zaktualizowanego sejfu.",
-    "migrationProposalFailed": "Nie udało się utworzyć propozycji rekey migracji."
+    "migrationProposalFailed": "Nie udało się utworzyć propozycji rekey migracji.",
+    "notASafe": "Ten App ID nie należy do rozpoznanego Algo Safe.",
+    "missingOnNewSafe": "Niektóre adresy nie są jeszcze zarejestrowane w nowym sejfie. Najpierw zarejestruj je tam."
   },
   "version": {
     "title": "Wersja kontraktu",
@@ -37,7 +39,11 @@
     "deployed": "Nowy sejf został wdrożony — ID aplikacji <mono>{{appId}}</mono>",
     "savedHint": "Zapisano na liście sejfów w tej przeglądarce. Teraz utwórz propozycję rekey migracji i zbierz zatwierdzenia administratorów.",
     "batchHint": "Ta propozycja przenosi adresy w liczbie {{moved}}, a na później pozostaje {{remaining}}. Wykonaj ją, a następnie wróć tutaj, aby zaproponować kolejną. Sam sejf zostanie przeniesiony na końcu.",
-    "notControlled": "Ten sejf nie kontroluje poniższych zarejestrowanych adresów, dlatego migracja je pominie:"
+    "notControlled": "Ten sejf nie kontroluje poniższych zarejestrowanych adresów, dlatego migracja je pominie:",
+    "missingOnNewSafe": "Te adresy nie są zarejestrowane w nowym sejfie, więc późniejsza aktualizacja by je pominęła. Zarejestruj je tam albo wdróż nowy sejf ponownie, jeśli nic jeszcze nie przeniesiono:",
+    "existingLabel": "Nowy sejf jest już wdrożony?",
+    "existingHint": "Jeśli wdrożył go inny administrator lub inna przeglądarka, podaj jego App ID, aby kontynuować, zamiast wdrażać drugi.",
+    "useExisting": "Kontynuuj z tym sejfem"
   },
   "registry": {
     "title": "Adresy z rekey",

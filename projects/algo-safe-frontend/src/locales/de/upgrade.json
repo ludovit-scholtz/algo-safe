@@ -8,7 +8,9 @@
     "registryProposalFailed": "Der Registry-Vorschlag konnte nicht erstellt werden.",
     "connectDeploy": "Verbinden Sie eine Wallet, bevor Sie den aktualisierten Safe bereitstellen.",
     "deployFailed": "Der aktualisierte Safe konnte nicht bereitgestellt und geklont werden.",
-    "migrationProposalFailed": "Der Migrations-Rekey-Vorschlag konnte nicht erstellt werden."
+    "migrationProposalFailed": "Der Migrations-Rekey-Vorschlag konnte nicht erstellt werden.",
+    "notASafe": "Diese App-ID gehört nicht zu einem bekannten Algo Safe.",
+    "missingOnNewSafe": "Einige Adressen sind im neuen Safe noch nicht registriert. Registrieren Sie sie zuerst dort."
   },
   "version": {
     "title": "Vertragsversion",
@@ -37,7 +39,11 @@
     "deployed": "Neuer Safe bereitgestellt — App-ID <mono>{{appId}}</mono>",
     "savedHint": "In der Safe-Liste dieses Browsers gespeichert. Erstellen Sie nun den Migrations-Rekey-Vorschlag und holen Sie die Admin-Genehmigungen ein.",
     "batchHint": "Dieser Vorschlag überträgt {{moved}} Adressen und lässt {{remaining}} für später übrig. Führen Sie ihn aus und kehren Sie dann hierher zurück, um den nächsten vorzuschlagen. Der Safe selbst wird zuletzt übertragen.",
-    "notControlled": "Diese registrierten Adressen werden nicht von diesem Safe kontrolliert und bei der Migration übersprungen:"
+    "notControlled": "Diese registrierten Adressen werden nicht von diesem Safe kontrolliert und bei der Migration übersprungen:",
+    "missingOnNewSafe": "Diese Adressen sind im neuen Safe nicht registriert und würden bei einem späteren Upgrade zurückbleiben. Registrieren Sie sie dort, oder stellen Sie den neuen Safe erneut bereit, falls noch nichts übertragen wurde:",
+    "existingLabel": "Neuer Safe bereits bereitgestellt?",
+    "existingHint": "Wenn ein anderer Admin oder Browser ihn bereitgestellt hat, geben Sie seine App-ID ein, statt einen zweiten bereitzustellen.",
+    "useExisting": "Mit diesem Safe fortfahren"
   },
   "registry": {
     "title": "Rekey-Adressen",

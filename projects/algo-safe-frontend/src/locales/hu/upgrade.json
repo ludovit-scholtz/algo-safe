@@ -8,7 +8,9 @@
     "registryProposalFailed": "A nyilvántartási javaslat létrehozása sikertelen.",
     "connectDeploy": "A frissített széf telepítése előtt csatlakoztasson pénztárcát.",
     "deployFailed": "A frissített széf telepítése és klónozása sikertelen.",
-    "migrationProposalFailed": "A migrációs rekey javaslat létrehozása sikertelen."
+    "migrationProposalFailed": "A migrációs rekey javaslat létrehozása sikertelen.",
+    "notASafe": "Ez az App ID nem ismert Algo Safe.",
+    "missingOnNewSafe": "Néhány cím még nincs regisztrálva az új széfben. Először ott regisztrálja őket."
   },
   "version": {
     "title": "Szerződésverzió",
@@ -37,7 +39,11 @@
     "deployed": "Az új széf telepítve — alkalmazásazonosító: <mono>{{appId}}</mono>",
     "savedHint": "Elmentve a böngésző széflistájába. Most hozza létre a migrációs rekey javaslatot, és gyűjtse be az adminisztrátorok jóváhagyását.",
     "batchHint": "Ez a javaslat {{moved}} címet helyez át, és {{remaining}} marad későbbre. Hajtsa végre, majd térjen vissza ide a következő javaslathoz. Maga a széf kerül át utoljára.",
-    "notControlled": "Ezeket a regisztrált címeket nem ez a széf vezérli, ezért a migráció kihagyja őket:"
+    "notControlled": "Ezeket a regisztrált címeket nem ez a széf vezérli, ezért a migráció kihagyja őket:",
+    "missingOnNewSafe": "Ezek a címek nincsenek regisztrálva az új széfben, ezért egy későbbi frissítés hátrahagyná őket. Regisztrálja őket ott, vagy telepítse újra az új széfet, ha még semmi sem került át:",
+    "existingLabel": "Már telepítették az új széfet?",
+    "existingHint": "Ha egy másik adminisztrátor vagy böngésző telepítette, adja meg az App ID-ját a folytatáshoz ahelyett, hogy egy másodikat telepítene.",
+    "useExisting": "Folytatás ezzel a széffel"
   },
   "registry": {
     "title": "Rekey-elt címek",

@@ -8,7 +8,9 @@
     "registryProposalFailed": "创建注册表提案失败。",
     "connectDeploy": "请先连接钱包，再部署升级后的保险库。",
     "deployFailed": "部署并克隆升级后的保险库失败。",
-    "migrationProposalFailed": "创建迁移 rekey 提案失败。"
+    "migrationProposalFailed": "创建迁移 rekey 提案失败。",
+    "notASafe": "该 App ID 不是可识别的 Algo Safe。",
+    "missingOnNewSafe": "部分地址尚未在新保险库中注册。请先在新保险库中注册。"
   },
   "version": {
     "title": "合约版本",
@@ -37,7 +39,11 @@
     "deployed": "新保险库已部署 — 应用 ID <mono>{{appId}}</mono>",
     "savedHint": "已保存到此浏览器的保险库列表。现在请创建迁移 rekey 提案并收集管理员批准。",
     "batchHint": "此提案将移交 {{moved}} 个地址，另有 {{remaining}} 个留待之后处理。请执行该提案，然后返回此处提出下一个提案。保险库自身最后移交。",
-    "notControlled": "以下已注册地址不受此保险库控制，迁移时将跳过："
+    "notControlled": "以下已注册地址不受此保险库控制，迁移时将跳过：",
+    "missingOnNewSafe": "以下地址未在新保险库中注册，之后的升级会将其遗留。请在新保险库中注册；如果尚未移交任何地址，也可以重新部署新保险库：",
+    "existingLabel": "新保险库已部署？",
+    "existingHint": "如果其他管理员或浏览器已部署，请输入其 App ID 继续，而不要再部署一个。",
+    "useExisting": "使用此保险库继续"
   },
   "registry": {
     "title": "Rekey 地址",

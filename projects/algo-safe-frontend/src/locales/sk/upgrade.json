@@ -8,7 +8,9 @@
     "registryProposalFailed": "Návrh zmeny registra sa nepodarilo vytvoriť.",
     "connectDeploy": "Pred nasadením aktualizovaného trezora pripojte peňaženku.",
     "deployFailed": "Aktualizovaný trezor sa nepodarilo nasadiť a naklonovať.",
-    "migrationProposalFailed": "Návrh migračného rekey sa nepodarilo vytvoriť."
+    "migrationProposalFailed": "Návrh migračného rekey sa nepodarilo vytvoriť.",
+    "notASafe": "Toto App ID nepatrí rozpoznanému Algo Safe.",
+    "missingOnNewSafe": "Niektoré adresy ešte nie sú registrované v novom trezore. Najprv ich tam zaregistrujte."
   },
   "version": {
     "title": "Verzia kontraktu",
@@ -37,7 +39,11 @@
     "deployed": "Nový trezor bol nasadený — ID aplikácie <mono>{{appId}}</mono>",
     "savedHint": "Uložené do zoznamu trezorov v tomto prehliadači. Teraz vytvorte návrh migračného rekey a získajte schválenia administrátorov.",
     "batchHint": "Tento návrh presunie {{moved}} adries a {{remaining}} ponechá na neskôr. Vykonajte ho a potom sa sem vráťte a navrhnite ďalší. Samotný trezor sa presúva ako posledný.",
-    "notControlled": "Tieto registrované adresy tento trezor neovláda, preto ich migrácia preskočí:"
+    "notControlled": "Tieto registrované adresy tento trezor neovláda, preto ich migrácia preskočí:",
+    "missingOnNewSafe": "Tieto adresy nie sú registrované v novom trezore, takže by ich neskorší upgrade ponechal bokom. Zaregistrujte ich tam alebo nasaďte nový trezor znova, ak sa ešte nič nepresunulo:",
+    "existingLabel": "Nový trezor je už nasadený?",
+    "existingHint": "Ak ho nasadil iný administrátor alebo prehliadač, zadajte jeho App ID a pokračujte namiesto nasadenia druhého.",
+    "useExisting": "Pokračovať s týmto trezorom"
   },
   "registry": {
     "title": "Adresy s rekey",

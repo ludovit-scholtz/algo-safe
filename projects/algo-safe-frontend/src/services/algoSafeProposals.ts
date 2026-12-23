@@ -196,43 +196,6 @@ function createAssetResolver(algodClient: algosdk.Algodv2, safe: Safe) {
   }
 }
 
-function encodeUint64(value: bigint) {
-  const bytes = new Uint8Array(8)
-  const view = new DataView(bytes.buffer)
-  view.setBigUint64(0, value)
-  return bytes
-}
-
-function concatBytes(...parts: Uint8Array[]) {
-  const totalLength = parts.reduce((sum, part) => sum + part.length, 0)
-  const result = new Uint8Array(totalLength)
-  let offset = 0
-
-  for (const part of parts) {
-    result.set(part, offset)
-    offset += part.length
-  }
-
-  return result
-}
-
-function createBoxReference(appId: bigint, prefix: string, id: bigint) {
-  return {
-    appId,
-    name: concatBytes(new TextEncoder().encode(prefix), encodeUint64(id)),
-  }
-}
-
-function getExecuteBoxReferences(appId: bigint, proposalId: bigint, proposal: ContractProposal) {
-  const payloadPrefix = proposal.payloadType === PAYLOAD_TRANSACTION_GROUP ? 'txg' : 'dp'
-
-  return [
-    createBoxReference(appId, 'p', proposalId),
-    createBoxReference(appId, 'g', proposal.groupId),
-    createBoxReference(appId, payloadPrefix, proposalId),
-  ]
-}
-
 function mapStatus(status: bigint, expiryRound: bigint, currentRound: bigint): ProposalStatus {
   if ((status === STATUS_ACTIVE || status === STATUS_READY) && currentRound > expiryRound) return 'expired'
   if (status === STATUS_ACTIVE) return 'pending'
@@ -938,9 +901,10 @@ export async function executeLiveProposal(
     method: isLatest ? METHOD_EXECUTE_PROPOSAL_LATEST : METHOD_EXECUTE_PROPOSAL,
     args: isLatest ? [proposalIdValue, EXECUTION_ENSURE_BUDGET] : [proposalIdValue],
     maxFee: EXECUTION_CALL_FEE,
+    // Population adds exactly the boxes, accounts and apps the execution touches. Don't add
+    // references by hand: one wrong entry wastes a slot that a full migration batch needs.
     populateAppCallResources: true,
     coverAppCallInnerTransactionFees: true,
-    boxReferences: getExecuteBoxReferences(BigInt(context.safe.appId), proposalIdValue, contractProposal),
     skipWaiting: true,
     suppressLog: true,
   } as Parameters<typeof client.appClient.send.call>[0] & { skipWaiting: true }

@@ -8,7 +8,9 @@
     "registryProposalFailed": "Impossibile creare la proposta per il registro.",
     "connectDeploy": "Collega un wallet prima di distribuire la cassaforte aggiornata.",
     "deployFailed": "Impossibile distribuire e clonare la cassaforte aggiornata.",
-    "migrationProposalFailed": "Impossibile creare la proposta di rekey per la migrazione."
+    "migrationProposalFailed": "Impossibile creare la proposta di rekey per la migrazione.",
+    "notASafe": "Questo App ID non corrisponde a un Algo Safe riconosciuto.",
+    "missingOnNewSafe": "Alcuni indirizzi non sono ancora registrati nella nuova cassaforte. Registrali prima lì."
   },
   "version": {
     "title": "Versione del contratto",
@@ -37,7 +39,11 @@
     "deployed": "Nuova cassaforte distribuita — ID app <mono>{{appId}}</mono>",
     "savedHint": "Salvata nell'elenco delle casseforti di questo browser. Ora crea la proposta di rekey di migrazione e raccogli le approvazioni degli amministratori.",
     "batchHint": "Questa proposta sposta {{moved}} indirizzi e ne lascia {{remaining}} per dopo. Eseguila, poi torna qui per proporre la successiva. La cassaforte stessa viene spostata per ultima.",
-    "notControlled": "Questi indirizzi registrati non sono controllati da questa cassaforte, quindi la migrazione li salta:"
+    "notControlled": "Questi indirizzi registrati non sono controllati da questa cassaforte, quindi la migrazione li salta:",
+    "missingOnNewSafe": "Questi indirizzi non sono registrati nella nuova cassaforte, quindi un aggiornamento successivo li lascerebbe indietro. Registrali lì oppure distribuisci di nuovo la cassaforte se non è stato ancora spostato nulla:",
+    "existingLabel": "Nuova cassaforte già distribuita?",
+    "existingHint": "Se l'ha distribuita un altro amministratore o browser, inserisci il suo App ID per continuare invece di distribuirne una seconda.",
+    "useExisting": "Continua con questa cassaforte"
   },
   "registry": {
     "title": "Indirizzi con rekey",
