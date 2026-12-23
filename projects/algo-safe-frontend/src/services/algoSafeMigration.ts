@@ -15,11 +15,12 @@ import {
   getClient,
   listRekeyedAddresses,
   planMigrationRekey,
-  readSafeCustodian,
+  readSafeMigrationState,
   type AdminChange,
   type MigrationRekeyPlan,
   type RekeyedAddressRecord,
   type SafeCloneConfig,
+  type SafeMigrationState,
   type SafeVersionStatus,
 } from 'algo-safe'
 import algosdk, { type TransactionSigner } from 'algosdk'
@@ -88,14 +89,15 @@ export function fetchMigrationPlan(context: MigrationContext, newSafeAppId: bigi
   return planMigrationRekey(context.algodClient, { appId: BigInt(context.safe.appId), newSafeAppId })
 }
 
-/** The address controlling the safe's own account, which differs from the safe once it has been migrated. */
-export function fetchSafeCustodian(context: MigrationContext): Promise<string> {
-  return readSafeCustodian(context.algodClient, BigInt(context.safe.appId))
+/** Whether a migration of the safe has started or finished, read from the chain. */
+export function fetchMigrationState(context: MigrationContext): Promise<SafeMigrationState> {
+  return readSafeMigrationState(context.algodClient, BigInt(context.safe.appId))
 }
 
 const TARGET_PROBLEM_KEYS = {
   'not-a-safe': 'upgrade:errors.notASafe',
   'not-finalized': 'upgrade:errors.notFinalized',
+  'already-migrated': 'upgrade:errors.targetMigrated',
   'groups-differ': 'upgrade:errors.groupsDiffer',
 } as const
 

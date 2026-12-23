@@ -15,7 +15,7 @@ import { useSafeId } from '../lib/SafeContext'
 import {
   assertMigrationTarget,
   fetchMigrationPlan,
-  fetchSafeCustodian,
+  fetchMigrationState,
   fetchSafeRekeyedAddresses,
   fetchUnregisteredRekeyedAddresses,
   getSafeUpgradeStatus,
@@ -86,25 +86,26 @@ export function SafeUpgradePage() {
       return (await fetchUnregisteredRekeyedAddresses(context, indexer)) ?? null
     },
   })
-  const { data: custodian } = useQuery({
-    queryKey: ['safe-custodian', safeId, safe?.appId],
+  const { data: migrationState } = useQuery({
+    queryKey: ['migration-state', safeId, safe?.appId],
     enabled: Boolean(safe),
-    queryFn: () => fetchSafeCustodian(context),
+    queryFn: () => fetchMigrationState(context),
   })
-  const isMigrated = Boolean(safe && custodian && custodian !== safe.address)
+  const isMigrated = Boolean(safe && migrationState && migrationState.custodian !== safe.address)
   const {
     data: migrationPlan,
     isError: planFailed,
     refetch: refetchPlan,
   } = useQuery({
     queryKey: ['migration-plan', safeId, safe?.appId, upgradeTarget?.appId],
-    enabled: Boolean(safe && upgradeTarget && custodian && !isMigrated),
+    enabled: Boolean(safe && upgradeTarget && migrationState && !isMigrated),
     retry: false,
     queryFn: () => fetchMigrationPlan(context, BigInt(upgradeTarget!.appId)),
   })
 
-  // Never offer a second clone unless it is known that nothing has moved to the first.
-  const canDeploy = Boolean(custodian) && !isMigrated && (!upgradeTarget || migrationPlan?.moved.length === 0)
+  // Never offer a second clone once anything has moved: custody would be split. This relies on
+  // the chain only, as this browser may not know about a clone deployed elsewhere.
+  const canDeploy = Boolean(migrationState) && !isMigrated && migrationState?.movedAddresses.length === 0
 
   function reportError(error: unknown, fallback: string) {
     setErrorMessage(error instanceof Error && error.message.trim() ? error.message : fallback)
@@ -315,7 +316,9 @@ export function SafeUpgradePage() {
                 {busy === 'migrate' ? t('upgrade.proposing') : t('upgrade.proposeButton')}
               </Button>
             </div>
-            {isMigrated && <AddressWarning message={t('upgrade.migrated')} addresses={[custodian!]} testId="safe-migrated" />}
+            {isMigrated && (
+              <AddressWarning message={t('upgrade.migrated')} addresses={[migrationState!.custodian]} testId="safe-migrated" />
+            )}
             {upgradeTarget && !isMigrated && (
               <div
                 className="rounded-sm border border-primary/30 bg-primary/10 px-3 py-2 text-sm text-on-surface"
@@ -351,7 +354,7 @@ export function SafeUpgradePage() {
                 )}
               </div>
             )}
-            {!upgradeTarget && custodian && !isMigrated && (
+            {!upgradeTarget && migrationState && !isMigrated && (
               <form
                 className="flex flex-wrap items-end gap-3"
                 onSubmit={(event) => {
@@ -372,6 +375,9 @@ export function SafeUpgradePage() {
                   {t('upgrade.useExisting')}
                 </Button>
               </form>
+            )}
+            {!upgradeTarget && !isMigrated && migrationState && migrationState.movedAddresses.length > 0 && (
+              <AddressWarning message={t('upgrade.started')} addresses={migrationState.movedAddresses} testId="migration-started" />
             )}
             {migrationPlan && migrationPlan.heldElsewhere.length > 0 && (
               <AddressWarning

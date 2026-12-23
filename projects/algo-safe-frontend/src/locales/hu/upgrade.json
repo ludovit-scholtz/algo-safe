@@ -14,7 +14,8 @@
     "notFinalized": "Az új széf nincs kész: a beállítását sosem véglegesítették, ezért a létrehozója még hozzáadhat aláírókat. Telepítsen egy újat.",
     "groupsDiffer": "Az új széf aláírócsoportjai eltérnek ennek a széfnek a csoportjaitól. Egyeztesse őket, vagy telepítse újra az új széfet.",
     "heldElsewhere": "Néhány regisztrált címet egy másik számla vezérel, lehet, hogy egy második új széf. Migrálás előtt rekey-elje vissza őket, vagy távolítsa el őket a nyilvántartásból.",
-    "planFailed": "Nem sikerült beolvasni a migráció állapotát."
+    "planFailed": "Nem sikerült beolvasni a migráció állapotát.",
+    "targetMigrated": "Azt a széfet már migrálták, ezért nem tud műveletet végezni. Használja helyette az utódját."
   },
   "version": {
     "title": "Szerződésverzió",
@@ -49,7 +50,8 @@
     "existingHint": "Ha egy másik adminisztrátor vagy böngésző telepítette, adja meg az App ID-ját a folytatáshoz ahelyett, hogy egy másodikat telepítene.",
     "useExisting": "Folytatás ezzel a széffel",
     "migrated": "Ez a széf már migrálva lett. Jelenlegi vezérlője:",
-    "changeTarget": "Másik új széf használata"
+    "changeTarget": "Másik új széf használata",
+    "started": "A migráció már elkezdődött: ezeket a címeket egy másik számla vezérli. A folytatáshoz adja meg fent az új széf App ID-ját."
   },
   "registry": {
     "title": "Rekey-elt címek",

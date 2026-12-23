@@ -14,7 +14,8 @@
     "notFinalized": "The new safe is not finished: its setup was never finalised, so its creator could still add signers. Deploy a new one.",
     "groupsDiffer": "The new safe's signer groups differ from this safe's. Match them, or deploy the new safe again.",
     "heldElsewhere": "Some registered addresses are controlled by another account, possibly a second new safe. Rekey them back or remove them from the registry before migrating.",
-    "planFailed": "Could not read the migration status."
+    "planFailed": "Could not read the migration status.",
+    "targetMigrated": "That safe has itself been migrated and can no longer act. Use its successor instead."
   },
   "version": {
     "title": "Contract Version",
@@ -49,7 +50,8 @@
     "existingHint": "If another admin or browser deployed it, enter its App ID to continue instead of deploying a second one.",
     "useExisting": "Continue with this safe",
     "migrated": "This safe has been migrated. It is now controlled by:",
-    "changeTarget": "Use a different new safe"
+    "changeTarget": "Use a different new safe",
+    "started": "A migration has already started: these addresses are controlled by another account. Enter the App ID of the new safe above to continue."
   },
   "registry": {
     "title": "Rekeyed Addresses",

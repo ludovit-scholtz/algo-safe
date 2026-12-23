@@ -14,7 +14,8 @@
     "notFinalized": "La nuova cassaforte non è completa: la configurazione non è mai stata finalizzata, quindi il suo creatore potrebbe ancora aggiungere firmatari. Distribuiscine una nuova.",
     "groupsDiffer": "I gruppi di firmatari della nuova cassaforte sono diversi da quelli di questa. Rendili uguali oppure distribuisci di nuovo la cassaforte.",
     "heldElsewhere": "Alcuni indirizzi registrati sono controllati da un altro account, forse una seconda nuova cassaforte. Riportali indietro con un rekey o rimuovili dal registro prima di migrare.",
-    "planFailed": "Impossibile leggere lo stato della migrazione."
+    "planFailed": "Impossibile leggere lo stato della migrazione.",
+    "targetMigrated": "Quella cassaforte è già stata migrata e non può più agire. Usa quella che l'ha sostituita."
   },
   "version": {
     "title": "Versione del contratto",
@@ -49,7 +50,8 @@
     "existingHint": "Se l'ha distribuita un altro amministratore o browser, inserisci il suo App ID per continuare invece di distribuirne una seconda.",
     "useExisting": "Continua con questa cassaforte",
     "migrated": "Questa cassaforte è stata migrata. Ora è controllata da:",
-    "changeTarget": "Usa un'altra nuova cassaforte"
+    "changeTarget": "Usa un'altra nuova cassaforte",
+    "started": "Una migrazione è già iniziata: questi indirizzi sono controllati da un altro account. Inserisci sopra l'App ID della nuova cassaforte per continuare."
   },
   "registry": {
     "title": "Indirizzi con rekey",

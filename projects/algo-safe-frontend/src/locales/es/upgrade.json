@@ -14,7 +14,8 @@
     "notFinalized": "La nueva caja fuerte no está terminada: su configuración nunca se finalizó, así que su creador aún podría añadir firmantes. Despliegue una nueva.",
     "groupsDiffer": "Los grupos de firmantes de la nueva caja fuerte son distintos de los de esta. Iguálelos o vuelva a desplegar la nueva caja fuerte.",
     "heldElsewhere": "Algunas direcciones registradas están controladas por otra cuenta, quizá una segunda caja fuerte nueva. Devuélvalas mediante rekey o elimínelas del registro antes de migrar.",
-    "planFailed": "No se pudo leer el estado de la migración."
+    "planFailed": "No se pudo leer el estado de la migración.",
+    "targetMigrated": "Esa caja fuerte ya se ha migrado y no puede actuar. Use su sucesora."
   },
   "version": {
     "title": "Versión del contrato",
@@ -49,7 +50,8 @@
     "existingHint": "Si la desplegó otro administrador u otro navegador, introduzca su App ID para continuar en lugar de desplegar una segunda.",
     "useExisting": "Continuar con esta caja fuerte",
     "migrated": "Esta caja fuerte se ha migrado. Ahora la controla:",
-    "changeTarget": "Usar otra caja fuerte nueva"
+    "changeTarget": "Usar otra caja fuerte nueva",
+    "started": "Ya se inició una migración: otra cuenta controla estas direcciones. Introduzca arriba el App ID de la nueva caja fuerte para continuar."
   },
   "registry": {
     "title": "Direcciones con rekey",

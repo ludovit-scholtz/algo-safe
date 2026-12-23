@@ -62,6 +62,7 @@ import {
   readProposal,
   readRekeyedAddress,
   readSafeConfig,
+  readSafeMigrationState,
   readSignerGroup,
   readTransactionGroup,
   toSafeTxnGroup,
@@ -2797,6 +2798,10 @@ describe('AlgoSafe contract', () => {
     const split = await planMigrationRekey(algod, { appId: client.appId, newSafeAppId: cloned.appId })
     expect(split.heldElsewhere).toEqual([late.toString()])
     expect(split.notControlled).toEqual([])
+    expect(await readSafeMigrationState(algod, client.appId)).toEqual({
+      custodian: client.appAddress.toString(),
+      movedAddresses: [late.toString()],
+    })
   }, 60_000)
 
   test('checkMigrationTarget accepts only a finalized safe with the same groups (2026-12-23 audit, M-01)', async () => {
@@ -2818,6 +2823,12 @@ describe('AlgoSafe contract', () => {
 
     const { client: seeding } = await deploy()
     expect(await check(seeding.appId)).toBe('not-finalized')
+
+    // A clone that was itself upgraded can no longer act, so it must not receive custody.
+    const { client: stale } = await deployAndBootstrap()
+    const { client: successor } = await upgradeSafe(stale, deployer, validatorAppId)
+    expect((await readSafeMigrationState(algod, stale.appId)).custodian).toBe(successor.appAddress.toString())
+    expect(await check(stale.appId)).toBe('already-migrated')
 
     const second = await localnet.context.generateAccount({ initialFunds: (1).algo() })
     await governAdminChange(client, 1n, mkAdminChange({ changeType: ADM_ADD_MEMBER, targetGroupId: 1n, memberAddr: second.toString() }))

@@ -14,7 +14,8 @@
     "notFinalized": "新保险库尚未完成：其设置从未最终确认，创建者仍可添加签名者。请重新部署。",
     "groupsDiffer": "新保险库的签名者组与此保险库不同。请使其一致，或重新部署新保险库。",
     "heldElsewhere": "部分已注册地址由其他账户控制，可能是另一个新保险库。请在迁移前将其 rekey 回来或从注册表中移除。",
-    "planFailed": "无法读取迁移状态。"
+    "planFailed": "无法读取迁移状态。",
+    "targetMigrated": "该保险库自身已迁移，无法再执行操作。请改用其后继保险库。"
   },
   "version": {
     "title": "合约版本",
@@ -49,7 +50,8 @@
     "existingHint": "如果其他管理员或浏览器已部署，请输入其 App ID 继续，而不要再部署一个。",
     "useExisting": "使用此保险库继续",
     "migrated": "此保险库已迁移，现由以下地址控制：",
-    "changeTarget": "使用其他新保险库"
+    "changeTarget": "使用其他新保险库",
+    "started": "迁移已经开始：以下地址由其他账户控制。请在上方输入新保险库的 App ID 以继续。"
   },
   "registry": {
     "title": "Rekey 地址",

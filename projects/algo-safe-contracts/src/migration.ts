@@ -400,11 +400,7 @@ export async function planMigrationRekey(
     throw new Error('The new safe must be different from the safe being migrated.')
   }
 
-  const authAddressOf = async (address: string) => {
-    const account = await algodClient.accountInformation(address).exclude('all').do()
-    return account.authAddr?.toString() ?? address
-  }
-  if ((await readSafeCustodian(algodClient, appId)) !== oldSafeAddress) {
+  if ((await readAuthAddress(algodClient, oldSafeAddress)) !== oldSafeAddress) {
     throw new Error('This safe no longer controls its own account; it has already been migrated.')
   }
 
@@ -413,7 +409,7 @@ export async function planMigrationRekey(
     listRekeyedAddresses(algodClient, newSafeAppId),
   ])
   const registered = oldRegistry.map((record) => record.address).filter((address) => address !== oldSafeAddress)
-  const authAddresses = await Promise.all(registered.map(authAddressOf))
+  const authAddresses = await Promise.all(registered.map((address) => readAuthAddress(algodClient, address)))
 
   const movable = registered.filter((_address, index) => authAddresses[index] === oldSafeAddress)
   const moved = registered.filter((_address, index) => authAddresses[index] === newSafeAddress)
@@ -435,18 +431,44 @@ export async function planMigrationRekey(
   return { payload, addresses, remaining, isFinal, moved, notControlled, heldElsewhere, missingOnNewSafe }
 }
 
-/** The address that controls a safe's own account: the safe itself, or its successor once migrated. */
-export async function readSafeCustodian(algodClient: algosdk.Algodv2, appId: bigint | number): Promise<string> {
-  const safeAddress = algosdk.getApplicationAddress(BigInt(appId)).toString()
-  const account = await algodClient.accountInformation(safeAddress).exclude('all').do()
-  return account.authAddr?.toString() ?? safeAddress
+/** The address that signs for an account: its auth address, or the account itself. */
+async function readAuthAddress(algodClient: algosdk.Algodv2, address: string): Promise<string> {
+  const account = await algodClient.accountInformation(address).exclude('all').do()
+  return account.authAddr?.toString() ?? address
 }
 
-export type MigrationTargetProblem = 'not-a-safe' | 'not-finalized' | 'groups-differ'
+export type SafeMigrationState = {
+  /** The address controlling the safe's own account: the safe itself, or its successor once migrated. */
+  custodian: string
+  /** Registered addresses now rekeyed to another account, so a migration has started. */
+  movedAddresses: string[]
+}
+
+/**
+ * Read from the chain whether a migration has started or finished. Check this
+ * before deploying a clone: a second one would split custody between two safes.
+ */
+export async function readSafeMigrationState(
+  algodClient: algosdk.Algodv2,
+  appId: bigint | number,
+): Promise<SafeMigrationState> {
+  const safeAddress = algosdk.getApplicationAddress(BigInt(appId)).toString()
+  const registered = (await listRekeyedAddresses(algodClient, appId)).map((record) => record.address)
+  const [custodian, ...authAddresses] = await Promise.all(
+    [safeAddress, ...registered].map((address) => readAuthAddress(algodClient, address)),
+  )
+  const movedAddresses = registered.filter(
+    (address, index) => address !== safeAddress && ![address, safeAddress].includes(authAddresses[index]),
+  )
+  return { custodian, movedAddresses }
+}
+
+export type MigrationTargetProblem = 'not-a-safe' | 'not-finalized' | 'already-migrated' | 'groups-differ'
 
 /**
  * Check that a safe can take over from another one: a known contract version,
- * seeding finished, and the same active signer groups. Migration hands over full
+ * seeding finished, still in control of its own account, and the same active
+ * signer groups. Migration hands over full
  * custody, so run this before proposing it. A safe that is still being seeded
  * could be given any signers by its creator.
  */
@@ -472,6 +494,7 @@ export async function checkMigrationTarget(
   const newRef = refOf(params.newSafeAppId)
   const newConfig = await readSafeConfig(await buildAlgoSafeAppClient(algodClient, newRef))
   if (!newConfig.bootstrapped) return 'not-finalized'
+  if ((await readAuthAddress(algodClient, newRef.address)) !== newRef.address) return 'already-migrated'
 
   const [oldGroups, newGroups] = await Promise.all(
     [refOf(params.appId), newRef].map(async (ref) => {

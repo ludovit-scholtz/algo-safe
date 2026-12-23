@@ -14,7 +14,8 @@
     "notFinalized": "Der neue Safe ist nicht fertig: Seine Einrichtung wurde nie abgeschlossen, sodass sein Ersteller noch Unterzeichner hinzufügen könnte. Stellen Sie einen neuen bereit.",
     "groupsDiffer": "Die Unterzeichnergruppen des neuen Safes weichen von denen dieses Safes ab. Gleichen Sie sie an oder stellen Sie den neuen Safe erneut bereit.",
     "heldElsewhere": "Einige registrierte Adressen werden von einem anderen Konto kontrolliert, möglicherweise von einem zweiten neuen Safe. Führen Sie einen Rekey zurück durch oder entfernen Sie sie vor der Migration aus der Registry.",
-    "planFailed": "Der Migrationsstatus konnte nicht gelesen werden."
+    "planFailed": "Der Migrationsstatus konnte nicht gelesen werden.",
+    "targetMigrated": "Dieser Safe wurde selbst bereits migriert und kann nicht mehr handeln. Verwenden Sie stattdessen seinen Nachfolger."
   },
   "version": {
     "title": "Vertragsversion",
@@ -49,7 +50,8 @@
     "existingHint": "Wenn ein anderer Admin oder Browser ihn bereitgestellt hat, geben Sie seine App-ID ein, statt einen zweiten bereitzustellen.",
     "useExisting": "Mit diesem Safe fortfahren",
     "migrated": "Dieser Safe wurde migriert. Er wird jetzt kontrolliert von:",
-    "changeTarget": "Anderen neuen Safe verwenden"
+    "changeTarget": "Anderen neuen Safe verwenden",
+    "started": "Eine Migration wurde bereits begonnen: Diese Adressen werden von einem anderen Konto kontrolliert. Geben Sie oben die App-ID des neuen Safes ein, um fortzufahren."
   },
   "registry": {
     "title": "Rekey-Adressen",
