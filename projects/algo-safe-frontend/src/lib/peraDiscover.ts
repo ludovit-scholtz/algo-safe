@@ -20,13 +20,17 @@ function storedAccounts(key: string): string {
  * another wallet was active. Pera only migrates the shared `walletconnect` key, so without this
  * those users would be logged out of Pera by the upgrade. As in Pera's own migration, a session is
  * Pera's only if its accounts match the saved wallet; a live shared session wins over a parked one,
- * unless Defly is active, because the shared session is then Defly's (possibly for the same account).
+ * unless the shared session is Defly's, which can hold the same account.
  */
 function migrateParkedSession(activeWallet: string | null) {
   const parked = localStorage.getItem(PARKED_SESSION_KEY)
   const accounts = storedAccounts(PERA_WALLET_KEY)
   if (!parked || !accounts || localStorage.getItem(PERA_SESSION_KEY)) return
-  const sharedIsPera = activeWallet !== 'defly' && storedAccounts(SHARED_SESSION_KEY) === accounts
+  // Defly keeps its session in the shared key unless Pera took over, which parks it separately.
+  const sharedIsDefly =
+    activeWallet === 'defly' ||
+    (activeWallet !== 'pera' && !!localStorage.getItem('DeflyWallet.Wallet') && !localStorage.getItem('walletconnect-defly'))
+  const sharedIsPera = !sharedIsDefly && storedAccounts(SHARED_SESSION_KEY) === accounts
   if (sharedIsPera || storedAccounts(PARKED_SESSION_KEY) !== accounts) return
   localStorage.setItem(PERA_SESSION_KEY, parked)
   localStorage.removeItem(PARKED_SESSION_KEY)

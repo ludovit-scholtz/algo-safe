@@ -44,6 +44,13 @@ test.describe('wallet picker (use-wallet v5)', () => {
       expectedTopic: 'parked',
       sharedAfter: 'live',
     },
+    {
+      name: "the parked session apart from Defly's while a third wallet is active",
+      activeWallet: 'biatec',
+      liveSession: true,
+      expectedTopic: 'parked',
+      sharedAfter: 'live',
+    },
     { name: 'the live session over a stale parked one', activeWallet: 'pera', liveSession: true, expectedTopic: 'live' },
   ]) {
     test(`after replacing the old Pera adapter, keeps ${name}`, async ({ page }) => {
@@ -67,6 +74,8 @@ test.describe('wallet picker (use-wallet v5)', () => {
               handshakeId: 1,
               handshakeTopic,
             })
+          // A third wallet gets no session of its own: starting WalletConnect v2 in a fresh browser runs its
+          // one-time storage move, which real users of that wallet are past and which sweeps these keys.
           const wallets = activeWallet === 'pera' ? { pera: wallet } : { pera: wallet, defly: wallet }
           localStorage.setItem('seeded', '1')
           localStorage.setItem(
@@ -74,10 +83,11 @@ test.describe('wallet picker (use-wallet v5)', () => {
             JSON.stringify({ wallets, activeWallet, activeNetwork: 'testnet', customNetworkConfigs: {} }),
           )
           localStorage.setItem('PeraWallet.Wallet', JSON.stringify({ type: 'pera-wallet', accounts: [address], selectedAccount: address }))
-          localStorage.setItem(
-            'DeflyWallet.Wallet',
-            JSON.stringify({ type: 'defly-wallet', accounts: [address], selectedAccount: address }),
-          )
+          if (activeWallet !== 'pera')
+            localStorage.setItem(
+              'DeflyWallet.Wallet',
+              JSON.stringify({ type: 'defly-wallet', accounts: [address], selectedAccount: address }),
+            )
           localStorage.setItem('walletconnect-pera', session('parked'))
           if (liveSession) localStorage.setItem('walletconnect', session('live'))
         },
