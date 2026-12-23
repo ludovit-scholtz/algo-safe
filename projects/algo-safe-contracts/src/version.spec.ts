@@ -45,9 +45,9 @@ describe('getAlgoSafeContractVersion', () => {
     expect(isOlderContractVersion(legacy, next)).toBe(true)
   })
 
-  it('lists the latest and the previous (v3.4.0) hash as modern-ABI compatible', () => {
+  it('lists the latest and the previous (v3.5.0) hash as modern-ABI compatible', () => {
     expect(MODERN_ABI_CONTRACT_HASHES).toContain(LATEST_CONTRACT_HASH)
-    expect(MODERN_ABI_CONTRACT_HASHES).toContain('5b99b7491bc8448245d5eb83f1f80558c3b20141dcad958f87f2819441af526e')
+    expect(MODERN_ABI_CONTRACT_HASHES).toContain('f7ed2413a6763233e12a2a62aff39e03668b6a859198b702fa7c7da4955f5662')
     for (const hash of MODERN_ABI_CONTRACT_HASHES) expect(CONTRACT_HASHES).toContain(hash)
   })
 
