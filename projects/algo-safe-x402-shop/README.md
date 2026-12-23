@@ -23,6 +23,14 @@ npm install
 npm run dev                   # tsx server on http://localhost:4021
 ```
 
+## Network IDs (upgrade note)
+
+Since `@x402/*` 2.35 the Algorand network ID is the CAIP-2 form, truncated to 32
+characters (testnet: `algorand:SGO1GKSzyE7IEPItTxCByw9x8FmnrCDe`). Older releases
+used the full genesis hash, and the two do not match. Upgrade the shop, the
+client and a self-hosted facilitator together; a buyer or facilitator that only
+knows the old ID is rejected. The default goplausible facilitator accepts both.
+
 ## Verify (no funds — gating check)
 
 ```bash

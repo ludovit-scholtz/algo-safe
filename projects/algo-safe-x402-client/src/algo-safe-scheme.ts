@@ -7,10 +7,10 @@ import {
   Transaction as AlgokitTransaction,
 } from '@algorandfoundation/algokit-utils/transact';
 import algosdk from 'algosdk';
-import { getAlgoSafeContractVersion, getClient, readProposal, readSafeConfig, TX_ASSET } from 'algo-safe';
+import { getAlgoSafeContractVersion, getClient, readSafeConfig, TX_ASSET } from 'algo-safe';
 import type { PaymentPayloadResult, PaymentRequirements, SchemeNetworkClient } from '@x402/core/types';
 import type { ClientAvmConfig, ClientAvmSigner, ExactAvmPayloadV2 } from '@x402/avm';
-import { getAlgokitSigner, isTestnetNetwork } from '@x402/avm';
+import { findDefaultAsset, getAlgokitSigner, isTestnetNetwork } from '@x402/avm';
 
 const DEFAULT_SAFE_APP_ID = 764044668n;
 const DEFAULT_SAFE_GROUP_ID = 2n;
@@ -22,53 +22,47 @@ const EXECUTION_CALL_MAX_FEE = algo(0.2);
 type SafePaymentConfig = {
   appId: bigint;
   groupId: bigint;
-  proposalId?: bigint;
 };
 
 type AlgoSafeClientInstance = InstanceType<ReturnType<typeof getClient>>;
 
 export class AlgoSafeExactAvmScheme implements SchemeNetworkClient {
   readonly scheme = 'exact';
+  // x402Client's default spend controls reject every asset the scheme does not recognise here.
+  readonly findDefaultAsset = findDefaultAsset;
 
   constructor(
     private readonly signer: ClientAvmSigner,
-    private readonly config?: ClientAvmConfig,
+    private readonly config?: ClientAvmConfig & { safe?: SafePaymentConfig },
   ) {}
 
   async createPaymentPayload(
     x402Version: number,
     paymentRequirements: PaymentRequirements,
   ): Promise<PaymentPayloadResult> {
-    const { extra, network } = paymentRequirements;
-    const safeConfig = this.getSafeConfig(extra);
+    const { network } = paymentRequirements;
+    const safeConfig = this.getSafeConfig();
     const algorandClient = this.getAlgorandClient(network);
     const safeClient = await this.getSafeClient(algorandClient, safeConfig.appId);
     const transactions: AlgokitTransaction[] = [];
 
-    const proposalId = safeConfig.proposalId ?? (await this.getNextProposalId(safeClient));
+    const proposalId = await this.getNextProposalId(safeClient);
 
-    if (safeConfig.proposalId === undefined) {
-      const proposalCall = await this.createAssetTransferProposal(
-        safeClient,
-        safeConfig.appId,
-        safeConfig.groupId,
-        proposalId,
-        paymentRequirements,
-        x402Version,
-      );
-      transactions.push(...proposalCall.transactions.map(unwrapTransaction));
-    }
+    const proposalCall = await this.createAssetTransferProposal(
+      safeClient,
+      safeConfig.appId,
+      safeConfig.groupId,
+      proposalId,
+      paymentRequirements,
+      x402Version,
+    );
+    transactions.push(...proposalCall.transactions.map(unwrapTransaction));
 
-    const payloadType =
-      safeConfig.proposalId === undefined
-        ? TX_ASSET
-        : // eslint-disable-next-line @typescript-eslint/no-explicit-any
-          ((await readProposal(safeClient as any, proposalId))?.payloadType ?? TX_ASSET);
     const executeBoxReferences = getExecuteBoxReferences(
       safeConfig.appId,
       proposalId,
       safeConfig.groupId,
-      payloadType,
+      TX_ASSET,
     );
 
     const executeCall = await safeClient.createTransaction.executeProposal({
@@ -135,7 +129,10 @@ export class AlgoSafeExactAvmScheme implements SchemeNetworkClient {
 
     algorandClient.setSigner(this.signer.address, algokitSigner.signer as unknown as never);
 
-    const clientVersion = await getAlgoSafeContractVersion(algorandClient.client.algod as never, appId);
+    // algo-safe expects the algosdk request style (`.do()`); AlgoKit Utils v10 returns the app directly.
+    const { algod } = algorandClient.client;
+    const appLookup = { getApplicationByID: (id: number) => ({ do: () => algod.applicationById(id) }) };
+    const clientVersion = await getAlgoSafeContractVersion(appLookup as never, appId);
 
     return algorandClient.client.getTypedAppClientById(getClient(clientVersion ?? 'latest') as never, {
       appId,
@@ -143,31 +140,13 @@ export class AlgoSafeExactAvmScheme implements SchemeNetworkClient {
     }) as AlgoSafeClientInstance;
   }
 
-  private getSafeConfig(extra: PaymentRequirements['extra']): SafePaymentConfig {
-    return {
-      appId: this.toBigInt(extra?.algoSafeAppId ?? extra?.safeAppId ?? DEFAULT_SAFE_APP_ID, 'algoSafeAppId'),
-      groupId: this.toBigInt(extra?.algoSafeGroupId ?? extra?.safeGroupId ?? DEFAULT_SAFE_GROUP_ID, 'algoSafeGroupId'),
-      proposalId:
-        extra?.algoSafeProposalId === undefined && extra?.safeProposalId === undefined
-          ? undefined
-          : this.toBigInt(extra?.algoSafeProposalId ?? extra?.safeProposalId ?? 0n, 'algoSafeProposalId'),
-    };
-  }
-
-  private toBigInt(value: unknown, fieldName: string): bigint {
-    if (typeof value === 'bigint') {
-      return value;
-    }
-
-    if (typeof value === 'number' && Number.isFinite(value)) {
-      return BigInt(value);
-    }
-
-    if (typeof value === 'string' && value.trim()) {
-      return BigInt(value.trim());
-    }
-
-    throw new Error(`${fieldName} must be a bigint-compatible value.`);
+  /**
+   * The safe and group come only from the buyer's own config, never from the seller's 402 response.
+   * Every payment builds its own proposal from the quoted requirements, so an existing, unrelated
+   * proposal can never be executed.
+   */
+  private getSafeConfig(): SafePaymentConfig {
+    return this.config?.safe ?? { appId: DEFAULT_SAFE_APP_ID, groupId: DEFAULT_SAFE_GROUP_ID };
   }
 
   private getAssetId(asset: string): bigint {
@@ -204,8 +183,13 @@ export class AlgoSafeExactAvmScheme implements SchemeNetworkClient {
     // (removed from the latest ABI), so it is absent from the client union —
     // this flow targets an older safe resolved by version detection above.
     const createTransaction = safeClient.createTransaction as unknown as {
-      proposeAssetTransfer: (params: unknown) => Promise<{ transactions: unknown[] }>;
+      proposeAssetTransfer?: (params: unknown) => Promise<{ transactions: unknown[] }>;
     };
+    if (!createTransaction.proposeAssetTransfer) {
+      throw new Error(
+        `Safe ${appId} runs a contract version this x402 client does not support yet: it can only pay from safes that still have proposeAssetTransfer.`,
+      );
+    }
     return createTransaction.proposeAssetTransfer({
       args: {
         groupId,

@@ -48,7 +48,7 @@ async function isSpendableBySafe(algodClient: algosdk.Algodv2, safe: Safe, sende
 /** Localized reason for the operator UI plus an English one for the remote dapp (protocol boundary). */
 const fail = (key: string, opts?: Record<string, unknown>): ConvertResult => ({
   ok: false,
-  reason: i18n.t(key, opts),
+  reason: i18n.t(key, opts ?? {}),
   reasonEn: i18n.t(key, { ...opts, lng: 'en' }),
 })
 

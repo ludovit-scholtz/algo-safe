@@ -10,16 +10,16 @@
   },
   "dependencies": {
     "@algorandfoundation/algokit-utils": "10.0.0-alpha.42",
-    "@hono/node-server": "^1.14.1",
-    "@x402/avm": "^2.12.0",
-    "@x402/core": "^2.12.0",
-    "algosdk": "^3.5.2",
-    "dotenv": "^16.4.7",
-    "hono": "^4.7.9"
+    "@hono/node-server": "^2.1.13",
+    "@x402/avm": "^2.35.0",
+    "@x402/core": "^2.35.0",
+    "algosdk": "^3.9.0",
+    "dotenv": "^18.0.10",
+    "hono": "^4.13.28"
   },
   "devDependencies": {
-    "@types/node": "^22.19.20",
-    "tsx": "^4.22.4",
+    "@types/node": "^26.6.12",
+    "tsx": "^4.23.16",
     "typescript": "^5.9.3"
   }
 }
