@@ -23,4 +23,22 @@ test.describe('wallet picker (use-wallet v5)', () => {
     await expect(page.getByText('Choose a LocalNet wallet')).toBeVisible()
     await expect(page.getByText('Connect Biatec Wallet directly')).toHaveCount(0)
   })
+
+  for (const { browserName, userAgent, attempts } of [
+    { browserName: 'the Pera Discover browser', userAgent: 'Mozilla/5.0 pera', attempts: 1 },
+    { browserName: 'a normal browser', userAgent: 'Mozilla/5.0', attempts: 0 },
+  ]) {
+    test.describe(`in ${browserName}`, () => {
+      test.use({ userAgent })
+
+      test(`${attempts ? 'auto-connects' : 'does not auto-connect'} Pera`, async ({ page }) => {
+        await page.goto('/')
+        await page.locator('select:has(option[value="mainnet"])').selectOption('mainnet')
+        await expect(page.getByRole('button', { name: /Pera.*Connect/i }).first()).toBeVisible({ timeout: 15000 })
+        // Outside the real app Pera's connect() falls back to its own modal, which shows it was called.
+        if (!attempts) await page.waitForTimeout(3000)
+        await expect(page.locator('#pera-wallet-connect-modal-wrapper')).toHaveCount(attempts, { timeout: 15000 })
+      })
+    })
+  }
 })

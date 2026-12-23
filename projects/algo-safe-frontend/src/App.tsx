@@ -10,6 +10,7 @@ import { biatec } from 'biatec-wallet-use-wallet-client'
 import { SnackbarProvider } from 'notistack'
 import { useMemo } from 'react'
 import { RouterProvider } from 'react-router-dom'
+import { PeraDiscoverAutoConnect } from './components/PeraDiscoverAutoConnect'
 import { router } from './routes'
 import { ServiceProvider, services } from './services'
 import { env } from './lib/env'
@@ -130,6 +131,7 @@ export default function App() {
     <QueryClientProvider client={queryClient}>
       <SnackbarProvider maxSnack={3}>
         <WalletProvider manager={walletManager}>
+          <PeraDiscoverAutoConnect />
           <ServiceProvider value={services}>
             <RouterProvider router={router} />
           </ServiceProvider>

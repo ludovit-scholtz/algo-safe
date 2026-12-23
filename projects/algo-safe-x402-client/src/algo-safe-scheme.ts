@@ -10,7 +10,7 @@ import algosdk from 'algosdk';
 import { getAlgoSafeContractVersion, getClient, readProposal, readSafeConfig, TX_ASSET } from 'algo-safe';
 import type { PaymentPayloadResult, PaymentRequirements, SchemeNetworkClient } from '@x402/core/types';
 import type { ClientAvmConfig, ClientAvmSigner, ExactAvmPayloadV2 } from '@x402/avm';
-import { getAlgokitSigner, isTestnetNetwork } from '@x402/avm';
+import { findDefaultAsset, getAlgokitSigner, isTestnetNetwork } from '@x402/avm';
 
 const DEFAULT_SAFE_APP_ID = 764044668n;
 const DEFAULT_SAFE_GROUP_ID = 2n;
@@ -29,6 +29,8 @@ type AlgoSafeClientInstance = InstanceType<ReturnType<typeof getClient>>;
 
 export class AlgoSafeExactAvmScheme implements SchemeNetworkClient {
   readonly scheme = 'exact';
+  // x402Client's default spend controls reject every asset the scheme does not recognise here.
+  readonly findDefaultAsset = findDefaultAsset;
 
   constructor(
     private readonly signer: ClientAvmSigner,
