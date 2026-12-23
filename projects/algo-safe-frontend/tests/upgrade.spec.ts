@@ -1,6 +1,6 @@
 import { AlgorandClient, microAlgo } from '@algorandfoundation/algokit-utils'
 import { expect, test } from '@playwright/test'
-import { ACT_ALL, AlgoSafeFactory, fetchAlgoSafeSignerGroupDetail, PRIV_ALL } from 'algo-safe'
+import { ACT_ALL, AlgoSafeFactory, deployValidator, fetchAlgoSafeSignerGroupDetail, GT_STANDARD, PRIV_ALL } from 'algo-safe'
 import algosdk from 'algosdk'
 import { approveLiveProposal, executeLiveProposal } from '../src/services/algoSafeProposals'
 import { proposeMigrationRekey, upgradeSafeToLatest } from '../src/services/algoSafeMigration'
@@ -61,9 +61,15 @@ test.describe('Safe upgrade (LocalNet)', () => {
     algorand.setSigner(adminOne.addr, algosdk.makeBasicAccountTransactionSigner(adminOne))
     algorand.setSigner(adminTwo.addr, algosdk.makeBasicAccountTransactionSigner(adminTwo))
 
+    // Since v3.0.0 the safe pins the validator library app at creation.
+    const validatorAppId = await deployValidator({
+      algodClient,
+      sender: adminOne.addr.toString(),
+      signer: algosdk.makeBasicAccountTransactionSigner(adminOne),
+    })
     const factory = algorand.client.getTypedAppFactory(AlgoSafeFactory, { defaultSender: adminOne.addr })
     const { appClient: oldSafeClient } = await factory.send.create.createApplication({
-      args: { name: 'Upgrade Test Safe' },
+      args: { name: 'Upgrade Test Safe', validatorAppId },
       suppressLog: true,
     })
     await algorand.send.payment({
@@ -83,6 +89,7 @@ test.describe('Safe upgrade (LocalNet)', () => {
           dailyLimit: 0n,
           monthlyLimit: 0n,
           cooldownRounds: 0n,
+          groupType: GT_STANDARD,
         },
         members: [
           [adminOne.addr.toString(), 1n, 'admin one'],

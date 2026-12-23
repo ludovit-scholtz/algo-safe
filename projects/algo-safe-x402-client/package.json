@@ -13,17 +13,17 @@
   "license": "ISC",
   "packageManager": "pnpm@10.12.1",
   "devDependencies": {
-    "@types/node": "^25.9.2",
-    "tsx": "^4.22.4",
+    "@types/node": "^26.6.12",
+    "tsx": "^4.23.16",
     "typescript": "^6.0.3"
   },
   "dependencies": {
-    "algo-safe": "workspace:*",
     "@algorandfoundation/algokit-utils": "10.0.0-alpha.46",
-    "@x402/avm": "^2.14.0",
-    "@x402/core": "^2.14.0",
-    "@x402/fetch": "^2.14.0",
-    "algosdk": "^3.0.0",
-    "dotenv": "^17.4.2"
+    "@x402/avm": "^2.35.0",
+    "@x402/core": "^2.35.0",
+    "@x402/fetch": "^2.35.0",
+    "algo-safe": "workspace:*",
+    "algosdk": "^3.9.0",
+    "dotenv": "^18.0.10"
   }
 }

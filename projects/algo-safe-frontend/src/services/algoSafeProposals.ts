@@ -50,7 +50,7 @@ import { formatUnits } from '../lib/onChainSafe'
 import { ellipseAddress } from '../utils/ellipseAddress'
 import type { PolicyCheck, Proposal, ProposalStatus, Safe, TxLine } from './types'
 
-const tr = (key: string, options?: Record<string, unknown>): string => i18n.t(`proposals:${key}`, options) as string
+const tr = (key: string, options?: Record<string, unknown>): string => i18n.t(`proposals:${key}`, options ?? {}) as string
 
 const TX_VALIDITY_WINDOW = 200
 // Fee *caps* only — actual fees are derived from simulation via
