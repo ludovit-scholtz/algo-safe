@@ -107,6 +107,10 @@ export function getSafeRegistryEntryBySafeId(safeId: string) {
   return readEntries().find((entry) => entry.safeId === safeId)
 }
 
+export function getSafeRegistryEntryByAppId(appId: number, network: NetworkId) {
+  return readEntries().find((entry) => entry.appId === appId && entry.network === network)
+}
+
 export function resolveCanonicalSafeId(safeId: string, network?: NetworkId | null) {
   const exactMatch = getSafeRegistryEntryBySafeId(safeId)
   if (exactMatch) return exactMatch.safeId

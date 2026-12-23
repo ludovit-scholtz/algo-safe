@@ -2807,6 +2807,15 @@ describe('AlgoSafe contract', () => {
   test('checkMigrationTarget accepts only a finalized safe with the same groups (2026-12-23 audit, M-01)', async () => {
     const { client, deployer, validatorAppId } = await deployAndBootstrap()
     const algod = localnet.algorand.client.algod
+    const custodian = await localnet.context.generateAccount({ initialFunds: (1).algo() })
+    await governAdminChange(
+      client,
+      1n,
+      mkAdminChange({ changeType: ADM_CREATE_CUSTODIAN, groupName: 'Protocol', threshold: 1n, memberAddr: custodian.toString(), allowedActions: ACT_PAY }),
+    )
+    const setGuard = (safe: AlgoSafeClient, guardAmount: bigint) =>
+      governAdminChange(safe, 1n, mkAdminChange({ changeType: ADM_SET_GUARD, targetGroupId: 2n, limitAssetId: 0n, guardAmount }))
+    await setGuard(client, 100n)
     const check = (newSafeAppId: bigint) => checkMigrationTarget(algod, { appId: client.appId, newSafeAppId })
     const config = await fetchSafeCloneConfig(algod, { appId: client.appId, address: client.appAddress.toString() })
     const cloned = await deployClonedSafe({
@@ -2823,6 +2832,13 @@ describe('AlgoSafe contract', () => {
 
     const { client: seeding } = await deploy()
     expect(await check(seeding.appId)).toBe('not-finalized')
+
+    // Guards may be missing or lower on the new safe, never higher.
+    const newClient = localnet.algorand.client.getTypedAppClientById(AlgoSafeClient, { appId: cloned.appId, defaultSender: deployer.addr })
+    await setGuard(newClient, 100n)
+    expect(await check(cloned.appId)).toBeUndefined()
+    await setGuard(newClient, 101n)
+    expect(await check(cloned.appId)).toBe('guards-differ')
 
     // A clone that was itself upgraded can no longer act, so it must not receive custody.
     const { client: stale } = await deployAndBootstrap()

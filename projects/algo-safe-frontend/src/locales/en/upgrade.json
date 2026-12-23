@@ -15,7 +15,10 @@
     "groupsDiffer": "The new safe's signer groups differ from this safe's. Match them, or deploy the new safe again.",
     "heldElsewhere": "Some registered addresses are controlled by another account, possibly a second new safe. Rekey them back or remove them from the registry before migrating.",
     "planFailed": "Could not read the migration status.",
-    "targetMigrated": "That safe has itself been migrated and can no longer act. Use its successor instead."
+    "targetMigrated": "That safe has itself been migrated and can no longer act. Use its successor instead.",
+    "guardsDiffer": "The new safe has custodian allowances that this safe does not. Lower or remove them first.",
+    "targetOutdated": "That safe runs an older contract version than this one.",
+    "migrationStarted": "A migration of this safe has already started. Continue with that new safe instead of deploying another."
   },
   "version": {
     "title": "Contract Version",

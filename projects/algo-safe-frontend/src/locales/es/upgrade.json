@@ -15,7 +15,10 @@
     "groupsDiffer": "Los grupos de firmantes de la nueva caja fuerte son distintos de los de esta. Iguálelos o vuelva a desplegar la nueva caja fuerte.",
     "heldElsewhere": "Algunas direcciones registradas están controladas por otra cuenta, quizá una segunda caja fuerte nueva. Devuélvalas mediante rekey o elimínelas del registro antes de migrar.",
     "planFailed": "No se pudo leer el estado de la migración.",
-    "targetMigrated": "Esa caja fuerte ya se ha migrado y no puede actuar. Use su sucesora."
+    "targetMigrated": "Esa caja fuerte ya se ha migrado y no puede actuar. Use su sucesora.",
+    "guardsDiffer": "La nueva caja fuerte tiene límites de custodio que esta no tiene. Redúzcalos o elimínelos primero.",
+    "targetOutdated": "Esa caja fuerte usa una versión del contrato más antigua que esta.",
+    "migrationStarted": "Ya se inició una migración de esta caja fuerte. Continúe con esa nueva caja fuerte en lugar de desplegar otra."
   },
   "version": {
     "title": "Versión del contrato",

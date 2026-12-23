@@ -99,6 +99,8 @@ const TARGET_PROBLEM_KEYS = {
   'not-finalized': 'upgrade:errors.notFinalized',
   'already-migrated': 'upgrade:errors.targetMigrated',
   'groups-differ': 'upgrade:errors.groupsDiffer',
+  'guards-differ': 'upgrade:errors.guardsDiffer',
+  outdated: 'upgrade:errors.targetOutdated',
 } as const
 
 /** Refuse a new safe that must not receive custody. */
@@ -178,6 +180,12 @@ export async function upgradeSafeToLatest(
   options: { name?: string; fundMicroAlgo?: bigint } = {},
 ): Promise<UpgradeSafeResult> {
   assertWalletContext(context)
+
+  // Read this again right before deploying: another admin may have started a migration meanwhile.
+  const { custodian, movedAddresses } = await fetchMigrationState(context)
+  if (custodian !== algosdk.getApplicationAddress(BigInt(context.safe.appId)).toString() || movedAddresses.length > 0) {
+    throw new Error(i18n.t('upgrade:errors.migrationStarted'))
+  }
 
   const config = await fetchSafeCloneConfig(context.algodClient, {
     appId: BigInt(context.safe.appId),

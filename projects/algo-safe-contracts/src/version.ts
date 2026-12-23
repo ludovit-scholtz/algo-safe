@@ -6,7 +6,7 @@ import { CONTRACT_HASHES, LATEST_CONTRACT_HASH, type ContractVersion } from './v
  * `executeProposal(uint64,uint64)`, `proposalId*7+slot` payload box keys, and no
  * read-only ABI getters (state is read via the box/global readers in on-chain.ts).
  *
- * Extend this list whenever a new contract version ships WITHOUT breaking that
+ * Ordered newest first. Extend this list whenever a new contract version ships WITHOUT breaking that
  * surface (e.g. v3.1.0 over v3.0.0, v3.4.0 over v3.3.0). Clients should branch
  * legacy-vs-modern with `hasModernAbi(version)` rather than comparing against
  * LATEST_CONTRACT_HASH — a hash-equality check silently demotes every
@@ -20,6 +20,18 @@ export const MODERN_ABI_CONTRACT_HASHES: readonly string[] = [
   '0ec5f00067169dae3414cffd9f2e04d8e2a91884d7fd0eb903c31aa409da6ead', // v3.1.0
   '8a9073ec02dd208e4757e57180a96b452e074c1731c7ecccdabdbe8dc7f3acee', // v3.0.0
 ]
+
+/**
+ * True when `version` is older than `reference`. Relies on MODERN_ABI_CONTRACT_HASHES
+ * being ordered newest first; anything outside that list counts as older than all of it.
+ */
+export function isOlderContractVersion(version: ContractVersion, reference: ContractVersion): boolean {
+  const rank = (value: ContractVersion) => {
+    const index = MODERN_ABI_CONTRACT_HASHES.indexOf(value)
+    return index === -1 ? MODERN_ABI_CONTRACT_HASHES.length : index
+  }
+  return rank(version) > rank(reference)
+}
 
 /** True when the detected version uses the modern ABI surface (see MODERN_ABI_CONTRACT_HASHES). */
 export function hasModernAbi(version: ContractVersion | undefined): boolean {

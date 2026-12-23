@@ -15,7 +15,10 @@
     "groupsDiffer": "Grupy podpisujących nowego sejfu różnią się od grup tego sejfu. Ujednolić je lub wdróż nowy sejf ponownie.",
     "heldElsewhere": "Niektóre zarejestrowane adresy są kontrolowane przez inne konto, być może drugi nowy sejf. Przed migracją przywróć je przez rekey lub usuń z rejestru.",
     "planFailed": "Nie udało się odczytać stanu migracji.",
-    "targetMigrated": "Ten sejf sam został już zmigrowany i nie może działać. Użyj jego następcy."
+    "targetMigrated": "Ten sejf sam został już zmigrowany i nie może działać. Użyj jego następcy.",
+    "guardsDiffer": "Nowy sejf ma limity powiernika, których ten sejf nie ma. Najpierw je obniż lub usuń.",
+    "targetOutdated": "Tamten sejf działa na starszej wersji kontraktu niż ten.",
+    "migrationStarted": "Migracja tego sejfu już się rozpoczęła. Kontynuuj z tamtym nowym sejfem zamiast wdrażać kolejny."
   },
   "version": {
     "title": "Wersja kontraktu",

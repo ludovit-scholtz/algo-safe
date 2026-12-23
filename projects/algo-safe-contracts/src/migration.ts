@@ -1,10 +1,10 @@
 import { AlgorandClient, microAlgo } from '@algorandfoundation/algokit-utils'
 import algosdk, { type TransactionSigner } from 'algosdk'
-import { buildAlgoSafeAppClient, readMember, readSafeConfig, readSignerGroup, type AlgoSafeOnChainRef } from './on-chain'
+import { buildAlgoSafeAppClient, listAssetGuards, readMember, readSafeConfig, readSignerGroup, type AlgoSafeOnChainRef } from './on-chain'
 import { resolveValidatorAppId } from './validator'
 import { AlgoSafeFactory } from './latest-client'
 import { LATEST_CONTRACT_HASH } from './get-client'
-import { getAlgoSafeContractVersion } from './version'
+import { getAlgoSafeContractVersion, isOlderContractVersion } from './version'
 import { createRekeySafeTxn, toSafeTxnGroup, ZERO_ADDR, type SafeTxnTuple } from './safe-tx'
 import { ACT_PAY, ACT_AXFER, GT_CUSTODIAN } from './constants'
 
@@ -56,6 +56,8 @@ export type SafeMemberSeedRecord = {
 }
 
 export type SafeGroupCloneRecord = {
+  /** Group ID on the source safe. The clone numbers its groups 1, 2, 3 in list order. */
+  sourceGroupId: bigint
   seed: SafeGroupSeedRecord
   members: SafeMemberSeedRecord[]
 }
@@ -212,6 +214,7 @@ export async function fetchSafeCloneConfig(
     }
 
     groups.push({
+      sourceGroupId: groupId,
       seed: {
         name: String(group.name),
         threshold: BigInt(group.threshold),
@@ -463,48 +466,63 @@ export async function readSafeMigrationState(
   return { custodian, movedAddresses }
 }
 
-export type MigrationTargetProblem = 'not-a-safe' | 'not-finalized' | 'already-migrated' | 'groups-differ'
+export type MigrationTargetProblem =
+  | 'not-a-safe'
+  | 'outdated'
+  | 'not-finalized'
+  | 'already-migrated'
+  | 'groups-differ'
+  | 'guards-differ'
 
 /**
- * Check that a safe can take over from another one: a known contract version,
- * seeding finished, still in control of its own account, and the same active
- * signer groups. Migration hands over full
- * custody, so run this before proposing it. A safe that is still being seeded
- * could be given any signers by its creator.
+ * Check that a safe can take over from another one. It must run a known contract
+ * version no older than the source, have finished seeding, still control its own
+ * account, and give nobody more authority: the same active signer groups in the
+ * same order, and no custodian guard above the source's. Migration hands over
+ * full custody, so run this before proposing it. A safe that is still being
+ * seeded could be given any signers by its creator.
  */
 export async function checkMigrationTarget(
   algodClient: algosdk.Algodv2,
   params: { appId: bigint | number; newSafeAppId: bigint | number },
 ): Promise<MigrationTargetProblem | undefined> {
-  const versionOf = async () => {
-    try {
-      return await getAlgoSafeContractVersion(algodClient, BigInt(params.newSafeAppId))
-    } catch (error) {
-      if (String(error).includes('404')) return 'latest'
-      throw error
-    }
-  }
+  const newVersion = await getAlgoSafeContractVersion(algodClient, BigInt(params.newSafeAppId)).catch((error: unknown) => {
+    if (String(error).includes('404')) return 'latest'
+    throw error
+  })
   // An unrecognised program is reported as 'latest', never by its hash.
-  if ((await versionOf()) === 'latest') return 'not-a-safe'
+  if (newVersion === 'latest') return 'not-a-safe'
+  if (isOlderContractVersion(newVersion, await getAlgoSafeContractVersion(algodClient, BigInt(params.appId)))) {
+    return 'outdated'
+  }
 
   const refOf = (appId: bigint | number) => ({
     appId: BigInt(appId),
     address: algosdk.getApplicationAddress(BigInt(appId)).toString(),
   })
+  const oldRef = refOf(params.appId)
   const newRef = refOf(params.newSafeAppId)
   const newConfig = await readSafeConfig(await buildAlgoSafeAppClient(algodClient, newRef))
   if (!newConfig.bootstrapped) return 'not-finalized'
   if ((await readAuthAddress(algodClient, newRef.address)) !== newRef.address) return 'already-migrated'
 
-  const [oldGroups, newGroups] = await Promise.all(
-    [refOf(params.appId), newRef].map(async (ref) => {
-      const { groups } = await fetchSafeCloneConfig(algodClient, ref)
-      return groups
-        .map(({ seed, members }) => JSON.stringify([...Object.values(seed).map(String), ...members.map((member) => member.addr)]))
-        .sort()
-    }),
-  )
-  return JSON.stringify(oldGroups) === JSON.stringify(newGroups) ? undefined : 'groups-differ'
+  const [oldClone, newClone, oldGuards, newGuards] = await Promise.all([
+    fetchSafeCloneConfig(algodClient, oldRef),
+    fetchSafeCloneConfig(algodClient, newRef),
+    listAssetGuards(algodClient, oldRef.appId),
+    listAssetGuards(algodClient, newRef.appId),
+  ])
+  const describe = ({ groups }: SafeCloneConfig) =>
+    JSON.stringify(groups.map(({ seed, members }) => [...Object.values(seed).map(String), ...members.map((member) => member.addr)]))
+  if (describe(oldClone) !== describe(newClone)) return 'groups-differ'
+
+  const exceedsSource = newGuards.some((guard) => {
+    const index = newClone.groups.findIndex((group) => group.sourceGroupId === guard.custodianGroupId)
+    const sourceGroupId = oldClone.groups[index]?.sourceGroupId
+    const source = oldGuards.find((entry) => entry.custodianGroupId === sourceGroupId && entry.assetId === guard.assetId)
+    return !source || guard.lockedAmount > source.lockedAmount
+  })
+  return exceedsSource ? 'guards-differ' : undefined
 }
 
 /**

@@ -10,7 +10,14 @@ import { Card } from '../components/ui/Card'
 import { FormField, inputCls } from '../components/ui/FormField'
 import { Icon } from '../components/ui/Icon'
 import { useSafe, useSignerGroups } from '../hooks'
-import { clearUpgradeTarget, getUpgradeTarget, normalizeNetworkId, saveUpgradeTarget, upsertSafeRegistryEntry } from '../lib/safeRegistry'
+import {
+  clearUpgradeTarget,
+  getSafeRegistryEntryByAppId,
+  getUpgradeTarget,
+  normalizeNetworkId,
+  saveUpgradeTarget,
+  upsertSafeRegistryEntry,
+} from '../lib/safeRegistry'
 import { useSafeId } from '../lib/SafeContext'
 import {
   assertMigrationTarget,
@@ -86,7 +93,11 @@ export function SafeUpgradePage() {
       return (await fetchUnregisteredRekeyedAddresses(context, indexer)) ?? null
     },
   })
-  const { data: migrationState } = useQuery({
+  const {
+    data: migrationState,
+    isError: stateFailed,
+    refetch: refetchState,
+  } = useQuery({
     queryKey: ['migration-state', safeId, safe?.appId],
     enabled: Boolean(safe),
     queryFn: () => fetchMigrationState(context),
@@ -173,6 +184,10 @@ export function SafeUpgradePage() {
   async function handleUseExisting() {
     setErrorMessage(null)
     const appId = Number(existingAppId.trim())
+    if (!walletReady) {
+      setErrorMessage(t('errors.connectAdmin'))
+      return
+    }
     if (!safe || !Number.isSafeInteger(appId) || appId <= 0 || appId === safe.appId) {
       setErrorMessage(t('errors.notASafe'))
       return
@@ -181,13 +196,16 @@ export function SafeUpgradePage() {
       setBusy('existing')
       await assertMigrationTarget(context, BigInt(appId))
       saveUpgradeTarget(safeId, appId)
-      upsertSafeRegistryEntry({
-        appId,
-        address: algosdk.getApplicationAddress(appId).toString(),
-        creatorAddress: activeAddress ?? '',
-        name: safe.name,
-        network: normalizeNetworkId(activeNetwork),
-      })
+      const network = normalizeNetworkId(activeNetwork)
+      if (!getSafeRegistryEntryByAppId(appId, network)) {
+        upsertSafeRegistryEntry({
+          appId,
+          address: algosdk.getApplicationAddress(appId).toString(),
+          creatorAddress: activeAddress!,
+          name: safe.name,
+          network,
+        })
+      }
       await queryClient.invalidateQueries({ queryKey: ['safes'] })
       setExistingAppId('')
     } catch (error) {
@@ -316,6 +334,14 @@ export function SafeUpgradePage() {
                 {busy === 'migrate' ? t('upgrade.proposing') : t('upgrade.proposeButton')}
               </Button>
             </div>
+            {stateFailed && !migrationState && (
+              <p className="text-sm text-warn" data-test-id="migration-state-failed">
+                {t('errors.planFailed')}
+                <Button type="button" variant="ghost" onClick={() => void refetchState()}>
+                  {t('registry.refresh')}
+                </Button>
+              </p>
+            )}
             {isMigrated && (
               <AddressWarning message={t('upgrade.migrated')} addresses={[migrationState!.custodian]} testId="safe-migrated" />
             )}
@@ -371,7 +397,12 @@ export function SafeUpgradePage() {
                     data-test-id="existing-upgrade-app-id"
                   />
                 </FormField>
-                <Button type="submit" variant="ghost" disabled={busy !== null || !existingAppId.trim()} data-test-id="use-existing-upgrade">
+                <Button
+                  type="submit"
+                  variant="ghost"
+                  disabled={busy !== null || !walletReady || !existingAppId.trim()}
+                  data-test-id="use-existing-upgrade"
+                >
                   {t('upgrade.useExisting')}
                 </Button>
               </form>

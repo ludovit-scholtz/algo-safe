@@ -15,7 +15,10 @@
     "groupsDiffer": "Die Unterzeichnergruppen des neuen Safes weichen von denen dieses Safes ab. Gleichen Sie sie an oder stellen Sie den neuen Safe erneut bereit.",
     "heldElsewhere": "Einige registrierte Adressen werden von einem anderen Konto kontrolliert, möglicherweise von einem zweiten neuen Safe. Führen Sie einen Rekey zurück durch oder entfernen Sie sie vor der Migration aus der Registry.",
     "planFailed": "Der Migrationsstatus konnte nicht gelesen werden.",
-    "targetMigrated": "Dieser Safe wurde selbst bereits migriert und kann nicht mehr handeln. Verwenden Sie stattdessen seinen Nachfolger."
+    "targetMigrated": "Dieser Safe wurde selbst bereits migriert und kann nicht mehr handeln. Verwenden Sie stattdessen seinen Nachfolger.",
+    "guardsDiffer": "Der neue Safe hat Verwahrer-Schutzlimits, die dieser Safe nicht hat. Senken oder entfernen Sie sie zuerst.",
+    "targetOutdated": "Dieser Safe läuft mit einer älteren Vertragsversion als der aktuelle.",
+    "migrationStarted": "Eine Migration dieses Safes wurde bereits begonnen. Fahren Sie mit jenem neuen Safe fort, statt einen weiteren bereitzustellen."
   },
   "version": {
     "title": "Vertragsversion",
