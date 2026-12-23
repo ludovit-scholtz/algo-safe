@@ -18,8 +18,9 @@ import { AlgoSafeClient as AlgoSafeClient_d66a4b63aab9d09dab6db4b0babb2d2a0931c4
 import { AlgoSafeClient as AlgoSafeClient_e3892f8ccd5dc96059f48bf6f5cfaa59b1f224701217279e634f690248156784 } from '../clients/e3892f8ccd5dc96059f48bf6f5cfaa59b1f224701217279e634f690248156784/AlgoSafeClient'
 import { AlgoSafeClient as AlgoSafeClient_ebd1cf101b997b6a914caa195aa7d3eb050d557dc823edab438cc30cbf156b1e } from '../clients/ebd1cf101b997b6a914caa195aa7d3eb050d557dc823edab438cc30cbf156b1e/AlgoSafeClient'
 import { AlgoSafeClient as AlgoSafeClient_f555578cc56c739b26fa53d4a2fdef26b9a0dca278b1ed93600c9ce5aa2301c1 } from '../clients/f555578cc56c739b26fa53d4a2fdef26b9a0dca278b1ed93600c9ce5aa2301c1/AlgoSafeClient'
+import { AlgoSafeClient as AlgoSafeClient_f7ed2413a6763233e12a2a62aff39e03668b6a859198b702fa7c7da4955f5662 } from '../clients/f7ed2413a6763233e12a2a62aff39e03668b6a859198b702fa7c7da4955f5662/AlgoSafeClient'
 
-export const LATEST_CONTRACT_HASH = '5b99b7491bc8448245d5eb83f1f80558c3b20141dcad958f87f2819441af526e' as const
+export const LATEST_CONTRACT_HASH = 'f7ed2413a6763233e12a2a62aff39e03668b6a859198b702fa7c7da4955f5662' as const
 export const CONTRACT_HASHES = [
   '0ec5f00067169dae3414cffd9f2e04d8e2a91884d7fd0eb903c31aa409da6ead',
   '0f44ee7b45b2b85adc8bef13d4e66715df3caed1129258e2657ce6a2f038b5d3',
@@ -41,6 +42,7 @@ export const CONTRACT_HASHES = [
   'e3892f8ccd5dc96059f48bf6f5cfaa59b1f224701217279e634f690248156784',
   'ebd1cf101b997b6a914caa195aa7d3eb050d557dc823edab438cc30cbf156b1e',
   'f555578cc56c739b26fa53d4a2fdef26b9a0dca278b1ed93600c9ce5aa2301c1',
+  'f7ed2413a6763233e12a2a62aff39e03668b6a859198b702fa7c7da4955f5662',
 ] as const
 export const DEFAULT_CLIENT_VERSION = 'latest' as const
 
@@ -67,6 +69,7 @@ export type AlgoSafeClientConstructor =
   | typeof AlgoSafeClient_e3892f8ccd5dc96059f48bf6f5cfaa59b1f224701217279e634f690248156784
   | typeof AlgoSafeClient_ebd1cf101b997b6a914caa195aa7d3eb050d557dc823edab438cc30cbf156b1e
   | typeof AlgoSafeClient_f555578cc56c739b26fa53d4a2fdef26b9a0dca278b1ed93600c9ce5aa2301c1
+  | typeof AlgoSafeClient_f7ed2413a6763233e12a2a62aff39e03668b6a859198b702fa7c7da4955f5662
 
 const CLIENT_REGISTRY = {
   '0ec5f00067169dae3414cffd9f2e04d8e2a91884d7fd0eb903c31aa409da6ead': AlgoSafeClient_0ec5f00067169dae3414cffd9f2e04d8e2a91884d7fd0eb903c31aa409da6ead,
@@ -89,6 +92,7 @@ const CLIENT_REGISTRY = {
   'e3892f8ccd5dc96059f48bf6f5cfaa59b1f224701217279e634f690248156784': AlgoSafeClient_e3892f8ccd5dc96059f48bf6f5cfaa59b1f224701217279e634f690248156784,
   'ebd1cf101b997b6a914caa195aa7d3eb050d557dc823edab438cc30cbf156b1e': AlgoSafeClient_ebd1cf101b997b6a914caa195aa7d3eb050d557dc823edab438cc30cbf156b1e,
   'f555578cc56c739b26fa53d4a2fdef26b9a0dca278b1ed93600c9ce5aa2301c1': AlgoSafeClient_f555578cc56c739b26fa53d4a2fdef26b9a0dca278b1ed93600c9ce5aa2301c1,
+  'f7ed2413a6763233e12a2a62aff39e03668b6a859198b702fa7c7da4955f5662': AlgoSafeClient_f7ed2413a6763233e12a2a62aff39e03668b6a859198b702fa7c7da4955f5662,
 } satisfies Record<ContractHash, AlgoSafeClientConstructor>
 
 export function getClientRegistry() {

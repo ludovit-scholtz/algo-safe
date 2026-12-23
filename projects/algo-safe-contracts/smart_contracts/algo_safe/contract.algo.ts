@@ -151,7 +151,7 @@ const ADM_REMOVE_GUARD: uint64 = Uint64(14) // delete guard; decrements group.gu
 
 const DAY_SECONDS: uint64 = Uint64(86400)
 const MONTH_SECONDS: uint64 = Uint64(2592000)
-const CONTRACT_VERSION = 'BIATEC-ALGO-SAFE-v3.4.0'
+const CONTRACT_VERSION = 'BIATEC-ALGO-SAFE-v3.5.0'
 
 // ---------------------------------------------------------------------------
 // Stored record types
@@ -962,6 +962,13 @@ export class AlgoSafe extends Contract {
     // ALGO; hasClose nonzero means the transfer sweeps the sender's entire
     // remaining balance, so the live balance is counted instead of the
     // declared amount (a close-out must not bypass spending limits/guards).
+    //
+    // That balance is read before pass 2 runs, so it misses anything an earlier
+    // app call in the same proposal pays in. Groups with a limit therefore may
+    // not close out their limit asset after an app call (2026-12-23 H-01).
+    // Inflows from the safe's own transfers need no such rule: they are
+    // counted when they are sent. The flag spans all payload chunks.
+    let sawAppCall = false
     for (let p = Uint64(1); p <= numPayloads; p = p + Uint64(1)) {
       const key: uint64 = proposalId * TXG_KEY_MULT + p
       if (this.transactionGroups(key).exists) {
@@ -970,6 +977,7 @@ export class AlgoSafe extends Contract {
           const entry = clone(payload[i])
           if (entry.txType === TX_APP) {
             this._validateApp(decodeArc4<AppTxn>(entry.data), groupIn)
+            sawAppCall = true
           } else {
             const validated = abiCall({
               method: AlgoSafeTxnValidator.prototype.validateTxn,
@@ -986,6 +994,10 @@ export class AlgoSafe extends Contract {
             const tracked = assetId === group.limitAssetId
             if (isCustodian || tracked) {
               if (hasClose !== Uint64(0)) {
+                assert(
+                  !sawAppCall || (group.dailyLimit === Uint64(0) && group.monthlyLimit === Uint64(0)),
+                  'close-out after app call',
+                )
                 // Close-out sweeps the full balance; read it now before pass 2 empties it.
                 const sender = txSender === Global.zeroAddress ? Global.currentApplicationAddress : txSender
                 if (assetId === Uint64(0)) {
