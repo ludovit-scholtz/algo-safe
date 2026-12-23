@@ -35,39 +35,52 @@ test.describe('wallet picker (use-wallet v5)', () => {
     })
   })
 
-  test('keeps a Pera session the previous adapter parked while Defly was active', async ({ page }) => {
-    const address = 'ZMFK2OI7ZBD2U27ISERZC4S6LKM6WMFJPZQ4MYNJDZ2VNBNMBA67RA22AA'
-    await page.addInitScript((addr) => {
-      if (localStorage.getItem('seeded')) return
-      const wallet = { accounts: [{ name: 'Account 1', address: addr }], activeAccount: { name: 'Account 1', address: addr } }
-      const session = {
-        connected: true,
-        accounts: [addr],
-        chainId: 4160,
-        bridge: 'https://bridge.invalid',
-        key: '00'.repeat(32),
-        clientId: 'client',
-        clientMeta: null,
-        peerId: 'peer',
-        peerMeta: null,
-        handshakeId: 1,
-        handshakeTopic: 'topic',
-      }
-      localStorage.setItem('seeded', '1')
-      localStorage.setItem(
-        '@txnlab/use-wallet:v5',
-        JSON.stringify({ wallets: { pera: wallet, defly: wallet }, activeWallet: 'defly', activeNetwork: 'testnet', customNetworkConfigs: {} }),
+  for (const { name, activeWallet, liveSession, expectedTopic } of [
+    { name: 'a session parked while Defly was active', activeWallet: 'defly', liveSession: false, expectedTopic: 'parked' },
+    { name: 'the live session over a stale parked one', activeWallet: 'pera', liveSession: true, expectedTopic: 'live' },
+  ]) {
+    test(`after replacing the old Pera adapter, keeps ${name}`, async ({ page }) => {
+      const address = 'ZMFK2OI7ZBD2U27ISERZC4S6LKM6WMFJPZQ4MYNJDZ2VNBNMBA67RA22AA'
+      await page.addInitScript(
+        ({ address, activeWallet, liveSession }) => {
+          if (localStorage.getItem('seeded')) return
+          const account = { name: 'Account 1', address }
+          const wallet = { accounts: [account], activeAccount: account }
+          const session = (handshakeTopic: string) =>
+            JSON.stringify({
+              connected: true,
+              accounts: [address],
+              chainId: 4160,
+              bridge: 'https://bridge.invalid',
+              key: '00'.repeat(32),
+              clientId: 'client',
+              clientMeta: null,
+              peerId: 'peer',
+              peerMeta: null,
+              handshakeId: 1,
+              handshakeTopic,
+            })
+          const wallets = activeWallet === 'pera' ? { pera: wallet } : { pera: wallet, defly: wallet }
+          localStorage.setItem('seeded', '1')
+          localStorage.setItem(
+            '@txnlab/use-wallet:v5',
+            JSON.stringify({ wallets, activeWallet, activeNetwork: 'testnet', customNetworkConfigs: {} }),
+          )
+          localStorage.setItem('PeraWallet.Wallet', JSON.stringify({ type: 'pera-wallet', accounts: [address], selectedAccount: address }))
+          localStorage.setItem('walletconnect-pera', session('parked'))
+          if (liveSession) localStorage.setItem('walletconnect', session('live'))
+        },
+        { address, activeWallet, liveSession },
       )
-      localStorage.setItem('PeraWallet.Wallet', JSON.stringify({ type: 'pera-wallet', accounts: [addr], selectedAccount: addr }))
-      localStorage.setItem('walletconnect-pera', JSON.stringify(session))
-    }, address)
-    await page.goto('/')
+      await page.goto('/')
 
-    await expect.poll(() => page.evaluate(() => localStorage.getItem('PeraWallet.WalletConnect')), { timeout: 15000 }).toContain(address)
-    await page.waitForTimeout(2000)
-    const state = await page.evaluate(() => JSON.parse(localStorage.getItem('@txnlab/use-wallet:v5') ?? '{}'))
-    expect(state.wallets.pera?.accounts[0].address).toBe(address)
-  })
+      const peraSession = () => page.evaluate(() => localStorage.getItem('PeraWallet.WalletConnect') ?? '')
+      await expect.poll(peraSession, { timeout: 15000 }).toContain(`"handshakeTopic":"${expectedTopic}"`)
+      await page.waitForTimeout(2000)
+      const state = await page.evaluate(() => JSON.parse(localStorage.getItem('@txnlab/use-wallet:v5') ?? '{}'))
+      expect(state.wallets.pera?.accounts[0].address).toBe(address)
+    })
+  }
 
   test('does not auto-connect Pera in a normal browser', async ({ page }) => {
     await page.goto('/')
