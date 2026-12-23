@@ -33,7 +33,7 @@ export class AlgoSafeExactAvmScheme implements SchemeNetworkClient {
 
   constructor(
     private readonly signer: ClientAvmSigner,
-    private readonly config?: ClientAvmConfig & { safe?: Partial<SafePaymentConfig> },
+    private readonly config?: ClientAvmConfig & { safe?: SafePaymentConfig },
   ) {}
 
   async createPaymentPayload(
@@ -146,10 +146,7 @@ export class AlgoSafeExactAvmScheme implements SchemeNetworkClient {
    * proposal can never be executed.
    */
   private getSafeConfig(): SafePaymentConfig {
-    return {
-      appId: this.config?.safe?.appId ?? DEFAULT_SAFE_APP_ID,
-      groupId: this.config?.safe?.groupId ?? DEFAULT_SAFE_GROUP_ID,
-    };
+    return this.config?.safe ?? { appId: DEFAULT_SAFE_APP_ID, groupId: DEFAULT_SAFE_GROUP_ID };
   }
 
   private getAssetId(asset: string): bigint {
