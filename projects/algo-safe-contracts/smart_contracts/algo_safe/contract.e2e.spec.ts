@@ -35,6 +35,7 @@ import {
   ZERO_ADDR,
   algosdkTxnsToSafeTxnGroup,
   buildMigrationRekeyPayload,
+  checkMigrationTarget,
   createAdminChange,
   createAppCallPayload,
   createAppCallSafeTxn,
@@ -2778,6 +2779,49 @@ describe('AlgoSafe contract', () => {
     const plan = await planMigrationRekey(algod, { appId: client.appId, newSafeAppId: cloned.appId })
     expect(plan.addresses).toEqual([late.toString()])
     expect(plan.missingOnNewSafe).toEqual([late.toString()])
+
+    // An address that already went to another safe would leave custody split.
+    const { client: other } = await deploy()
+    const { return: pid } = await client.send.proposeTransactionGroup({
+      args: {
+        groupId: 1n,
+        payload: toSafeTxnGroup([createRekeySafeTxn({ sender: late.toString(), rekeyTo: other.appAddress.toString(), note: '' })]),
+        expiryRound: FAR_EXPIRY,
+        execute: false,
+        ensureBudgetValue: 0n,
+      },
+      suppressLog: true,
+      staticFee: (0.2).algo(),
+    })
+    await client.send.executeProposal({ args: { proposalId: pid!, ensureBudgetValue: 6000n }, ...execParams })
+    const split = await planMigrationRekey(algod, { appId: client.appId, newSafeAppId: cloned.appId })
+    expect(split.heldElsewhere).toEqual([late.toString()])
+    expect(split.notControlled).toEqual([])
+  }, 60_000)
+
+  test('checkMigrationTarget accepts only a finalized safe with the same groups (2026-12-23 audit, M-01)', async () => {
+    const { client, deployer, validatorAppId } = await deployAndBootstrap()
+    const algod = localnet.algorand.client.algod
+    const check = (newSafeAppId: bigint) => checkMigrationTarget(algod, { appId: client.appId, newSafeAppId })
+    const config = await fetchSafeCloneConfig(algod, { appId: client.appId, address: client.appAddress.toString() })
+    const cloned = await deployClonedSafe({
+      algodClient: algod,
+      sender: deployer.toString(),
+      signer: algosdk.makeBasicAccountTransactionSigner(deployer),
+      validatorAppId,
+      config,
+    })
+    expect(await check(cloned.appId)).toBeUndefined()
+
+    expect(await check(await createBareNoOpApp(deployer))).toBe('not-a-safe')
+    expect(await check(999_999_999n)).toBe('not-a-safe')
+
+    const { client: seeding } = await deploy()
+    expect(await check(seeding.appId)).toBe('not-finalized')
+
+    const second = await localnet.context.generateAccount({ initialFunds: (1).algo() })
+    await governAdminChange(client, 1n, mkAdminChange({ changeType: ADM_ADD_MEMBER, targetGroupId: 1n, memberAddr: second.toString() }))
+    expect(await check(cloned.appId)).toBe('groups-differ')
   }, 30_000)
 
   test('findUnregisteredRekeyedAddresses reports accounts a migration would strand (2026-12-23 audit, M-01)', async () => {

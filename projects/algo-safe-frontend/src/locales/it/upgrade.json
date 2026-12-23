@@ -10,7 +10,11 @@
     "deployFailed": "Impossibile distribuire e clonare la cassaforte aggiornata.",
     "migrationProposalFailed": "Impossibile creare la proposta di rekey per la migrazione.",
     "notASafe": "Questo App ID non corrisponde a un Algo Safe riconosciuto.",
-    "missingOnNewSafe": "Alcuni indirizzi non sono ancora registrati nella nuova cassaforte. Registrali prima lì."
+    "missingOnNewSafe": "Alcuni indirizzi non sono ancora registrati nella nuova cassaforte. Registrali prima lì.",
+    "notFinalized": "La nuova cassaforte non è completa: la configurazione non è mai stata finalizzata, quindi il suo creatore potrebbe ancora aggiungere firmatari. Distribuiscine una nuova.",
+    "groupsDiffer": "I gruppi di firmatari della nuova cassaforte sono diversi da quelli di questa. Rendili uguali oppure distribuisci di nuovo la cassaforte.",
+    "heldElsewhere": "Alcuni indirizzi registrati sono controllati da un altro account, forse una seconda nuova cassaforte. Riportali indietro con un rekey o rimuovili dal registro prima di migrare.",
+    "planFailed": "Impossibile leggere lo stato della migrazione."
   },
   "version": {
     "title": "Versione del contratto",
@@ -43,7 +47,9 @@
     "missingOnNewSafe": "Questi indirizzi non sono registrati nella nuova cassaforte, quindi un aggiornamento successivo li lascerebbe indietro. Registrali lì oppure distribuisci di nuovo la cassaforte se non è stato ancora spostato nulla:",
     "existingLabel": "Nuova cassaforte già distribuita?",
     "existingHint": "Se l'ha distribuita un altro amministratore o browser, inserisci il suo App ID per continuare invece di distribuirne una seconda.",
-    "useExisting": "Continua con questa cassaforte"
+    "useExisting": "Continua con questa cassaforte",
+    "migrated": "Questa cassaforte è stata migrata. Ora è controllata da:",
+    "changeTarget": "Usa un'altra nuova cassaforte"
   },
   "registry": {
     "title": "Indirizzi con rekey",

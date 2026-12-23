@@ -10,11 +10,12 @@ import { Card } from '../components/ui/Card'
 import { FormField, inputCls } from '../components/ui/FormField'
 import { Icon } from '../components/ui/Icon'
 import { useSafe, useSignerGroups } from '../hooks'
-import { getUpgradeTarget, normalizeNetworkId, saveUpgradeTarget, upsertSafeRegistryEntry } from '../lib/safeRegistry'
+import { clearUpgradeTarget, getUpgradeTarget, normalizeNetworkId, saveUpgradeTarget, upsertSafeRegistryEntry } from '../lib/safeRegistry'
 import { useSafeId } from '../lib/SafeContext'
 import {
-  assertAlgoSafeApp,
+  assertMigrationTarget,
   fetchMigrationPlan,
+  fetchSafeCustodian,
   fetchSafeRekeyedAddresses,
   fetchUnregisteredRekeyedAddresses,
   getSafeUpgradeStatus,
@@ -53,6 +54,7 @@ export function SafeUpgradePage() {
   const [newAddress, setNewAddress] = useState('')
   const [newLabel, setNewLabel] = useState('')
   const [existingAppId, setExistingAppId] = useState('')
+  const [, setTargetRevision] = useState(0)
   const [busy, setBusy] = useState<string | null>(null)
   const [errorMessage, setErrorMessage] = useState<string | null>(null)
   // Read per safe on every render: the page stays mounted when switching safes, and a stale
@@ -84,12 +86,25 @@ export function SafeUpgradePage() {
       return (await fetchUnregisteredRekeyedAddresses(context, indexer)) ?? null
     },
   })
-  const { data: migrationPlan, refetch: refetchPlan } = useQuery({
+  const { data: custodian } = useQuery({
+    queryKey: ['safe-custodian', safeId, safe?.appId],
+    enabled: Boolean(safe),
+    queryFn: () => fetchSafeCustodian(context),
+  })
+  const isMigrated = Boolean(safe && custodian && custodian !== safe.address)
+  const {
+    data: migrationPlan,
+    isError: planFailed,
+    refetch: refetchPlan,
+  } = useQuery({
     queryKey: ['migration-plan', safeId, safe?.appId, upgradeTarget?.appId],
-    enabled: Boolean(safe && upgradeTarget),
+    enabled: Boolean(safe && upgradeTarget && custodian && !isMigrated),
     retry: false,
     queryFn: () => fetchMigrationPlan(context, BigInt(upgradeTarget!.appId)),
   })
+
+  // Never offer a second clone unless it is known that nothing has moved to the first.
+  const canDeploy = Boolean(custodian) && !isMigrated && (!upgradeTarget || migrationPlan?.moved.length === 0)
 
   function reportError(error: unknown, fallback: string) {
     setErrorMessage(error instanceof Error && error.message.trim() ? error.message : fallback)
@@ -163,14 +178,27 @@ export function SafeUpgradePage() {
     }
     try {
       setBusy('existing')
-      await assertAlgoSafeApp(context, BigInt(appId))
+      await assertMigrationTarget(context, BigInt(appId))
       saveUpgradeTarget(safeId, appId)
+      upsertSafeRegistryEntry({
+        appId,
+        address: algosdk.getApplicationAddress(appId).toString(),
+        creatorAddress: activeAddress ?? '',
+        name: safe.name,
+        network: normalizeNetworkId(activeNetwork),
+      })
+      await queryClient.invalidateQueries({ queryKey: ['safes'] })
       setExistingAppId('')
     } catch (error) {
       reportError(error, t('errors.notASafe'))
     } finally {
       setBusy(null)
     }
+  }
+
+  function handleChangeTarget() {
+    clearUpgradeTarget(safeId)
+    setTargetRevision((revision) => revision + 1)
   }
 
   async function handleProposeMigration() {
@@ -265,7 +293,7 @@ export function SafeUpgradePage() {
             <div className="flex flex-wrap items-center gap-3 pt-2">
               <Button
                 type="button"
-                disabled={busy !== null || !walletReady || (migrationPlan?.moved.length ?? 0) > 0}
+                disabled={busy !== null || !walletReady || !canDeploy}
                 onClick={() => void handleDeployUpgrade()}
                 data-test-id="deploy-upgrade"
               >
@@ -279,7 +307,7 @@ export function SafeUpgradePage() {
               <Button
                 type="button"
                 variant="secondary"
-                disabled={busy !== null || !walletReady || !upgradeTarget}
+                disabled={busy !== null || !walletReady || !migrationPlan}
                 onClick={() => void handleProposeMigration()}
                 data-test-id="propose-migration"
               >
@@ -287,7 +315,8 @@ export function SafeUpgradePage() {
                 {busy === 'migrate' ? t('upgrade.proposing') : t('upgrade.proposeButton')}
               </Button>
             </div>
-            {upgradeTarget && (
+            {isMigrated && <AddressWarning message={t('upgrade.migrated')} addresses={[custodian!]} testId="safe-migrated" />}
+            {upgradeTarget && !isMigrated && (
               <div
                 className="rounded-sm border border-primary/30 bg-primary/10 px-3 py-2 text-sm text-on-surface"
                 data-test-id="upgrade-result"
@@ -302,6 +331,19 @@ export function SafeUpgradePage() {
                 </p>
                 <AddressDisplay address={upgradeTarget.address} textClassName="text-xs text-on-surface-variant" />
                 <p className="mt-1 text-xs text-on-surface-variant">{t('upgrade.savedHint')}</p>
+                {planFailed && (
+                  <p className="mt-1 text-xs text-warn" data-test-id="migration-plan-failed">
+                    {t('errors.planFailed')}
+                    <Button type="button" variant="ghost" onClick={() => void refetchPlan()}>
+                      {t('registry.refresh')}
+                    </Button>
+                  </p>
+                )}
+                {(planFailed || migrationPlan?.moved.length === 0) && (
+                  <Button type="button" variant="ghost" onClick={handleChangeTarget} data-test-id="change-upgrade-target">
+                    {t('upgrade.changeTarget')}
+                  </Button>
+                )}
                 {migrationPlan && !migrationPlan.isFinal && (
                   <p className="mt-1 text-xs text-on-surface" data-test-id="migration-batch-hint">
                     {t('upgrade.batchHint', { moved: migrationPlan.addresses.length, remaining: migrationPlan.remaining.length })}
@@ -309,7 +351,7 @@ export function SafeUpgradePage() {
                 )}
               </div>
             )}
-            {!upgradeTarget && (
+            {!upgradeTarget && custodian && !isMigrated && (
               <form
                 className="flex flex-wrap items-end gap-3"
                 onSubmit={(event) => {
@@ -330,6 +372,13 @@ export function SafeUpgradePage() {
                   {t('upgrade.useExisting')}
                 </Button>
               </form>
+            )}
+            {migrationPlan && migrationPlan.heldElsewhere.length > 0 && (
+              <AddressWarning
+                message={t('errors.heldElsewhere')}
+                addresses={migrationPlan.heldElsewhere}
+                testId="migration-held-elsewhere"
+              />
             )}
             {migrationPlan && migrationPlan.missingOnNewSafe.length > 0 && (
               <div>

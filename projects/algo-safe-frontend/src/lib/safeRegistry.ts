@@ -69,6 +69,13 @@ export function saveUpgradeTarget(safeId: string, appId: number) {
   window.localStorage.setItem(UPGRADE_TARGETS_KEY, JSON.stringify(targets))
 }
 
+export function clearUpgradeTarget(safeId: string) {
+  if (!canUseStorage()) return
+  const targets = readUpgradeTargets()
+  delete targets[safeId]
+  window.localStorage.setItem(UPGRADE_TARGETS_KEY, JSON.stringify(targets))
+}
+
 export function getUpgradeTarget(safeId: string): UpgradeTarget | null {
   const appId = readUpgradeTargets()[safeId]?.appId
   // The address is derived again so an edited entry cannot pair an app with another address.

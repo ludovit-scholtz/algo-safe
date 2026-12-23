@@ -10,7 +10,11 @@
     "deployFailed": "Nie udało się wdrożyć i sklonować zaktualizowanego sejfu.",
     "migrationProposalFailed": "Nie udało się utworzyć propozycji rekey migracji.",
     "notASafe": "Ten App ID nie należy do rozpoznanego Algo Safe.",
-    "missingOnNewSafe": "Niektóre adresy nie są jeszcze zarejestrowane w nowym sejfie. Najpierw zarejestruj je tam."
+    "missingOnNewSafe": "Niektóre adresy nie są jeszcze zarejestrowane w nowym sejfie. Najpierw zarejestruj je tam.",
+    "notFinalized": "Nowy sejf nie jest gotowy: jego konfiguracji nigdy nie sfinalizowano, więc jego twórca wciąż mógłby dodać podpisujących. Wdróż nowy.",
+    "groupsDiffer": "Grupy podpisujących nowego sejfu różnią się od grup tego sejfu. Ujednolić je lub wdróż nowy sejf ponownie.",
+    "heldElsewhere": "Niektóre zarejestrowane adresy są kontrolowane przez inne konto, być może drugi nowy sejf. Przed migracją przywróć je przez rekey lub usuń z rejestru.",
+    "planFailed": "Nie udało się odczytać stanu migracji."
   },
   "version": {
     "title": "Wersja kontraktu",
@@ -43,7 +47,9 @@
     "missingOnNewSafe": "Te adresy nie są zarejestrowane w nowym sejfie, więc późniejsza aktualizacja by je pominęła. Zarejestruj je tam albo wdróż nowy sejf ponownie, jeśli nic jeszcze nie przeniesiono:",
     "existingLabel": "Nowy sejf jest już wdrożony?",
     "existingHint": "Jeśli wdrożył go inny administrator lub inna przeglądarka, podaj jego App ID, aby kontynuować, zamiast wdrażać drugi.",
-    "useExisting": "Kontynuuj z tym sejfem"
+    "useExisting": "Kontynuuj z tym sejfem",
+    "migrated": "Ten sejf został zmigrowany. Teraz kontroluje go:",
+    "changeTarget": "Użyj innego nowego sejfu"
   },
   "registry": {
     "title": "Adresy z rekey",

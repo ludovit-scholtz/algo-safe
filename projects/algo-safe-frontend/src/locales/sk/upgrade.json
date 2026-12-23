@@ -10,7 +10,11 @@
     "deployFailed": "Aktualizovaný trezor sa nepodarilo nasadiť a naklonovať.",
     "migrationProposalFailed": "Návrh migračného rekey sa nepodarilo vytvoriť.",
     "notASafe": "Toto App ID nepatrí rozpoznanému Algo Safe.",
-    "missingOnNewSafe": "Niektoré adresy ešte nie sú registrované v novom trezore. Najprv ich tam zaregistrujte."
+    "missingOnNewSafe": "Niektoré adresy ešte nie sú registrované v novom trezore. Najprv ich tam zaregistrujte.",
+    "notFinalized": "Nový trezor nie je dokončený: jeho nastavenie nebolo nikdy finalizované, takže jeho tvorca by stále mohol pridať podpisovateľov. Nasaďte nový.",
+    "groupsDiffer": "Skupiny podpisovateľov nového trezora sa líšia od skupín tohto trezora. Zosúlaďte ich alebo nasaďte nový trezor znova.",
+    "heldElsewhere": "Niektoré registrované adresy ovláda iný účet, možno druhý nový trezor. Pred migráciou ich vráťte cez rekey alebo odstráňte z registra.",
+    "planFailed": "Stav migrácie sa nepodarilo načítať."
   },
   "version": {
     "title": "Verzia kontraktu",
@@ -43,7 +47,9 @@
     "missingOnNewSafe": "Tieto adresy nie sú registrované v novom trezore, takže by ich neskorší upgrade ponechal bokom. Zaregistrujte ich tam alebo nasaďte nový trezor znova, ak sa ešte nič nepresunulo:",
     "existingLabel": "Nový trezor je už nasadený?",
     "existingHint": "Ak ho nasadil iný administrátor alebo prehliadač, zadajte jeho App ID a pokračujte namiesto nasadenia druhého.",
-    "useExisting": "Pokračovať s týmto trezorom"
+    "useExisting": "Pokračovať s týmto trezorom",
+    "migrated": "Tento trezor bol migrovaný. Teraz ho ovláda:",
+    "changeTarget": "Použiť iný nový trezor"
   },
   "registry": {
     "title": "Adresy s rekey",

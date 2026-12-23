@@ -10,7 +10,11 @@
     "deployFailed": "部署并克隆升级后的保险库失败。",
     "migrationProposalFailed": "创建迁移 rekey 提案失败。",
     "notASafe": "该 App ID 不是可识别的 Algo Safe。",
-    "missingOnNewSafe": "部分地址尚未在新保险库中注册。请先在新保险库中注册。"
+    "missingOnNewSafe": "部分地址尚未在新保险库中注册。请先在新保险库中注册。",
+    "notFinalized": "新保险库尚未完成：其设置从未最终确认，创建者仍可添加签名者。请重新部署。",
+    "groupsDiffer": "新保险库的签名者组与此保险库不同。请使其一致，或重新部署新保险库。",
+    "heldElsewhere": "部分已注册地址由其他账户控制，可能是另一个新保险库。请在迁移前将其 rekey 回来或从注册表中移除。",
+    "planFailed": "无法读取迁移状态。"
   },
   "version": {
     "title": "合约版本",
@@ -43,7 +47,9 @@
     "missingOnNewSafe": "以下地址未在新保险库中注册，之后的升级会将其遗留。请在新保险库中注册；如果尚未移交任何地址，也可以重新部署新保险库：",
     "existingLabel": "新保险库已部署？",
     "existingHint": "如果其他管理员或浏览器已部署，请输入其 App ID 继续，而不要再部署一个。",
-    "useExisting": "使用此保险库继续"
+    "useExisting": "使用此保险库继续",
+    "migrated": "此保险库已迁移，现由以下地址控制：",
+    "changeTarget": "使用其他新保险库"
   },
   "registry": {
     "title": "Rekey 地址",

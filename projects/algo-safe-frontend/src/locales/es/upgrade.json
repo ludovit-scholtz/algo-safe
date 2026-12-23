@@ -10,7 +10,11 @@
     "deployFailed": "No se pudo desplegar y clonar la caja fuerte actualizada.",
     "migrationProposalFailed": "No se pudo crear la propuesta de rekey de migración.",
     "notASafe": "Ese App ID no corresponde a un Algo Safe reconocido.",
-    "missingOnNewSafe": "Algunas direcciones aún no están registradas en la nueva caja fuerte. Regístrelas allí primero."
+    "missingOnNewSafe": "Algunas direcciones aún no están registradas en la nueva caja fuerte. Regístrelas allí primero.",
+    "notFinalized": "La nueva caja fuerte no está terminada: su configuración nunca se finalizó, así que su creador aún podría añadir firmantes. Despliegue una nueva.",
+    "groupsDiffer": "Los grupos de firmantes de la nueva caja fuerte son distintos de los de esta. Iguálelos o vuelva a desplegar la nueva caja fuerte.",
+    "heldElsewhere": "Algunas direcciones registradas están controladas por otra cuenta, quizá una segunda caja fuerte nueva. Devuélvalas mediante rekey o elimínelas del registro antes de migrar.",
+    "planFailed": "No se pudo leer el estado de la migración."
   },
   "version": {
     "title": "Versión del contrato",
@@ -43,7 +47,9 @@
     "missingOnNewSafe": "Estas direcciones no están registradas en la nueva caja fuerte, por lo que una actualización posterior las dejaría atrás. Regístrelas allí o vuelva a desplegar la nueva caja fuerte si aún no se ha movido nada:",
     "existingLabel": "¿Ya se desplegó la nueva caja fuerte?",
     "existingHint": "Si la desplegó otro administrador u otro navegador, introduzca su App ID para continuar en lugar de desplegar una segunda.",
-    "useExisting": "Continuar con esta caja fuerte"
+    "useExisting": "Continuar con esta caja fuerte",
+    "migrated": "Esta caja fuerte se ha migrado. Ahora la controla:",
+    "changeTarget": "Usar otra caja fuerte nueva"
   },
   "registry": {
     "title": "Direcciones con rekey",

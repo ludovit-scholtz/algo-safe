@@ -365,8 +365,13 @@ export type MigrationRekeyPlan = {
   isFinal: boolean
   /** Registered addresses already moved to the new safe. */
   moved: string[]
-  /** Registered addresses the old safe does not control, so cannot move. */
+  /** Registered addresses that were never rekeyed, or were released. They are skipped. */
   notControlled: string[]
+  /**
+   * Registered addresses rekeyed to something other than the old or the new safe,
+   * for example to a second clone. Finishing the migration would split custody.
+   */
+  heldElsewhere: string[]
   /**
    * Addresses this migration hands over that the new safe's registry lacks, for
    * example because they were registered after the clone was deployed. The upgrade
@@ -381,8 +386,8 @@ export type MigrationRekeyPlan = {
  * after that. Execute each proposal, then call this again until `isFinal`.
  *
  * Addresses already moved to the new safe are skipped, so repeating a call is
- * safe. Addresses held by any other key are reported in `notControlled`: the AVM
- * would reject them and fail the whole proposal.
+ * safe. Addresses the old safe does not control are reported in `notControlled`
+ * or `heldElsewhere`: the AVM would reject them and fail the whole proposal.
  */
 export async function planMigrationRekey(
   algodClient: algosdk.Algodv2,
@@ -399,7 +404,7 @@ export async function planMigrationRekey(
     const account = await algodClient.accountInformation(address).exclude('all').do()
     return account.authAddr?.toString() ?? address
   }
-  if ((await authAddressOf(oldSafeAddress)) !== oldSafeAddress) {
+  if ((await readSafeCustodian(algodClient, appId)) !== oldSafeAddress) {
     throw new Error('This safe no longer controls its own account; it has already been migrated.')
   }
 
@@ -412,8 +417,9 @@ export async function planMigrationRekey(
 
   const movable = registered.filter((_address, index) => authAddresses[index] === oldSafeAddress)
   const moved = registered.filter((_address, index) => authAddresses[index] === newSafeAddress)
-  const notControlled = registered.filter(
-    (_address, index) => authAddresses[index] !== oldSafeAddress && authAddresses[index] !== newSafeAddress,
+  const notControlled = registered.filter((address, index) => authAddresses[index] === address)
+  const heldElsewhere = registered.filter(
+    (address, index) => ![address, oldSafeAddress, newSafeAddress].includes(authAddresses[index]),
   )
 
   const addresses = movable.slice(0, MAX_MIGRATION_ADDRESSES_PER_PROPOSAL)
@@ -426,7 +432,56 @@ export async function planMigrationRekey(
   const knownToNewSafe = new Set(newRegistry.map((record) => record.address))
   const missingOnNewSafe = [...moved, ...movable, oldSafeAddress].filter((address) => !knownToNewSafe.has(address))
 
-  return { payload, addresses, remaining, isFinal, moved, notControlled, missingOnNewSafe }
+  return { payload, addresses, remaining, isFinal, moved, notControlled, heldElsewhere, missingOnNewSafe }
+}
+
+/** The address that controls a safe's own account: the safe itself, or its successor once migrated. */
+export async function readSafeCustodian(algodClient: algosdk.Algodv2, appId: bigint | number): Promise<string> {
+  const safeAddress = algosdk.getApplicationAddress(BigInt(appId)).toString()
+  const account = await algodClient.accountInformation(safeAddress).exclude('all').do()
+  return account.authAddr?.toString() ?? safeAddress
+}
+
+export type MigrationTargetProblem = 'not-a-safe' | 'not-finalized' | 'groups-differ'
+
+/**
+ * Check that a safe can take over from another one: a known contract version,
+ * seeding finished, and the same active signer groups. Migration hands over full
+ * custody, so run this before proposing it. A safe that is still being seeded
+ * could be given any signers by its creator.
+ */
+export async function checkMigrationTarget(
+  algodClient: algosdk.Algodv2,
+  params: { appId: bigint | number; newSafeAppId: bigint | number },
+): Promise<MigrationTargetProblem | undefined> {
+  const versionOf = async () => {
+    try {
+      return await getAlgoSafeContractVersion(algodClient, BigInt(params.newSafeAppId))
+    } catch (error) {
+      if (String(error).includes('404')) return 'latest'
+      throw error
+    }
+  }
+  // An unrecognised program is reported as 'latest', never by its hash.
+  if ((await versionOf()) === 'latest') return 'not-a-safe'
+
+  const refOf = (appId: bigint | number) => ({
+    appId: BigInt(appId),
+    address: algosdk.getApplicationAddress(BigInt(appId)).toString(),
+  })
+  const newRef = refOf(params.newSafeAppId)
+  const newConfig = await readSafeConfig(await buildAlgoSafeAppClient(algodClient, newRef))
+  if (!newConfig.bootstrapped) return 'not-finalized'
+
+  const [oldGroups, newGroups] = await Promise.all(
+    [refOf(params.appId), newRef].map(async (ref) => {
+      const { groups } = await fetchSafeCloneConfig(algodClient, ref)
+      return groups
+        .map(({ seed, members }) => JSON.stringify([...Object.values(seed).map(String), ...members.map((member) => member.addr)]))
+        .sort()
+    }),
+  )
+  return JSON.stringify(oldGroups) === JSON.stringify(newGroups) ? undefined : 'groups-differ'
 }
 
 /**

@@ -10,7 +10,11 @@
     "deployFailed": "Der aktualisierte Safe konnte nicht bereitgestellt und geklont werden.",
     "migrationProposalFailed": "Der Migrations-Rekey-Vorschlag konnte nicht erstellt werden.",
     "notASafe": "Diese App-ID gehört nicht zu einem bekannten Algo Safe.",
-    "missingOnNewSafe": "Einige Adressen sind im neuen Safe noch nicht registriert. Registrieren Sie sie zuerst dort."
+    "missingOnNewSafe": "Einige Adressen sind im neuen Safe noch nicht registriert. Registrieren Sie sie zuerst dort.",
+    "notFinalized": "Der neue Safe ist nicht fertig: Seine Einrichtung wurde nie abgeschlossen, sodass sein Ersteller noch Unterzeichner hinzufügen könnte. Stellen Sie einen neuen bereit.",
+    "groupsDiffer": "Die Unterzeichnergruppen des neuen Safes weichen von denen dieses Safes ab. Gleichen Sie sie an oder stellen Sie den neuen Safe erneut bereit.",
+    "heldElsewhere": "Einige registrierte Adressen werden von einem anderen Konto kontrolliert, möglicherweise von einem zweiten neuen Safe. Führen Sie einen Rekey zurück durch oder entfernen Sie sie vor der Migration aus der Registry.",
+    "planFailed": "Der Migrationsstatus konnte nicht gelesen werden."
   },
   "version": {
     "title": "Vertragsversion",
@@ -43,7 +47,9 @@
     "missingOnNewSafe": "Diese Adressen sind im neuen Safe nicht registriert und würden bei einem späteren Upgrade zurückbleiben. Registrieren Sie sie dort, oder stellen Sie den neuen Safe erneut bereit, falls noch nichts übertragen wurde:",
     "existingLabel": "Neuer Safe bereits bereitgestellt?",
     "existingHint": "Wenn ein anderer Admin oder Browser ihn bereitgestellt hat, geben Sie seine App-ID ein, statt einen zweiten bereitzustellen.",
-    "useExisting": "Mit diesem Safe fortfahren"
+    "useExisting": "Mit diesem Safe fortfahren",
+    "migrated": "Dieser Safe wurde migriert. Er wird jetzt kontrolliert von:",
+    "changeTarget": "Anderen neuen Safe verwenden"
   },
   "registry": {
     "title": "Rekey-Adressen",

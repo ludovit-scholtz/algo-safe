@@ -4,6 +4,7 @@ import {
   ADM_ADD_REKEYED_ADDR,
   ADM_REMOVE_REKEYED_ADDR,
   createAdminChange,
+  checkMigrationTarget,
   deployClonedSafe,
   deployValidator,
   resolveValidatorAppId,
@@ -14,6 +15,7 @@ import {
   getClient,
   listRekeyedAddresses,
   planMigrationRekey,
+  readSafeCustodian,
   type AdminChange,
   type MigrationRekeyPlan,
   type RekeyedAddressRecord,
@@ -86,20 +88,21 @@ export function fetchMigrationPlan(context: MigrationContext, newSafeAppId: bigi
   return planMigrationRekey(context.algodClient, { appId: BigInt(context.safe.appId), newSafeAppId })
 }
 
-/**
- * Check that an app is an Algo Safe before custody is handed to it. A rekey to
- * any other app cannot be undone, so an unknown program is refused.
- */
-export async function assertAlgoSafeApp(context: MigrationContext, appId: bigint): Promise<void> {
-  let versionHash: string | undefined
-  try {
-    versionHash = (await fetchSafeVersionStatus(context.algodClient, appId)).versionHash
-  } catch {
-    versionHash = undefined
-  }
-  if (!versionHash || versionHash === 'latest') {
-    throw new Error(i18n.t('upgrade:errors.notASafe'))
-  }
+/** The address controlling the safe's own account, which differs from the safe once it has been migrated. */
+export function fetchSafeCustodian(context: MigrationContext): Promise<string> {
+  return readSafeCustodian(context.algodClient, BigInt(context.safe.appId))
+}
+
+const TARGET_PROBLEM_KEYS = {
+  'not-a-safe': 'upgrade:errors.notASafe',
+  'not-finalized': 'upgrade:errors.notFinalized',
+  'groups-differ': 'upgrade:errors.groupsDiffer',
+} as const
+
+/** Refuse a new safe that must not receive custody. */
+export async function assertMigrationTarget(context: MigrationContext, newSafeAppId: bigint): Promise<void> {
+  const problem = await checkMigrationTarget(context.algodClient, { appId: BigInt(context.safe.appId), newSafeAppId })
+  if (problem) throw new Error(i18n.t(TARGET_PROBLEM_KEYS[problem]))
 }
 
 export type RekeyedAddressChange = {
@@ -217,8 +220,11 @@ export async function proposeMigrationRekey(
 ): Promise<ProposeTransactionGroupResult & { isFinal: boolean }> {
   assertWalletContext(context)
 
-  await assertAlgoSafeApp(context, params.newSafeAppId)
-  const { payload, isFinal, missingOnNewSafe } = await fetchMigrationPlan(context, params.newSafeAppId)
+  await assertMigrationTarget(context, params.newSafeAppId)
+  const { payload, isFinal, missingOnNewSafe, heldElsewhere } = await fetchMigrationPlan(context, params.newSafeAppId)
+  if (heldElsewhere.length > 0) {
+    throw new Error(i18n.t('upgrade:errors.heldElsewhere'))
+  }
   if (missingOnNewSafe.length > 0) {
     throw new Error(i18n.t('upgrade:errors.missingOnNewSafe'))
   }
