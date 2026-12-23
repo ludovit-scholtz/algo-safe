@@ -4,7 +4,6 @@ import {
   ADM_ADD_REKEYED_ADDR,
   ADM_REMOVE_REKEYED_ADDR,
   buildMigrationRekeyPayload,
-  createAdminChange,
   deployClonedSafe,
   deployValidator,
   resolveValidatorAppId,
@@ -13,13 +12,13 @@ import {
   getAlgoSafeContractVersion,
   getClient,
   listRekeyedAddresses,
-  type AdminChange,
   type RekeyedAddressRecord,
   type SafeCloneConfig,
   type SafeVersionStatus,
 } from 'algo-safe'
 import algosdk, { type TransactionSigner } from 'algosdk'
 import i18n from '../i18n/instance'
+import { adminChangeArgs } from './adminChange'
 import { proposeLiveTransactionGroup, type ProposeTransactionGroupResult } from './algoSafeProposals'
 import type { Safe } from './types'
 
@@ -38,25 +37,6 @@ function assertWalletContext(context: MigrationContext) {
   if (!context.activeAddress || !context.transactionSigner) {
     throw new Error(i18n.t('upgrade:service.connectWallet'))
   }
-}
-
-function toAdminChangeTuple(change: AdminChange) {
-  return [
-    change.changeType,
-    change.targetGroupId,
-    change.groupName,
-    change.memberAddr,
-    change.memberType,
-    change.memberLabel,
-    change.threshold,
-    change.adminPrivileges,
-    change.allowedActions,
-    change.limitAssetId,
-    change.dailyLimit,
-    change.monthlyLimit,
-    change.cooldownRounds,
-    change.activeFlag,
-  ] as const
 }
 
 export function getSafeUpgradeStatus(context: MigrationContext): Promise<SafeVersionStatus> {
@@ -99,17 +79,14 @@ export async function proposeRekeyedAddressChange(context: MigrationContext, par
 
   const status = await context.algodClient.status().do()
   const expiryRound = BigInt(status.lastRound ?? 0) + DEFAULT_EXPIRY_ROUNDS
-  const change = createAdminChange({
+  const change = {
     changeType: params.action === 'add' ? ADM_ADD_REKEYED_ADDR : ADM_REMOVE_REKEYED_ADDR,
     memberAddr: params.address.trim(),
     memberLabel: params.label?.trim() ?? '',
-  })
+  }
 
   const result = await appClient.send.proposeAdminChange({
-    // The versioned-client union types the args as the intersection of every
-    // contract version's shape, which no single value satisfies — narrow cast.
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    args: [params.adminGroupId, toAdminChangeTuple(change) as unknown as AdminChange, expiryRound, 0n] as any,
+    args: adminChangeArgs(params.adminGroupId, change, expiryRound),
     maxFee: PROPOSAL_MAX_FEE,
     coverAppCallInnerTransactionFees: true,
     populateAppCallResources: true,
