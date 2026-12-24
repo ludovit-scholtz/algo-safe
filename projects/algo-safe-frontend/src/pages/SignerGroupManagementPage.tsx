@@ -392,9 +392,9 @@ export function SignerGroupManagementPage() {
   async function handleSetGuard(e: React.FormEvent) {
     e.preventDefault()
     // An asset that has left the list is shown as the first one, so submit that one.
-    let guardAsset: { symbol: string; decimals: number } | undefined =
-      spendingLimitAssets.find((asset) => asset.key === guardAssetKey) ?? spendingLimitAssets[0]
-    let guardAssetId = BigInt(spendingLimitAssets.find((asset) => asset === guardAsset)?.assetId ?? 0)
+    const listedAsset = spendingLimitAssets.find((asset) => asset.key === guardAssetKey) ?? spendingLimitAssets[0]
+    let guardAssetId = BigInt(listedAsset?.assetId ?? 0)
+    let guardAsset: { symbol: string; decimals: number } | undefined = listedAsset
     if (guardAssetKey === 'other') {
       // After an upgrade the assets stay at the old safe's address, so the list of held assets lacks them.
       guardAssetId = /^\d+$/.test(guardOtherAssetId) ? BigInt(guardOtherAssetId) : 0n
