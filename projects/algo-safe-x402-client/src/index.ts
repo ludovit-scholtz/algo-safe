@@ -28,8 +28,13 @@ async function main(): Promise<void> {
 
   // Register Algorand testnet scheme
   client.register(ALGORAND_TESTNET_CAIP2, new AlgoSafeExactAvmScheme(avmSigner, {
+    safe: {
+      appId: requireId('SAFE_APP_ID'),
+      groupId: requireId('SAFE_GROUP_ID'),
+    },
     algodUrl: algodServer,
     algodToken,
+    algodPort,
   }));
 
   console.info(`AVM signer: ${avmSigner.address}`);
@@ -64,6 +69,15 @@ async function main(): Promise<void> {
     console.log(JSON.stringify(paymentRequired, null, 2));
     console.log(`\nNo payment settled (response status: ${response.status})`);
   }
+}
+
+/** The paying safe is never guessed: both IDs must be set. */
+function requireId(name: string): bigint {
+  const value = process.env[name]?.trim() ?? '';
+  if (!/^[1-9]\d*$/.test(value)) {
+    throw new Error(`${name} must be set to a positive whole number.`);
+  }
+  return BigInt(value);
 }
 
 async function ensureAssetOptIn(
