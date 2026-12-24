@@ -7,10 +7,13 @@ import type { PaymentRequirements } from '@x402/core/types';
 import algosdk from 'algosdk';
 import {
   ACT_AXFER,
+  ADM_SET_GUARD,
   AlgoSafeFactory,
+  createAdminChange,
   createAssetSafeTxn,
   deployValidator,
   FAR_EXPIRY,
+  GT_CUSTODIAN,
   GT_STANDARD,
   PRIV_ALL,
   toSafeTxnGroup,
@@ -24,6 +27,7 @@ let safeAppId: bigint;
 let assetId: bigint;
 let payTo: string;
 let agent: algosdk.Account;
+let treasury: string;
 
 const newAccount = async () => {
   const account = algorand.account.random();
@@ -43,9 +47,12 @@ const pay = (amount: string, config: Partial<AlgoSafePaymentConfig> = {}) =>
 const paidOut = async () => (await algorand.asset.getAccountInformation(payTo, assetId)).balance;
 
 before(async () => {
-  const [deployer, receiver] = await Promise.all([newAccount(), newAccount()]);
+  const [deployer, receiver, external] = await Promise.all([newAccount(), newAccount(), newAccount()]);
   agent = algosdk.generateAccount();
   payTo = receiver.addr.toString();
+  treasury = external.addr.toString();
+  ({ assetId } = await algorand.send.assetCreate({ sender: deployer.addr, total: 1_000_000n }));
+  for (const account of [receiver, external]) await algorand.send.assetOptIn({ sender: account.addr, assetId });
   await algorand.send.payment({ sender: deployer.addr, receiver: agent.addr, amount: algo(2) });
   const signer = deployer.signer;
   const validatorAppId = await deployValidator({ algodClient: algod, sender: deployer.addr.toString(), signer });
@@ -53,19 +60,20 @@ before(async () => {
   const { appClient } = await factory.send.create.createApplication({ args: { name: 'x402', validatorAppId } });
   safeAppId = appClient.appId;
   await algorand.send.payment({ sender: deployer.addr, receiver: appClient.appAddress.toString(), amount: algo(5) });
-  const group = (threshold: bigint, name: string) =>
+  const group = (name: string, overrides: { threshold?: bigint; adminPrivileges?: bigint; groupType?: bigint } = {}) =>
     appClient.send.bootstrapGroup({
       args: {
         seed: {
           name,
-          threshold,
+          threshold: 1n,
           adminPrivileges: PRIV_ALL,
           allowedActions: ACT_AXFER,
-          limitAssetId: 0n,
-          dailyLimit: 0n,
-          monthlyLimit: 0n,
+          limitAssetId: assetId,
+          dailyLimit: 400n,
+          monthlyLimit: 500n,
           cooldownRounds: 0n,
           groupType: GT_STANDARD,
+          ...overrides,
         },
         members: [
           [agent.addr.toString(), 1n, 'agent'],
@@ -75,12 +83,24 @@ before(async () => {
       },
       populateAppCallResources: true,
     });
-  await group(1n, 'Agent');
-  await group(2n, 'Two approvals');
+  await group('Agent');
+  await group('Two approvals', { threshold: 2n });
+  await group('Protocol', { adminPrivileges: 0n, groupType: GT_CUSTODIAN });
   await appClient.send.finalizeBootstrap({ args: {} });
-
-  ({ assetId } = await algorand.send.assetCreate({ sender: deployer.addr, total: 1_000_000n }));
-  await algorand.send.assetOptIn({ sender: receiver.addr, assetId });
+  const { return: guardProposal } = await appClient.send.proposeAdminChange({
+    args: {
+      groupId: 1n,
+      change: createAdminChange({ changeType: ADM_SET_GUARD, targetGroupId: 3n, limitAssetId: assetId, guardAmount: 60n }),
+      expiryRound: FAR_EXPIRY,
+      ensureBudgetValue: 0n,
+    },
+    populateAppCallResources: true,
+  });
+  await appClient.send.executeProposal({
+    args: { proposalId: guardProposal!, ensureBudgetValue: 0n },
+    populateAppCallResources: true,
+    staticFee: algo(0.02),
+  });
   // Opt the safe in through a proposal of its own.
   await appClient.send.proposeTransactionGroup({
     args: {
@@ -104,28 +124,51 @@ before(async () => {
     staticFee: algo(0.02),
   });
   await algorand.send.assetTransfer({ sender: deployer.addr, receiver: appClient.appAddress.toString(), assetId, amount: 1000n });
+  // An account rekeyed to the safe, like the first safe's account after an upgrade.
+  await algorand.send.assetTransfer({ sender: deployer.addr, receiver: treasury, assetId, amount: 70n });
+  await algorand.send.payment({
+    sender: external.addr,
+    receiver: external.addr,
+    amount: algo(0),
+    rekeyTo: appClient.appAddress.toString(),
+  });
 });
 
-test('pays from a current safe with one signed call and a small fee', async () => {
-  const { payload } = await pay('250');
+const submit = async ({ payload }: Awaited<ReturnType<typeof pay>>) => {
   const { paymentGroup, paymentIndex } = payload as { paymentGroup: string[]; paymentIndex: number };
-  assert.equal(paymentGroup.length, 1);
-  assert.equal(paymentIndex, 0);
-
-  const bytes = Buffer.from(paymentGroup[0], 'base64');
-  const { txn } = algosdk.decodeSignedTransaction(bytes);
-  assert.equal(txn.sender.toString(), agent.addr.toString());
-  assert.ok(txn.fee >= 3000n && txn.fee <= 10_000n, `fee was ${txn.fee}`);
-
-  const { txid } = await algod.sendRawTransaction(bytes).do();
+  const signed = paymentGroup.map((txn) => Buffer.from(txn, 'base64'));
+  const { txid } = await algod.sendRawTransaction(signed).do();
   await algosdk.waitForConfirmation(algod, txid, 4);
+  return { txns: signed.map((bytes) => algosdk.decodeSignedTransaction(bytes).txn), paymentIndex };
+};
+
+test('pays within a spending limit for a small fee', async () => {
+  const { txns, paymentIndex } = await submit(await pay('250'));
   assert.equal(await paidOut(), 250n);
+  assert.equal(txns[paymentIndex].applicationCall?.appIndex, safeAppId);
+  const fees = txns.reduce((sum, txn) => sum + txn.fee, 0n);
+  assert.ok(fees <= 10_000n, `fees were ${fees}`);
+  // The quote is good for 60 seconds, so the payment must not stay valid much longer.
+  for (const txn of txns) assert.ok(txn.lastValid - txn.firstValid <= 25n);
+
+  // One more than the daily limit leaves; exactly what is left still works.
+  await assert.rejects(pay('151'), /logic eval error/);
+  await pay('150');
+});
+
+test('pays from a custodian group and from an account rekeyed to the safe', async () => {
+  const before = await paidOut();
+  await submit(await pay('60', { safe: { appId: safeAppId, groupId: 3n } }));
+  await submit(await pay('70', { safe: { appId: safeAppId, groupId: 1n, sender: treasury } }));
+  assert.equal((await paidOut()) - before, 130n);
+  assert.equal((await algorand.asset.getAccountInformation(treasury, assetId)).balance, 0n);
 });
 
 test('refuses to build a payment that would fail or cost too much', async () => {
   const before = await paidOut();
-  await assert.rejects(pay('100000'), /underflow|balance/i);
-  await assert.rejects(pay('1', { maxFee: 1000n }), /fee/i);
+  await assert.rejects(pay('1', { safe: { appId: safeAppId, groupId: 1n, sender: treasury } }), /underflow|balance/i);
+  await assert.rejects(pay('1', { maxFee: 1999n }), /below the network fee/);
+  await assert.rejects(pay('1', { maxFee: 2000n }), /fee/i);
   await assert.rejects(pay('1', { safe: { appId: safeAppId, groupId: 2n } }), /threshold 1/);
   await assert.rejects(pay('1', { safe: { appId: safeAppId, groupId: 9n } }), /no signer group 9/);
   await assert.rejects(pay('1', { safe: { appId: BigInt(assetId), groupId: 1n } }));
