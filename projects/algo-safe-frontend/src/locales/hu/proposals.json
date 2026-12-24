@@ -145,6 +145,7 @@
     "signatures_other": "{{count}} aláírás",
     "toasts": {
       "approved": "A javaslat jóváhagyva",
+      "payloadChanged": "A javaslat az oldal betöltése után megváltozott. Jóváhagyás előtt tekintse át újra.",
       "approveFailed": "A jóváhagyás sikertelen",
       "cancelled": "A javaslat visszavonva",
       "cancelFailed": "A visszavonás sikertelen",
@@ -217,7 +218,6 @@
     "noCooldown": "nincs várakozási idő",
     "newAsset": "új eszköz",
     "assetNumber": "{{id}} azonosítójú eszköz",
-    "withNote": "{{value}} · Megjegyzés: {{note}}",
     "tx": {
       "paySummary": "{{amount}} ALGO küldése ide: {{receiver}}",
       "paySummaryRekeyed": "{{amount}} ALGO küldése ide: {{receiver}}, a rekey-elt {{sender}} számláról",
@@ -225,10 +225,14 @@
       "optInDetail": "{{name}} · Széfcím: {{address}}",
       "transferSummary": "{{amount}} átutalása ide: {{receiver}}",
       "transferSummaryRekeyed": "{{amount}} átutalása ide: {{receiver}}, a rekey-elt {{sender}} számláról",
-      "transferDetail": "{{name}} · {{receiver}}",
-      "transferDetailNote": "{{name}} · {{receiver}} · Megjegyzés: {{note}}",
       "rekeySafeSummary": "A széf számlájának rekey-e ide: {{to}}",
       "rekeyAccountSummary": "A rekey-elt {{account}} számla rekey-e ide: {{to}}",
+      "fromAccount": "Rekey-elt számláról: {{sender}}",
+      "note": "Megjegyzés: {{note}}",
+      "assetRoles": "Manager: {{manager}} · Reserve: {{reserve}} · Freeze: {{freeze}} · Clawback: {{clawback}}",
+      "assetSupply": "Teljes kínálat: {{total}}",
+      "assetFrozen": "Az egyenlegek alapértelmezetten zárolva",
+      "voteKey": "Szavazókulcs: {{key}}",
       "closeOut": "a teljes fennmaradó egyenleg ide: {{closeTo}}",
       "callApp": "{{appId}} alkalmazás hívása",
       "arguments_one": "{{count}} argumentum",
@@ -238,9 +242,7 @@
       "destroyAsset": "{{id}} azonosítójú eszköz megsemmisítése (minden szerepkör-cím üres)",
       "takeOffline": "Számla offline módba állítása",
       "registerKeys": "Részvételi kulcsok regisztrálása",
-      "rounds": "Körök: {{first}}–{{last}}",
-      "unknownType": "{{type}} tranzakciótípus",
-      "unknownTypeDetail": "Ismeretlen tranzakciótípus"
+      "rounds": "Körök: {{first}}–{{last}}"
     },
     "headline": {
       "transactionGroup": "Tranzakciócsoport-javaslat",
@@ -288,9 +290,7 @@
       "pauseTitle": "A széf szüneteltetése",
       "pauseDescription": "Minden tranzakciós javaslat tiltása a szüneteltetés feloldásáig. Az adminisztratív javaslatok továbbra is működnek.",
       "unpauseTitle": "A széf szüneteltetésének feloldása",
-      "unpauseDescription": "A tranzakciós javaslatok ismételt engedélyezése.",
-      "fallbackTitle": "Adminisztratív javaslat",
-      "fallbackDescription": "A(z) {{groupId}} aláírócsoport javaslata, beküldő: {{proposer}}."
+      "unpauseDescription": "A tranzakciós javaslatok ismételt engedélyezése."
     }
   },
   "asset": {

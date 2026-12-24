@@ -48,6 +48,8 @@ export interface Policy {
 
 export type ProposalStatus = 'draft' | 'pending' | 'ready' | 'executed' | 'rejected' | 'expired' | 'blocked' | 'cancelled' | 'invalidated'
 export interface TxLine {
+  /** Amount for display, when the transfer has a single fixed one. */
+  value?: { amount: number; asset: AssetSymbol }
   type: 'pay' | 'axfer' | 'appl' | 'keyreg' | 'acfg' | 'rekey'
   summary: string
   detail: string

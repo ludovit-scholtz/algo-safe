@@ -145,6 +145,7 @@
     "signatures_other": "{{count}} signatures",
     "toasts": {
       "approved": "Proposal approved",
+      "payloadChanged": "This proposal changed after the page loaded. Review it again before you approve.",
       "approveFailed": "Failed to approve",
       "cancelled": "Proposal cancelled",
       "cancelFailed": "Failed to cancel",
@@ -217,7 +218,6 @@
     "noCooldown": "no cooldown",
     "newAsset": "new asset",
     "assetNumber": "asset {{id}}",
-    "withNote": "{{value}} · Note: {{note}}",
     "tx": {
       "paySummary": "Send {{amount}} ALGO to {{receiver}}",
       "paySummaryRekeyed": "Send {{amount}} ALGO to {{receiver}} from rekeyed account {{sender}}",
@@ -225,10 +225,14 @@
       "optInDetail": "{{name}} · Safe address {{address}}",
       "transferSummary": "Transfer {{amount}} to {{receiver}}",
       "transferSummaryRekeyed": "Transfer {{amount}} to {{receiver}} from rekeyed account {{sender}}",
-      "transferDetail": "{{name}} · {{receiver}}",
-      "transferDetailNote": "{{name}} · {{receiver}} · Note: {{note}}",
       "rekeySafeSummary": "Rekey the safe account to {{to}}",
       "rekeyAccountSummary": "Rekey rekeyed account {{account}} to {{to}}",
+      "fromAccount": "From rekeyed account {{sender}}",
+      "note": "Note: {{note}}",
+      "assetRoles": "Manager: {{manager}} · Reserve: {{reserve}} · Freeze: {{freeze}} · Clawback: {{clawback}}",
+      "assetSupply": "Total supply: {{total}}",
+      "assetFrozen": "Holdings frozen by default",
+      "voteKey": "Vote key: {{key}}",
       "closeOut": "entire remaining balance to {{closeTo}}",
       "callApp": "Call app {{appId}}",
       "arguments_one": "{{count}} argument(s)",
@@ -238,9 +242,7 @@
       "destroyAsset": "Destroy asset {{id}} (all role addresses are empty)",
       "takeOffline": "Take account offline",
       "registerKeys": "Register participation keys",
-      "rounds": "Rounds {{first}}-{{last}}",
-      "unknownType": "Transaction type {{type}}",
-      "unknownTypeDetail": "Unrecognized transaction type"
+      "rounds": "Rounds {{first}}-{{last}}"
     },
     "headline": {
       "transactionGroup": "Transaction group proposal",
@@ -288,9 +290,7 @@
       "pauseTitle": "Pause the safe",
       "pauseDescription": "Block all transaction proposals until the safe is unpaused. Admin proposals keep working.",
       "unpauseTitle": "Unpause the safe",
-      "unpauseDescription": "Allow transaction proposals again.",
-      "fallbackTitle": "Admin proposal",
-      "fallbackDescription": "Signer group {{groupId}} proposal from {{proposer}}."
+      "unpauseDescription": "Allow transaction proposals again."
     }
   },
   "asset": {

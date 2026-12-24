@@ -147,6 +147,7 @@
     "signatures_other": "{{count}} firmas",
     "toasts": {
       "approved": "Propuesta aprobada",
+      "payloadChanged": "Esta propuesta cambió después de cargar la página. Revísela de nuevo antes de aprobarla.",
       "approveFailed": "No se pudo aprobar",
       "cancelled": "Propuesta cancelada",
       "cancelFailed": "No se pudo cancelar",
@@ -221,7 +222,6 @@
     "noCooldown": "sin periodo de enfriamiento",
     "newAsset": "nuevo activo",
     "assetNumber": "activo {{id}}",
-    "withNote": "{{value}} · Nota: {{note}}",
     "tx": {
       "paySummary": "Enviar {{amount}} ALGO a {{receiver}}",
       "paySummaryRekeyed": "Enviar {{amount}} ALGO a {{receiver}} desde la cuenta con rekey {{sender}}",
@@ -229,10 +229,14 @@
       "optInDetail": "{{name}} · Dirección de la caja fuerte {{address}}",
       "transferSummary": "Transferir {{amount}} a {{receiver}}",
       "transferSummaryRekeyed": "Transferir {{amount}} a {{receiver}} desde la cuenta con rekey {{sender}}",
-      "transferDetail": "{{name}} · {{receiver}}",
-      "transferDetailNote": "{{name}} · {{receiver}} · Nota: {{note}}",
       "rekeySafeSummary": "Rekey de la cuenta de la caja fuerte a {{to}}",
       "rekeyAccountSummary": "Rekey de la cuenta con rekey {{account}} a {{to}}",
+      "fromAccount": "Desde la cuenta con rekey {{sender}}",
+      "note": "Nota: {{note}}",
+      "assetRoles": "Manager: {{manager}} · Reserve: {{reserve}} · Freeze: {{freeze}} · Clawback: {{clawback}}",
+      "assetSupply": "Suministro total: {{total}}",
+      "assetFrozen": "Saldos congelados por defecto",
+      "voteKey": "Clave de voto: {{key}}",
       "closeOut": "todo el saldo restante a {{closeTo}}",
       "callApp": "Llamar a la aplicación {{appId}}",
       "arguments_one": "{{count}} argumento",
@@ -243,9 +247,7 @@
       "destroyAsset": "Destruir el activo {{id}} (todas las direcciones de rol están vacías)",
       "takeOffline": "Poner la cuenta fuera de línea",
       "registerKeys": "Registrar claves de participación",
-      "rounds": "Rondas {{first}}-{{last}}",
-      "unknownType": "Tipo de transacción {{type}}",
-      "unknownTypeDetail": "Tipo de transacción no reconocido"
+      "rounds": "Rondas {{first}}-{{last}}"
     },
     "headline": {
       "transactionGroup": "Propuesta de grupo de transacciones",
@@ -295,9 +297,7 @@
       "pauseTitle": "Pausar la caja fuerte",
       "pauseDescription": "Bloquear todas las propuestas de transacción hasta que se reanude la caja fuerte. Las propuestas administrativas siguen funcionando.",
       "unpauseTitle": "Reanudar la caja fuerte",
-      "unpauseDescription": "Permitir de nuevo las propuestas de transacción.",
-      "fallbackTitle": "Propuesta administrativa",
-      "fallbackDescription": "Propuesta del grupo de firmantes {{groupId}} de {{proposer}}."
+      "unpauseDescription": "Permitir de nuevo las propuestas de transacción."
     }
   },
   "asset": {

@@ -42,16 +42,6 @@
     "reject": "Odrzuć",
     "signReturnNote": "Opcja „Podpisz i zwróć” odsyła podpisaną transakcję <em>propozycji</em>, a nie pierwotne transakcje aplikacji dapp — używaj jej tylko z aplikacjami dapp, które to akceptują. Lepiej prześlij propozycję do łańcucha i pozwól aplikacji dapp sprawdzać jej status w sejfie."
   },
-  "preview": {
-    "sendAlgo": "Wyślij {{amount}} ALGO do {{receiver}}",
-    "transferAsa": "Przelej {{amount}} aktywa ASA {{asset}} do {{receiver}}",
-    "callApp": "Wywołaj aplikację {{app}}",
-    "keyreg": "Rejestracja klucza uczestnictwa",
-    "configureAsset": "Skonfiguruj aktywo {{asset}}",
-    "newAsset": "nowe aktywo",
-    "txType": "Typ transakcji {{type}}",
-    "fromSender": "Od {{sender}}"
-  },
   "service": {
     "noAlgorandNamespace": "Propozycja sesji tej aplikacji dapp nie żądała przestrzeni nazw Algorand, więc ten sejf nie może jej obsłużyć.",
     "sessionRejected": "Użytkownik odrzucił propozycję sesji.",

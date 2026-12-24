@@ -143,6 +143,7 @@
     "signatures_other": "{{count}} 个签名",
     "toasts": {
       "approved": "提案已批准",
+      "payloadChanged": "页面加载后此提案已更改。请在批准前重新审核。",
       "approveFailed": "批准失败",
       "cancelled": "提案已取消",
       "cancelFailed": "取消失败",
@@ -213,7 +214,6 @@
     "noCooldown": "无冷却期",
     "newAsset": "新资产",
     "assetNumber": "资产 {{id}}",
-    "withNote": "{{value}} · 备注：{{note}}",
     "tx": {
       "paySummary": "向 {{receiver}} 发送 {{amount}} ALGO",
       "paySummaryRekeyed": "从已 rekey 账户 {{sender}} 向 {{receiver}} 发送 {{amount}} ALGO",
@@ -221,10 +221,14 @@
       "optInDetail": "{{name}} · 保险库地址 {{address}}",
       "transferSummary": "向 {{receiver}} 转账 {{amount}}",
       "transferSummaryRekeyed": "从已 rekey 账户 {{sender}} 向 {{receiver}} 转账 {{amount}}",
-      "transferDetail": "{{name}} · {{receiver}}",
-      "transferDetailNote": "{{name}} · {{receiver}} · 备注：{{note}}",
       "rekeySafeSummary": "将保险库账户 rekey 到 {{to}}",
       "rekeyAccountSummary": "将已 rekey 账户 {{account}} rekey 到 {{to}}",
+      "fromAccount": "来自已 rekey 账户 {{sender}}",
+      "note": "备注：{{note}}",
+      "assetRoles": "Manager：{{manager}} · Reserve：{{reserve}} · Freeze：{{freeze}} · Clawback：{{clawback}}",
+      "assetSupply": "总供应量：{{total}}",
+      "assetFrozen": "持仓默认冻结",
+      "voteKey": "投票密钥：{{key}}",
       "closeOut": "全部剩余余额转至 {{closeTo}}",
       "callApp": "调用应用 {{appId}}",
       "arguments_other": "{{count}} 个参数",
@@ -233,9 +237,7 @@
       "destroyAsset": "销毁资产 {{id}}（所有角色地址均为空）",
       "takeOffline": "将账户下线",
       "registerKeys": "注册参与密钥",
-      "rounds": "轮次 {{first}}-{{last}}",
-      "unknownType": "交易类型 {{type}}",
-      "unknownTypeDetail": "无法识别的交易类型"
+      "rounds": "轮次 {{first}}-{{last}}"
     },
     "headline": {
       "transactionGroup": "交易组提案",
@@ -281,9 +283,7 @@
       "pauseTitle": "暂停保险库",
       "pauseDescription": "在解除暂停之前阻止所有交易提案。管理提案仍可使用。",
       "unpauseTitle": "解除保险库暂停",
-      "unpauseDescription": "重新允许交易提案。",
-      "fallbackTitle": "管理提案",
-      "fallbackDescription": "来自 {{proposer}} 的签名者组 {{groupId}} 提案。"
+      "unpauseDescription": "重新允许交易提案。"
     }
   },
   "asset": {

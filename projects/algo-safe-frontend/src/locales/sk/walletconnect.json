@@ -42,16 +42,6 @@
     "reject": "Zamietnuť",
     "signReturnNote": "„Podpísať a vrátiť“ pošle späť podpísanú transakciu <em>návrhu</em>, nie pôvodné transakcie dapp aplikácie — použite to len s dapp aplikáciami, ktoré to akceptujú. Uprednostnite odoslanie do reťazca a nechajte dapp sledovať stav návrhu v trezore."
   },
-  "preview": {
-    "sendAlgo": "Odoslať {{amount}} ALGO na {{receiver}}",
-    "transferAsa": "Previesť {{amount}} z ASA {{asset}} na {{receiver}}",
-    "callApp": "Volať aplikáciu {{app}}",
-    "keyreg": "Registrácia participačného kľúča",
-    "configureAsset": "Konfigurovať aktívum {{asset}}",
-    "newAsset": "nové aktívum",
-    "txType": "Typ transakcie {{type}}",
-    "fromSender": "Od {{sender}}"
-  },
   "service": {
     "noAlgorandNamespace": "Návrh relácie tejto dapp aplikácie nežiadal menný priestor Algorand, preto ju tento trezor nemôže obsluhovať.",
     "sessionRejected": "Používateľ zamietol návrh relácie.",

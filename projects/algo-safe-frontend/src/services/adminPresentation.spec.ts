@@ -70,12 +70,13 @@ it('quotes and shortens names, so that they cannot pass for the description', as
 
 const SAFE = algosdk.getApplicationAddress(1).toString()
 const CLOSE_TO = algosdk.getApplicationAddress(9).toString()
-const asset = { assetId: 5, symbol: 'USDC', name: 'USD Coin', decimals: 6, isNative: false }
 const base = { sender: algoSafe.ZERO_ADDR, note: '' }
-const line = (tx: algoSafe.SafeTxn) => {
-  const [type, data] = algoSafe.toSafeTxnTuple(tx)
-  return mapEnvelopeTxLine([type, data], SAFE, () => Promise.resolve(asset))
-}
+const noClose = { hasClose: 0n, closeRemainderTo: algoSafe.ZERO_ADDR }
+const line = (tx: algoSafe.SafeTxn, symbol = 'USDC') =>
+  mapEnvelopeTxLine(algoSafe.toSafeTxnTuple(tx), {
+    safeAddress: SAFE,
+    resolveAsset: () => Promise.resolve({ assetId: 5, symbol, name: 'USD Coin', decimals: 6, isNative: false }),
+  })
 
 it('shows close-outs, also when the transfer looks like an opt-in', async () => {
   const lines = await Promise.all([
@@ -94,10 +95,68 @@ it('shows close-outs, also when the transfer looks like an opt-in', async () => 
   expect(plain.summary + plain.detail).not.toContain('remaining balance')
 })
 
+it('names the safe itself, and shows other senders in full', async () => {
+  const rekey = (sender: string) => line(algoSafe.createRekeySafeTxn({ ...base, sender, rekeyTo: CLOSE_TO }))
+  expect((await rekey(SAFE)).summary).toContain('Rekey the safe account')
+  expect((await rekey(MEMBER)).detail).toContain(`From rekeyed account ${MEMBER}`)
+
+  const transfer = {
+    ...base,
+    sender: MEMBER,
+    xferAsset: 5n,
+    assetReceiver: SAFE,
+    assetAmount: 0n,
+    hasClose: 0n,
+    assetCloseTo: algoSafe.ZERO_ADDR,
+  }
+  expect((await line(algoSafe.createAssetSafeTxn(transfer))).summary).not.toContain('Opt in')
+  expect((await line(algoSafe.createAssetSafeTxn({ ...transfer, sender: SAFE }))).summary).toContain('Opt in')
+})
+
+it('quotes an asset symbol that would read as part of the amount', async () => {
+  const transfer = {
+    ...base,
+    xferAsset: 5n,
+    assetReceiver: MEMBER,
+    assetAmount: 1_000_000n,
+    hasClose: 0n,
+    assetCloseTo: algoSafe.ZERO_ADDR,
+  }
+  expect((await line(algoSafe.createAssetSafeTxn(transfer), '000 USDC')).summary).toContain('Transfer 1 “000 USDC” (ASA 5) to')
+})
+
+it('shows app call types and the new roles of an asset', async () => {
+  const call = await line(
+    algoSafe.createAppCallSafeTxn({ appId: 7n, onCompletion: 5n, appArgs: [], accounts: [], foreignApps: [], foreignAssets: [], note: '' }),
+  )
+  expect(call.summary).toBe('Call app 7 (DeleteApplication)')
+
+  const { detail } = await line(
+    algoSafe.createAssetConfigSafeTxn({
+      ...{ configAsset: 5n, total: 0n, decimals: 0n, defaultFrozen: 0n, unitName: '', assetName: '', url: '', note: '' },
+      ...{ metadataHash: new Uint8Array(), manager: SAFE, reserve: algoSafe.ZERO_ADDR, freeze: algoSafe.ZERO_ADDR, clawback: MEMBER },
+    }),
+  )
+  expect(detail).toContain(`Manager: ${SAFE} · Reserve: none · Freeze: none · Clawback: ${MEMBER}`)
+})
+
+it('reads payments of contracts older than v1.5.0, which have no sender', async () => {
+  const data = algosdk.ABIType.from('(address,uint64,uint64,address,string)').encode([MEMBER, 1_000_000n, 1n, CLOSE_TO, 'hi'])
+  const { summary, detail } = await line({ txType: algoSafe.TX_PAYMENT, data })
+  expect(summary).toContain('Send 1 ALGO to ')
+  expect(detail).toBe(`entire remaining balance to ${CLOSE_TO} · ${MEMBER} · Note: “hi”`)
+})
+
+it('refuses to describe what it does not know', async () => {
+  await expect(present({ changeType: 99n })).rejects.toThrow('Unknown admin change')
+  await expect(line({ txType: 99n, data: new Uint8Array() })).rejects.toThrow('Unknown transaction type')
+  const { data } = algoSafe.createPaymentSafeTxn({ ...base, ...noClose, receiver: MEMBER, amount: 1n })
+  await expect(line({ txType: algoSafe.TX_PAYMENT, data: Uint8Array.from([...data, 0]) })).rejects.toThrow()
+})
+
 const changeTypes = Object.entries(algoSafe).filter(([name]) => name.startsWith('ADM_')) as [string, bigint][]
 
 it.each(changeTypes)('has its own complete text for %s', async (_name, changeType) => {
   const { title, description } = await present({ changeType })
-  expect(title).not.toBe(en.service.admin.fallbackTitle)
   expect(title + description).not.toMatch(/service\.|{{/)
 })

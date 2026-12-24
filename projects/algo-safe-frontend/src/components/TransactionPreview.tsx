@@ -17,7 +17,7 @@ export function TransactionPreview({ lines, algodClient, network }: Props) {
           <Icon name="arrow_outward" className="text-error" />
           <div className="min-w-0 flex-1">
             <div className="font-medium text-on-surface">{l.summary}</div>
-            <div className="font-mono text-xs text-on-surface-variant">{l.detail}</div>
+            <div className="font-mono text-xs text-on-surface-variant [overflow-wrap:anywhere]">{l.detail}</div>
             {l.type === 'appl' && l.appCall && <AppCallDetails appCall={l.appCall} algodClient={algodClient} network={network} />}
           </div>
         </div>

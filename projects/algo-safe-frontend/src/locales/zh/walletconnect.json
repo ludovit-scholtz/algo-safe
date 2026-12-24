@@ -42,16 +42,6 @@
     "reject": "拒绝",
     "signReturnNote": "“签名并返回”会送回已签名的<em>提案</em>交易，而不是 dapp 的原始交易 — 仅适用于接受这种方式的 dapp。建议改为提交到链上，并让 dapp 轮询保险库中的提案状态。"
   },
-  "preview": {
-    "sendAlgo": "向 {{receiver}} 发送 {{amount}} ALGO",
-    "transferAsa": "向 {{receiver}} 转移 {{amount}}（ASA {{asset}}）",
-    "callApp": "调用应用 {{app}}",
-    "keyreg": "参与密钥注册",
-    "configureAsset": "配置资产 {{asset}}",
-    "newAsset": "新资产",
-    "txType": "交易类型 {{type}}",
-    "fromSender": "发送方 {{sender}}"
-  },
   "service": {
     "noAlgorandNamespace": "此 dapp 的会话提案未请求 Algorand 命名空间，因此该保险库无法为其提供服务。",
     "sessionRejected": "用户拒绝了会话提案。",

@@ -42,16 +42,6 @@
     "reject": "Reject",
     "signReturnNote": "\"Sign & Return\" sends back the signed <em>proposal</em> transaction, not the dapp's original transaction(s) — only use it with dapps that accept that. Prefer submitting to chain and letting the dapp poll the Safe's proposal status."
   },
-  "preview": {
-    "sendAlgo": "Send {{amount}} ALGO to {{receiver}}",
-    "transferAsa": "Transfer {{amount}} of ASA {{asset}} to {{receiver}}",
-    "callApp": "Call app {{app}}",
-    "keyreg": "Participation key registration",
-    "configureAsset": "Configure asset {{asset}}",
-    "newAsset": "new asset",
-    "txType": "Transaction type {{type}}",
-    "fromSender": "From {{sender}}"
-  },
   "service": {
     "noAlgorandNamespace": "This dapp's session proposal did not request the Algorand namespace, so this Safe can't service it.",
     "sessionRejected": "User rejected the session proposal.",

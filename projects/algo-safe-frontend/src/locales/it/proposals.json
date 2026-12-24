@@ -147,6 +147,7 @@
     "signatures_other": "{{count}} firme",
     "toasts": {
       "approved": "Proposta approvata",
+      "payloadChanged": "Questa proposta è cambiata dopo il caricamento della pagina. Controllala di nuovo prima di approvarla.",
       "approveFailed": "Approvazione non riuscita",
       "cancelled": "Proposta annullata",
       "cancelFailed": "Annullamento non riuscito",
@@ -221,7 +222,6 @@
     "noCooldown": "nessun periodo di attesa",
     "newAsset": "nuovo asset",
     "assetNumber": "asset {{id}}",
-    "withNote": "{{value}} · Nota: {{note}}",
     "tx": {
       "paySummary": "Invia {{amount}} ALGO a {{receiver}}",
       "paySummaryRekeyed": "Invia {{amount}} ALGO a {{receiver}} dall'account con rekey {{sender}}",
@@ -229,10 +229,14 @@
       "optInDetail": "{{name}} · Indirizzo della cassaforte {{address}}",
       "transferSummary": "Trasferisci {{amount}} a {{receiver}}",
       "transferSummaryRekeyed": "Trasferisci {{amount}} a {{receiver}} dall'account con rekey {{sender}}",
-      "transferDetail": "{{name}} · {{receiver}}",
-      "transferDetailNote": "{{name}} · {{receiver}} · Nota: {{note}}",
       "rekeySafeSummary": "Rekey dell'account della cassaforte a {{to}}",
       "rekeyAccountSummary": "Rekey dell'account con rekey {{account}} a {{to}}",
+      "fromAccount": "Dall'account con rekey {{sender}}",
+      "note": "Nota: {{note}}",
+      "assetRoles": "Manager: {{manager}} · Reserve: {{reserve}} · Freeze: {{freeze}} · Clawback: {{clawback}}",
+      "assetSupply": "Fornitura totale: {{total}}",
+      "assetFrozen": "Saldi congelati per impostazione predefinita",
+      "voteKey": "Chiave di voto: {{key}}",
       "closeOut": "intero saldo residuo a {{closeTo}}",
       "callApp": "Chiama l'app {{appId}}",
       "arguments_one": "{{count}} argomento",
@@ -243,9 +247,7 @@
       "destroyAsset": "Distruggi l'asset {{id}} (tutti gli indirizzi di ruolo sono vuoti)",
       "takeOffline": "Porta l'account offline",
       "registerKeys": "Registra le chiavi di partecipazione",
-      "rounds": "Round {{first}}-{{last}}",
-      "unknownType": "Tipo di transazione {{type}}",
-      "unknownTypeDetail": "Tipo di transazione non riconosciuto"
+      "rounds": "Round {{first}}-{{last}}"
     },
     "headline": {
       "transactionGroup": "Proposta di gruppo di transazioni",
@@ -295,9 +297,7 @@
       "pauseTitle": "Metti in pausa la cassaforte",
       "pauseDescription": "Blocca tutte le proposte di transazione finché la cassaforte non viene riattivata. Le proposte amministrative continuano a funzionare.",
       "unpauseTitle": "Riattiva la cassaforte",
-      "unpauseDescription": "Consenti di nuovo le proposte di transazione.",
-      "fallbackTitle": "Proposta amministrativa",
-      "fallbackDescription": "Proposta del gruppo di firmatari {{groupId}} da parte di {{proposer}}."
+      "unpauseDescription": "Consenti di nuovo le proposte di transazione."
     }
   },
   "asset": {

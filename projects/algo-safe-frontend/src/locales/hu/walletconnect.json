@@ -42,16 +42,6 @@
     "reject": "Elutasítás",
     "signReturnNote": "Az „Aláírás és visszaküldés” az aláírt <em>javaslat</em>-tranzakciót küldi vissza, nem a dapp eredeti tranzakcióit — csak olyan dappokkal használja, amelyek ezt elfogadják. Inkább küldje be a láncra, és hagyja, hogy a dapp lekérdezze a javaslat állapotát a széfben."
   },
-  "preview": {
-    "sendAlgo": "{{amount}} ALGO küldése ide: {{receiver}}",
-    "transferAsa": "{{amount}} átutalása a(z) {{asset}} azonosítójú ASA-ból ide: {{receiver}}",
-    "callApp": "Alkalmazás hívása: {{app}}",
-    "keyreg": "Részvételi kulcs regisztrációja",
-    "configureAsset": "Eszköz konfigurálása: {{asset}}",
-    "newAsset": "új eszköz",
-    "txType": "Tranzakció típusa: {{type}}",
-    "fromSender": "Feladó: {{sender}}"
-  },
   "service": {
     "noAlgorandNamespace": "Ennek a dappnak a munkamenet-javaslata nem kérte az Algorand névteret, ezért ez a széf nem tudja kiszolgálni.",
     "sessionRejected": "A felhasználó elutasította a munkamenet-javaslatot.",

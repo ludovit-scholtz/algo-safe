@@ -1,13 +1,16 @@
 // src/pages/ProposalsPage.tsx
+import { useSnackbar } from 'notistack'
 import { useTranslation } from 'react-i18next'
 import { useSafeId } from '../lib/SafeContext'
 import { useProposals, useApproveProposal, useExecuteProposal } from '../hooks'
+import { approveErrorKey } from '../services/proposalStatus'
 import { ProposalRow } from '../components/ProposalRow'
 import { Card } from '../components/ui/Card'
 import { StatCard } from '../components/ui/StatCard'
 
 export function ProposalsPage() {
   const { t } = useTranslation('proposals')
+  const { enqueueSnackbar } = useSnackbar()
   const safeId = useSafeId()
   const { data: proposals } = useProposals()
   const approve = useApproveProposal()
@@ -30,8 +33,15 @@ export function ProposalsPage() {
               key={p.id}
               p={p}
               safeId={safeId}
-              onApprove={(proposal) => approve.mutate(proposal)}
-              onExecute={(id) => execute.mutate({ id })}
+              onApprove={(proposal) =>
+                approve.mutate(proposal, {
+                  onSuccess: () => enqueueSnackbar(t('detail.toasts.approved'), { variant: 'success' }),
+                  onError: (error) => enqueueSnackbar(t(approveErrorKey(error)), { variant: 'error' }),
+                })
+              }
+              onExecute={(id) =>
+                execute.mutate({ id }, { onError: () => enqueueSnackbar(t('detail.toasts.executionFailed'), { variant: 'error' }) })
+              }
             />
           ))}
         </Card>

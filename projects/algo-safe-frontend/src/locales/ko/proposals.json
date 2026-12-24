@@ -143,6 +143,7 @@
     "signatures_other": "서명 {{count}}개",
     "toasts": {
       "approved": "제안이 승인되었습니다",
+      "payloadChanged": "페이지를 불러온 후 이 제안이 변경되었습니다. 승인하기 전에 다시 검토하세요.",
       "approveFailed": "승인하지 못했습니다",
       "cancelled": "제안이 취소되었습니다",
       "cancelFailed": "취소하지 못했습니다",
@@ -213,7 +214,6 @@
     "noCooldown": "쿨다운 없음",
     "newAsset": "새 자산",
     "assetNumber": "자산 {{id}}",
-    "withNote": "{{value}} · 메모: {{note}}",
     "tx": {
       "paySummary": "{{receiver}}에게 {{amount}} ALGO 전송",
       "paySummaryRekeyed": "rekey된 계정 {{sender}}에서 {{receiver}}에게 {{amount}} ALGO 전송",
@@ -221,10 +221,14 @@
       "optInDetail": "{{name}} · 세이프 주소 {{address}}",
       "transferSummary": "{{receiver}}에게 {{amount}} 전송",
       "transferSummaryRekeyed": "rekey된 계정 {{sender}}에서 {{receiver}}에게 {{amount}} 전송",
-      "transferDetail": "{{name}} · {{receiver}}",
-      "transferDetailNote": "{{name}} · {{receiver}} · 메모: {{note}}",
       "rekeySafeSummary": "세이프 계정을 {{to}}(으)로 rekey",
       "rekeyAccountSummary": "rekey된 계정 {{account}}을(를) {{to}}(으)로 rekey",
+      "fromAccount": "rekey된 계정 {{sender}}에서",
+      "note": "메모: {{note}}",
+      "assetRoles": "Manager: {{manager}} · Reserve: {{reserve}} · Freeze: {{freeze}} · Clawback: {{clawback}}",
+      "assetSupply": "총 공급량: {{total}}",
+      "assetFrozen": "보유 자산이 기본적으로 동결됨",
+      "voteKey": "투표 키: {{key}}",
       "closeOut": "남은 잔액 전체를 {{closeTo}}(으)로 전송",
       "callApp": "앱 {{appId}} 호출",
       "arguments_other": "인자 {{count}}개",
@@ -233,9 +237,7 @@
       "destroyAsset": "자산 {{id}} 파기 (모든 역할 주소가 비어 있음)",
       "takeOffline": "계정을 오프라인으로 전환",
       "registerKeys": "참여 키 등록",
-      "rounds": "라운드 {{first}}-{{last}}",
-      "unknownType": "트랜잭션 유형 {{type}}",
-      "unknownTypeDetail": "인식할 수 없는 트랜잭션 유형"
+      "rounds": "라운드 {{first}}-{{last}}"
     },
     "headline": {
       "transactionGroup": "트랜잭션 그룹 제안",
@@ -281,9 +283,7 @@
       "pauseTitle": "금고 일시 중지",
       "pauseDescription": "일시 중지가 해제될 때까지 모든 트랜잭션 제안을 차단합니다. 관리자 제안은 계속 작동합니다.",
       "unpauseTitle": "금고 일시 중지 해제",
-      "unpauseDescription": "트랜잭션 제안을 다시 허용합니다.",
-      "fallbackTitle": "관리자 제안",
-      "fallbackDescription": "{{proposer}}의 서명자 그룹 {{groupId}} 제안입니다."
+      "unpauseDescription": "트랜잭션 제안을 다시 허용합니다."
     }
   },
   "asset": {

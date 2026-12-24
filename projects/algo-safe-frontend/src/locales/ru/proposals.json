@@ -149,6 +149,7 @@
     "signatures_other": "{{count}} подписи",
     "toasts": {
       "approved": "Предложение одобрено",
+      "payloadChanged": "Это предложение изменилось после загрузки страницы. Проверьте его ещё раз перед одобрением.",
       "approveFailed": "Не удалось одобрить",
       "cancelled": "Предложение отменено",
       "cancelFailed": "Не удалось отменить",
@@ -225,7 +226,6 @@
     "noCooldown": "без периода ожидания",
     "newAsset": "новый актив",
     "assetNumber": "актив {{id}}",
-    "withNote": "{{value}} · Примечание: {{note}}",
     "tx": {
       "paySummary": "Отправить {{amount}} ALGO на {{receiver}}",
       "paySummaryRekeyed": "Отправить {{amount}} ALGO на {{receiver}} с аккаунта с rekey {{sender}}",
@@ -233,10 +233,14 @@
       "optInDetail": "{{name}} · Адрес сейфа {{address}}",
       "transferSummary": "Перевести {{amount}} на {{receiver}}",
       "transferSummaryRekeyed": "Перевести {{amount}} на {{receiver}} с аккаунта с rekey {{sender}}",
-      "transferDetail": "{{name}} · {{receiver}}",
-      "transferDetailNote": "{{name}} · {{receiver}} · Примечание: {{note}}",
       "rekeySafeSummary": "Rekey аккаунта сейфа на {{to}}",
       "rekeyAccountSummary": "Rekey аккаунта с rekey {{account}} на {{to}}",
+      "fromAccount": "С аккаунта с rekey {{sender}}",
+      "note": "Примечание: {{note}}",
+      "assetRoles": "Manager: {{manager}} · Reserve: {{reserve}} · Freeze: {{freeze}} · Clawback: {{clawback}}",
+      "assetSupply": "Общий выпуск: {{total}}",
+      "assetFrozen": "Балансы заморожены по умолчанию",
+      "voteKey": "Ключ голосования: {{key}}",
       "closeOut": "весь остаток баланса на {{closeTo}}",
       "callApp": "Вызвать приложение {{appId}}",
       "arguments_one": "{{count}} аргумент",
@@ -248,9 +252,7 @@
       "destroyAsset": "Уничтожить актив {{id}} (все адреса ролей пусты)",
       "takeOffline": "Перевести аккаунт в офлайн",
       "registerKeys": "Зарегистрировать ключи участия",
-      "rounds": "Раунды {{first}}–{{last}}",
-      "unknownType": "Тип транзакции {{type}}",
-      "unknownTypeDetail": "Нераспознанный тип транзакции"
+      "rounds": "Раунды {{first}}–{{last}}"
     },
     "headline": {
       "transactionGroup": "Предложение о группе транзакций",
@@ -302,9 +304,7 @@
       "pauseTitle": "Приостановить сейф",
       "pauseDescription": "Заблокировать все предложения транзакций до снятия паузы. Административные предложения продолжают работать.",
       "unpauseTitle": "Снять сейф с паузы",
-      "unpauseDescription": "Снова разрешить предложения транзакций.",
-      "fallbackTitle": "Административное предложение",
-      "fallbackDescription": "Предложение группы подписантов {{groupId}} от {{proposer}}."
+      "unpauseDescription": "Снова разрешить предложения транзакций."
     }
   },
   "asset": {

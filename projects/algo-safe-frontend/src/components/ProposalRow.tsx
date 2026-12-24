@@ -17,8 +17,10 @@ export function ProposalRow({
 }) {
   const { t } = useTranslation('proposals')
   const nav = useNavigate()
-  const canApprove = p.status === 'pending' && !p.userHasApproved && !p.unreadable
-  const canExecute = p.status === 'ready' || (p.status === 'pending' && p.approvals >= p.threshold)
+  // The arguments of an app call are only shown on the proposal's own page, so approve it there.
+  const hasAppCall = p.txPreview.some((tx) => tx.appCall)
+  const canApprove = p.status === 'pending' && !p.userHasApproved && !p.unreadable && !hasAppCall
+  const canExecute = !p.unreadable && (p.status === 'ready' || (p.status === 'pending' && p.approvals >= p.threshold))
   return (
     <div className="flex items-center justify-between gap-4 border-b border-outline-variant py-4 last:border-0">
       <button className="min-w-0 text-left" onClick={() => nav(`/safe/${safeId}/proposals/${p.id}`)}>

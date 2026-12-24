@@ -149,6 +149,7 @@
     "signatures_other": "{{count}} podpisu",
     "toasts": {
       "approved": "Wniosek został zatwierdzony",
+      "payloadChanged": "Ten wniosek zmienił się po załadowaniu strony. Sprawdź go ponownie przed zatwierdzeniem.",
       "approveFailed": "Nie udało się zatwierdzić",
       "cancelled": "Wniosek został anulowany",
       "cancelFailed": "Nie udało się anulować",
@@ -225,7 +226,6 @@
     "noCooldown": "brak okresu odczekania",
     "newAsset": "nowe aktywo",
     "assetNumber": "aktywo {{id}}",
-    "withNote": "{{value}} · Notatka: {{note}}",
     "tx": {
       "paySummary": "Wyślij {{amount}} ALGO do {{receiver}}",
       "paySummaryRekeyed": "Wyślij {{amount}} ALGO do {{receiver}} z konta z rekey {{sender}}",
@@ -233,10 +233,14 @@
       "optInDetail": "{{name}} · Adres sejfu {{address}}",
       "transferSummary": "Przelej {{amount}} do {{receiver}}",
       "transferSummaryRekeyed": "Przelej {{amount}} do {{receiver}} z konta z rekey {{sender}}",
-      "transferDetail": "{{name}} · {{receiver}}",
-      "transferDetailNote": "{{name}} · {{receiver}} · Notatka: {{note}}",
       "rekeySafeSummary": "Rekey konta sejfu na {{to}}",
       "rekeyAccountSummary": "Rekey konta z rekey {{account}} na {{to}}",
+      "fromAccount": "Z konta z rekey {{sender}}",
+      "note": "Notatka: {{note}}",
+      "assetRoles": "Manager: {{manager}} · Reserve: {{reserve}} · Freeze: {{freeze}} · Clawback: {{clawback}}",
+      "assetSupply": "Całkowita podaż: {{total}}",
+      "assetFrozen": "Salda domyślnie zamrożone",
+      "voteKey": "Klucz głosowania: {{key}}",
       "closeOut": "całe pozostałe saldo do {{closeTo}}",
       "callApp": "Wywołaj aplikację {{appId}}",
       "arguments_one": "{{count}} argument",
@@ -248,9 +252,7 @@
       "destroyAsset": "Zniszcz zasób {{id}} (wszystkie adresy ról są puste)",
       "takeOffline": "Przełącz konto w tryb offline",
       "registerKeys": "Zarejestruj klucze uczestnictwa",
-      "rounds": "Rundy {{first}}-{{last}}",
-      "unknownType": "Typ transakcji {{type}}",
-      "unknownTypeDetail": "Nierozpoznany typ transakcji"
+      "rounds": "Rundy {{first}}-{{last}}"
     },
     "headline": {
       "transactionGroup": "Wniosek o grupę transakcji",
@@ -302,9 +304,7 @@
       "pauseTitle": "Wstrzymaj sejf",
       "pauseDescription": "Zablokuj wszystkie wnioski transakcyjne do czasu wznowienia sejfu. Wnioski administracyjne nadal działają.",
       "unpauseTitle": "Wznów sejf",
-      "unpauseDescription": "Ponownie zezwól na wnioski transakcyjne.",
-      "fallbackTitle": "Wniosek administracyjny",
-      "fallbackDescription": "Wniosek grupy sygnatariuszy {{groupId}} od {{proposer}}."
+      "unpauseDescription": "Ponownie zezwól na wnioski transakcyjne."
     }
   },
   "asset": {

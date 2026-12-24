@@ -145,6 +145,7 @@
     "signatures_other": "{{count}} Signaturen",
     "toasts": {
       "approved": "Vorschlag genehmigt",
+      "payloadChanged": "Dieser Vorschlag wurde nach dem Laden der Seite geändert. Prüfen Sie ihn erneut, bevor Sie ihn genehmigen.",
       "approveFailed": "Genehmigung fehlgeschlagen",
       "cancelled": "Vorschlag abgebrochen",
       "cancelFailed": "Abbruch fehlgeschlagen",
@@ -217,7 +218,6 @@
     "noCooldown": "keine Abklingzeit",
     "newAsset": "neues Asset",
     "assetNumber": "Asset {{id}}",
-    "withNote": "{{value}} · Notiz: {{note}}",
     "tx": {
       "paySummary": "{{amount}} ALGO an {{receiver}} senden",
       "paySummaryRekeyed": "{{amount}} ALGO an {{receiver}} senden, vom Rekey-Konto {{sender}}",
@@ -225,10 +225,14 @@
       "optInDetail": "{{name}} · Safe-Adresse {{address}}",
       "transferSummary": "{{amount}} an {{receiver}} übertragen",
       "transferSummaryRekeyed": "{{amount}} an {{receiver}} übertragen, vom Rekey-Konto {{sender}}",
-      "transferDetail": "{{name}} · {{receiver}}",
-      "transferDetailNote": "{{name}} · {{receiver}} · Notiz: {{note}}",
       "rekeySafeSummary": "Safe-Konto auf {{to}} rekeyen",
       "rekeyAccountSummary": "Rekey-Konto {{account}} auf {{to}} rekeyen",
+      "fromAccount": "Vom Rekey-Konto {{sender}}",
+      "note": "Notiz: {{note}}",
+      "assetRoles": "Manager: {{manager}} · Reserve: {{reserve}} · Freeze: {{freeze}} · Clawback: {{clawback}}",
+      "assetSupply": "Gesamtmenge: {{total}}",
+      "assetFrozen": "Bestände standardmäßig eingefroren",
+      "voteKey": "Abstimmungsschlüssel: {{key}}",
       "closeOut": "gesamtes Restguthaben an {{closeTo}}",
       "callApp": "App {{appId}} aufrufen",
       "arguments_one": "{{count}} Argument",
@@ -238,9 +242,7 @@
       "destroyAsset": "Asset {{id}} zerstören (alle Rolladressen sind leer)",
       "takeOffline": "Konto offline schalten",
       "registerKeys": "Teilnahmeschlüssel registrieren",
-      "rounds": "Runden {{first}}–{{last}}",
-      "unknownType": "Transaktionstyp {{type}}",
-      "unknownTypeDetail": "Nicht erkannter Transaktionstyp"
+      "rounds": "Runden {{first}}–{{last}}"
     },
     "headline": {
       "transactionGroup": "Vorschlag für eine Transaktionsgruppe",
@@ -288,9 +290,7 @@
       "pauseTitle": "Safe pausieren",
       "pauseDescription": "Alle Transaktionsvorschläge blockieren, bis die Pause aufgehoben wird. Admin-Vorschläge funktionieren weiterhin.",
       "unpauseTitle": "Pause des Safes aufheben",
-      "unpauseDescription": "Transaktionsvorschläge wieder zulassen.",
-      "fallbackTitle": "Admin-Vorschlag",
-      "fallbackDescription": "Vorschlag der Unterzeichnergruppe {{groupId}} von {{proposer}}."
+      "unpauseDescription": "Transaktionsvorschläge wieder zulassen."
     }
   },
   "asset": {

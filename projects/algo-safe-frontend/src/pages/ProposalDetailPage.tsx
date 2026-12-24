@@ -5,6 +5,7 @@ import { useParams, useNavigate } from 'react-router-dom'
 import { useSnackbar } from 'notistack'
 import { useWallet } from '@txnlab/use-wallet-react'
 import { useProposal, useSafe, useApproveProposal, useRejectProposal, useExecuteProposal } from '../hooks'
+import { approveErrorKey } from '../services/proposalStatus'
 import { AppCallDetails } from '../components/AppCallDetails'
 import { Button } from '../components/ui/Button'
 import { Card } from '../components/ui/Card'
@@ -102,7 +103,7 @@ export const ProposalDetailPage = () => {
 
   const isStale = proposal.status === 'expired' || proposal.status === 'invalidated'
   const isTerminal = proposal.status === 'executed' || proposal.status === 'cancelled' || isStale
-  const canExecute = proposal.status === 'ready' || (proposal.approvals >= proposal.threshold && !isTerminal)
+  const canExecute = !proposal.unreadable && (proposal.status === 'ready' || (proposal.approvals >= proposal.threshold && !isTerminal))
   // v3.3.0 (2026-10-14 audit M-01): only the proposer may cancel a live proposal;
   // any connected member may clean up one that is expired, or invalidated because a member was
   // removed or the group was deactivated.
@@ -115,7 +116,7 @@ export const ProposalDetailPage = () => {
   const handleApprove = () => {
     approveProposal.mutate(proposal, {
       onSuccess: () => enqueueSnackbar(t('detail.toasts.approved'), { variant: 'success' }),
-      onError: () => enqueueSnackbar(t('detail.toasts.approveFailed'), { variant: 'error' }),
+      onError: (error) => enqueueSnackbar(t(approveErrorKey(error)), { variant: 'error' }),
     })
   }
 

@@ -149,6 +149,7 @@
     "signatures_other": "{{count}} podpisov",
     "toasts": {
       "approved": "Návrh bol schválený",
+      "payloadChanged": "Tento návrh sa po načítaní stránky zmenil. Pred schválením ho znova skontrolujte.",
       "approveFailed": "Schválenie zlyhalo",
       "cancelled": "Návrh bol zrušený",
       "cancelFailed": "Zrušenie zlyhalo",
@@ -225,7 +226,6 @@
     "noCooldown": "bez čakacej lehoty",
     "newAsset": "nové aktívum",
     "assetNumber": "aktívum {{id}}",
-    "withNote": "{{value}} · Poznámka: {{note}}",
     "tx": {
       "paySummary": "Poslať {{amount}} ALGO na {{receiver}}",
       "paySummaryRekeyed": "Poslať {{amount}} ALGO na {{receiver}} z účtu s rekey {{sender}}",
@@ -233,10 +233,14 @@
       "optInDetail": "{{name}} · Adresa sejfu {{address}}",
       "transferSummary": "Previesť {{amount}} na {{receiver}}",
       "transferSummaryRekeyed": "Previesť {{amount}} na {{receiver}} z účtu s rekey {{sender}}",
-      "transferDetail": "{{name}} · {{receiver}}",
-      "transferDetailNote": "{{name}} · {{receiver}} · Poznámka: {{note}}",
       "rekeySafeSummary": "Rekey účtu sejfu na {{to}}",
       "rekeyAccountSummary": "Rekey účtu s rekey {{account}} na {{to}}",
+      "fromAccount": "Z účtu s rekey {{sender}}",
+      "note": "Poznámka: {{note}}",
+      "assetRoles": "Manager: {{manager}} · Reserve: {{reserve}} · Freeze: {{freeze}} · Clawback: {{clawback}}",
+      "assetSupply": "Celkové množstvo: {{total}}",
+      "assetFrozen": "Zostatky predvolene zmrazené",
+      "voteKey": "Hlasovací kľúč: {{key}}",
       "closeOut": "celý zostatok na {{closeTo}}",
       "callApp": "Volanie aplikácie {{appId}}",
       "arguments_one": "{{count}} argument",
@@ -248,9 +252,7 @@
       "destroyAsset": "Zničiť aktívum {{id}} (všetky adresy rolí sú prázdne)",
       "takeOffline": "Prepnúť účet do režimu offline",
       "registerKeys": "Registrovať účastnícke kľúče",
-      "rounds": "Kolá {{first}}-{{last}}",
-      "unknownType": "Typ transakcie {{type}}",
-      "unknownTypeDetail": "Nerozpoznaný typ transakcie"
+      "rounds": "Kolá {{first}}-{{last}}"
     },
     "headline": {
       "transactionGroup": "Návrh skupiny transakcií",
@@ -302,9 +304,7 @@
       "pauseTitle": "Pozastaviť trezor",
       "pauseDescription": "Zablokovať všetky transakčné návrhy, kým sa pozastavenie nezruší. Administrátorské návrhy fungujú ďalej.",
       "unpauseTitle": "Zrušiť pozastavenie trezora",
-      "unpauseDescription": "Znova povoliť transakčné návrhy.",
-      "fallbackTitle": "Administrátorský návrh",
-      "fallbackDescription": "Návrh skupiny podpisovateľov {{groupId}} od {{proposer}}."
+      "unpauseDescription": "Znova povoliť transakčné návrhy."
     }
   },
   "asset": {

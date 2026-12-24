@@ -42,16 +42,6 @@
     "reject": "Ablehnen",
     "signReturnNote": "„Signieren & zurückgeben“ sendet die signierte <em>Vorschlags</em>transaktion zurück, nicht die ursprünglichen Transaktionen der Dapp — verwenden Sie dies nur mit Dapps, die das akzeptieren. Besser ist es, den Vorschlag an die Chain zu senden und die Dapp den Vorschlagsstatus des Safes abfragen zu lassen."
   },
-  "preview": {
-    "sendAlgo": "{{amount}} ALGO an {{receiver}} senden",
-    "transferAsa": "{{amount}} von ASA {{asset}} an {{receiver}} übertragen",
-    "callApp": "App {{app}} aufrufen",
-    "keyreg": "Registrierung des Teilnahmeschlüssels",
-    "configureAsset": "Asset {{asset}} konfigurieren",
-    "newAsset": "neues Asset",
-    "txType": "Transaktionstyp {{type}}",
-    "fromSender": "Von {{sender}}"
-  },
   "service": {
     "noAlgorandNamespace": "Der Sitzungsvorschlag dieser Dapp hat den Algorand-Namespace nicht angefordert, daher kann dieser Safe sie nicht bedienen.",
     "sessionRejected": "Der Benutzer hat den Sitzungsvorschlag abgelehnt.",
