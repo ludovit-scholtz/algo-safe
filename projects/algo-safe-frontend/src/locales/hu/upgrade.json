@@ -18,7 +18,8 @@
     "targetMigrated": "Azt a széfet már migrálták, ezért nem tud műveletet végezni. Használja helyette az utódját.",
     "guardsDiffer": "Az új széfben olyan letétkezelői keretek vannak, amelyek ebben a széfben nincsenek. Először csökkentse vagy távolítsa el őket.",
     "targetOutdated": "Az a széf régebbi szerződésverziót futtat, mint ez.",
-    "migrationStarted": "Ennek a széfnek a migrációja már elkezdődött. Folytassa azzal az új széffel ahelyett, hogy egy másikat telepítene."
+    "migrationStarted": "Ennek a széfnek a migrációja már elkezdődött. Folytassa azzal az új széffel ahelyett, hogy egy másikat telepítene.",
+    "gapsFailed": "Nem sikerült ellenőrizni, mely csoportszámok és keretek térnek el az új széfben. Hasonlítsa össze a két széfet saját maga."
   },
   "version": {
     "title": "Szerződésverzió",
@@ -77,5 +78,10 @@
   },
   "service": {
     "connectWallet": "A széf migrációs műveleteinek futtatása előtt csatlakoztasson pénztárcát."
+  },
+  "gaps": {
+    "renumbered": "Néhány csoport új számot kap az új széfben. Frissítse a régi számot használó ügynököket és protokollokat:",
+    "guards": "A frissítés nem másolja át a letétkezelők kereteit. Amíg az új széf adminisztrátorai a csoport oldalán be nem állítják őket, a letétkezelők nem mozgathatják ezeket az eszközöket. A migráció után állítsa be őket. Ennyi maradt most ebben a széfben:",
+    "guard": "{{group}}: {{amount}} {{asset}}"
   }
 }

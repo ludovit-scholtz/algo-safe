@@ -193,7 +193,10 @@
       "amountInvalid": "올바른 {{symbol}} 가드 금액을 입력하세요.",
       "setCreated": "자산 가드 제안이 생성되었습니다",
       "removeCreated": "가드 제거 제안이 생성되었습니다",
-      "count_other": "가드 {{count}}개"
+      "count_other": "가드 {{count}}개",
+      "otherAsset": "다른 자산…",
+      "otherAssetLabel": "자산 ID",
+      "otherAssetInvalid": "이 자산을 읽을 수 없습니다. ID를 확인하고 다시 시도하세요."
     },
     "dissolve": {
       "title": "자체 해산",

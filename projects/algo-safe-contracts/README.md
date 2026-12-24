@@ -761,7 +761,7 @@ Always import these from `algo-safe` — never redefine them locally; they must 
 | `fetchSafeVersionStatus(algod, appId)` | Deployed version hash + whether it is the latest. |
 | `listRekeyedAddresses(algod, appId)` | Read the rekeyed-address registry (box enumeration). |
 | `fetchSafeCloneConfig(algod, safe)` | Read active groups, members, and the registry for cloning. |
-| `deployClonedSafe({...})` | Deploy a fresh latest-contract safe and seed it with a clone config. |
+| `deployClonedSafe({...})` | Deploy a fresh latest-contract safe and seed it with a clone config. Groups are numbered 1, 2, 3 in config order, and custodian guards are not seeded: set them with `ADM_SET_GUARD` after the migration. |
 | `buildMigrationRekeyPayload(addresses, newSafeAddress)` | Rekey payload: every registered address, then the safe itself. |
 | Types: `SafeTxn`, `SafeTxnTuple`, `PaymentPayload`, `AssetPayload`, `AppCallPayload`, `KeyRegPayload`, `AssetConfigPayload`, `RekeyPayload`, `AdminChange`, `Proposal`, `SignerGroup`, `Member`, `ContractHash`, `ContractVersion`, `AlgoSafeOnChainRef`, `AlgoSafeSignerGroupRecord`, … | |
 

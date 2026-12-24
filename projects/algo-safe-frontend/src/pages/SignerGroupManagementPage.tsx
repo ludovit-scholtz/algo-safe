@@ -37,7 +37,7 @@ import { FormField, inputCls } from '../components/ui/FormField'
 import { Icon } from '../components/ui/Icon'
 import { useSafe, useSignerGroup } from '../hooks'
 import { useOnChainSafeHoldings } from '../hooks/useOnChainSafeHoldings'
-import { getKnownAssets, getNativeAssetMetadata } from '../lib/assetMetadata'
+import { getKnownAssets, getNativeAssetMetadata, readAssetUnits } from '../lib/assetMetadata'
 import { formatUnits, getZeroAddress } from '../lib/onChainSafe'
 import { useSafeId } from '../lib/SafeContext'
 import type { TFunction } from 'i18next'
@@ -124,6 +124,7 @@ export function SignerGroupManagementPage() {
   const [allowAcfg, setAllowAcfg] = useState(false)
   const [allowRekey, setAllowRekey] = useState(false)
   const [guardAssetKey, setGuardAssetKey] = useState('native-algo')
+  const [guardOtherAssetId, setGuardOtherAssetId] = useState('')
   const [guardAmount, setGuardAmount] = useState('0')
   const [groupAdmin, setGroupAdmin] = useState(false)
   const [policyAdmin, setPolicyAdmin] = useState(false)
@@ -274,14 +275,12 @@ export function SignerGroupManagementPage() {
   const { data: assetGuards } = useQuery({
     queryKey: ['asset-guards', safeId, groupId],
     enabled: !!safe && !!detail?.group.isCustodian,
-    queryFn: () => listAssetGuards(algodClient, BigInt(safe!.appId), BigInt(groupId)),
+    queryFn: async () => {
+      const guards = await listAssetGuards(algodClient, BigInt(safe!.appId), BigInt(groupId))
+      return Promise.all(guards.map(async (guard) => ({ ...guard, units: await readAssetUnits(algodClient, guard.assetId) })))
+    },
   })
 
-  const guardAssetMetadata = (assetId: bigint) => {
-    if (assetId === 0n) return { symbol: 'ALGO', decimals: 6 }
-    const known = spendingLimitAssets.find((asset) => BigInt(asset.assetId ?? 0) === assetId)
-    return { symbol: known?.symbol ?? `ASA ${assetId}`, decimals: known?.decimals ?? 0 }
-  }
   const adminMask = useMemo(() => {
     let mask = 0n
     if (groupAdmin) mask |= PRIV_GROUP
@@ -392,7 +391,21 @@ export function SignerGroupManagementPage() {
 
   async function handleSetGuard(e: React.FormEvent) {
     e.preventDefault()
-    const guardAsset = spendingLimitAssets.find((asset) => asset.key === guardAssetKey) ?? selectedSpendingAsset
+    // An asset that has left the list is shown as the first one, so submit that one.
+    const listedAsset = spendingLimitAssets.find((asset) => asset.key === guardAssetKey) ?? spendingLimitAssets[0]
+    let guardAssetId = BigInt(listedAsset?.assetId ?? 0)
+    let guardAsset: { symbol: string; decimals: number } | undefined = listedAsset
+    if (guardAssetKey === 'other') {
+      // After an upgrade the assets stay at the old safe's address, so the list of held assets lacks them.
+      guardAssetId = /^\d+$/.test(guardOtherAssetId) ? BigInt(guardOtherAssetId) : 0n
+      setSubmittingSection('set-guard')
+      guardAsset = guardAssetId > 0n ? await readAssetUnits(algodClient, guardAssetId) : undefined
+      setSubmittingSection(null)
+    }
+    if (!guardAsset) {
+      reportError(t('manage.guards.otherAssetInvalid'))
+      return
+    }
     const parsedGuardAmount = parseBaseUnits(guardAmount, guardAsset.decimals)
     if (parsedGuardAmount === null) {
       reportError(t('manage.guards.amountInvalid', { symbol: guardAsset.symbol }))
@@ -404,7 +417,7 @@ export function SignerGroupManagementPage() {
       createAdminChange({
         changeType: ADM_SET_GUARD,
         targetGroupId: BigInt(groupId),
-        limitAssetId: BigInt(guardAsset.assetId ?? 0),
+        limitAssetId: guardAssetId,
         guardAmount: parsedGuardAmount,
       }),
       t('manage.guards.setCreated'),
@@ -956,7 +969,8 @@ export function SignerGroupManagementPage() {
 
             <div className="space-y-3">
               {(assetGuards ?? []).map((guard) => {
-                const meta = guardAssetMetadata(guard.assetId)
+                const symbol = guard.units?.symbol ?? `ASA ${guard.assetId}`
+                const amount = guard.units ? formatUnits(guard.lockedAmount, guard.units.decimals) : '?'
                 return (
                   <div
                     key={guard.assetId.toString()}
@@ -964,19 +978,19 @@ export function SignerGroupManagementPage() {
                   >
                     <div>
                       <div className="text-sm font-semibold text-on-surface">
-                        {meta.symbol}
+                        {symbol}
                         {guard.assetId !== 0n && (
                           <span className="ml-2 font-mono text-xs text-on-surface-variant">ASA {guard.assetId.toString()}</span>
                         )}
                       </div>
                       <div className="mt-0.5 font-mono text-xs text-on-surface-variant">
-                        {t('manage.guards.remaining', { amount: formatUnits(guard.lockedAmount, meta.decimals), symbol: meta.symbol })}
+                        {t('manage.guards.remaining', { amount, symbol })}
                       </div>
                     </div>
                     <button
                       type="button"
                       title={t('manage.guards.removeTitle')}
-                      aria-label={t('manage.guards.removeAria', { symbol: meta.symbol })}
+                      aria-label={t('manage.guards.removeAria', { symbol })}
                       className="flex h-7 w-7 items-center justify-center rounded text-on-surface-variant transition-colors hover:bg-error-container/40 hover:text-error disabled:opacity-40"
                       disabled={!canSubmit || submittingSection !== null}
                       onClick={() => handleRemoveGuard(guard.assetId)}
@@ -1007,8 +1021,19 @@ export function SignerGroupManagementPage() {
                         {` · ${t('manage.policy.optionAvailable', { balance: asset.balanceDisplay })}`}
                       </option>
                     ))}
+                    <option value="other">{t('manage.guards.otherAsset')}</option>
                   </select>
                 </FormField>
+                {guardAssetKey === 'other' && (
+                  <FormField label={t('manage.guards.otherAssetLabel')}>
+                    <input
+                      className={inputCls}
+                      value={guardOtherAssetId}
+                      onChange={(event) => setGuardOtherAssetId(event.target.value.trim())}
+                      inputMode="numeric"
+                    />
+                  </FormField>
+                )}
                 <FormField label={t('manage.guards.amountLabel')} hint={t('manage.guards.amountHint')}>
                   <input
                     className={inputCls}

@@ -202,7 +202,10 @@
       "count_one": "Ochrán: {{count}}",
       "count_few": "Ochrán: {{count}}",
       "count_many": "Ochrán: {{count}}",
-      "count_other": "Ochrán: {{count}}"
+      "count_other": "Ochrán: {{count}}",
+      "otherAsset": "Iné aktívum…",
+      "otherAssetLabel": "ID aktíva",
+      "otherAssetInvalid": "Toto aktívum sa nepodarilo načítať. Skontrolujte ID a skúste to znova."
     },
     "dissolve": {
       "title": "Samorozpustenie",

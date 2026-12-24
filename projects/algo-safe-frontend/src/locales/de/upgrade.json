@@ -18,7 +18,8 @@
     "targetMigrated": "Dieser Safe wurde selbst bereits migriert und kann nicht mehr handeln. Verwenden Sie stattdessen seinen Nachfolger.",
     "guardsDiffer": "Der neue Safe hat Verwahrer-Schutzlimits, die dieser Safe nicht hat. Senken oder entfernen Sie sie zuerst.",
     "targetOutdated": "Dieser Safe läuft mit einer älteren Vertragsversion als der aktuelle.",
-    "migrationStarted": "Eine Migration dieses Safes wurde bereits begonnen. Fahren Sie mit jenem neuen Safe fort, statt einen weiteren bereitzustellen."
+    "migrationStarted": "Eine Migration dieses Safes wurde bereits begonnen. Fahren Sie mit jenem neuen Safe fort, statt einen weiteren bereitzustellen.",
+    "gapsFailed": "Es konnte nicht geprüft werden, welche Gruppennummern und Limits im neuen Safe abweichen. Vergleichen Sie die beiden Safes selbst."
   },
   "version": {
     "title": "Vertragsversion",
@@ -77,5 +78,10 @@
   },
   "service": {
     "connectWallet": "Verbinden Sie eine Wallet, bevor Sie Safe-Migrationsaktionen ausführen."
+  },
+  "gaps": {
+    "renumbered": "Einige Gruppen erhalten im neuen Safe eine neue Nummer. Aktualisieren Sie Agenten und Protokolle, die die alte verwenden:",
+    "guards": "Ein Upgrade kopiert die Limits der Verwahrer nicht. Bis die Admins des neuen Safes sie dort auf der Seite der Gruppe festlegen, können die Verwahrer diese Assets nicht bewegen. Legen Sie sie nach der Migration fest. Aktueller Rest in diesem Safe:",
+    "guard": "{{group}}: {{amount}} {{asset}}"
   }
 }

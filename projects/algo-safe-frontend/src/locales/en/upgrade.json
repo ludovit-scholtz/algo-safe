@@ -18,7 +18,8 @@
     "targetMigrated": "That safe has itself been migrated and can no longer act. Use its successor instead.",
     "guardsDiffer": "The new safe has custodian allowances that this safe does not. Lower or remove them first.",
     "targetOutdated": "That safe runs an older contract version than this one.",
-    "migrationStarted": "A migration of this safe has already started. Continue with that new safe instead of deploying another."
+    "migrationStarted": "A migration of this safe has already started. Continue with that new safe instead of deploying another.",
+    "gapsFailed": "Could not check which group numbers and allowances differ on the new safe. Compare the two safes yourself."
   },
   "version": {
     "title": "Contract Version",
@@ -77,5 +78,10 @@
   },
   "service": {
     "connectWallet": "Connect a wallet before running safe migration actions."
+  },
+  "gaps": {
+    "renumbered": "Some groups get a new number on the new safe. Update agents and protocols that use the old one:",
+    "guards": "An upgrade does not copy custodian allowances. Until the new safe's admins set them there, on the group's page, the custodians cannot move these assets. Set them after the migration. What is left on this safe now:",
+    "guard": "{{group}}: {{amount}} {{asset}}"
   }
 }

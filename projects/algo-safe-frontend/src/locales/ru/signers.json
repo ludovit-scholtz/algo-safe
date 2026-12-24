@@ -202,7 +202,10 @@
       "count_one": "Защитных лимитов: {{count}}",
       "count_few": "Защитных лимитов: {{count}}",
       "count_many": "Защитных лимитов: {{count}}",
-      "count_other": "Защитных лимитов: {{count}}"
+      "count_other": "Защитных лимитов: {{count}}",
+      "otherAsset": "Другой актив…",
+      "otherAssetLabel": "ID актива",
+      "otherAssetInvalid": "Не удалось прочитать этот актив. Проверьте ID и повторите попытку."
     },
     "dissolve": {
       "title": "Самороспуск",

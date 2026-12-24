@@ -26,6 +26,7 @@ import {
   fetchMigrationState,
   fetchSafeRekeyedAddresses,
   fetchUnregisteredRekeyedAddresses,
+  fetchUpgradeGaps,
   getSafeUpgradeStatus,
   proposeMigrationRekey,
   proposeRekeyedAddressChange,
@@ -58,7 +59,7 @@ export function SafeUpgradePage() {
   const { activeAddress, algodClient, transactionSigner, isReady } = useWallet()
   const { activeNetwork } = useNetwork()
 
-  const [adminGroupId, setAdminGroupId] = useState('1')
+  const [selectedAdminGroupId, setSelectedAdminGroupId] = useState('')
   const [newAddress, setNewAddress] = useState('')
   const [newLabel, setNewLabel] = useState('')
   const [existingAppId, setExistingAppId] = useState('')
@@ -72,6 +73,7 @@ export function SafeUpgradePage() {
   const context = { algodClient, safe: safe!, activeAddress, transactionSigner }
   const walletReady = Boolean(isReady && activeAddress && transactionSigner)
   const adminGroups = (signerGroups ?? []).filter((group) => group.isAdminGroup && group.active)
+  const adminGroupId = (adminGroups.find((group) => group.id === selectedAdminGroupId) ?? adminGroups[0])?.id ?? '1'
 
   const { data: versionStatus } = useQuery({
     queryKey: ['safe-version', safeId, safe?.appId],
@@ -118,12 +120,18 @@ export function SafeUpgradePage() {
     queryKey: ['migration-cooldown', safeId, safe?.appId, adminGroupId],
     enabled: Boolean(migrationPlan),
     queryFn: async () => {
-      const [{ lastRound }, end] = await Promise.all([
-        algodClient.status().do(),
-        fetchCooldownEndRound(context, BigInt(adminGroupId || '1')),
-      ])
+      const [{ lastRound }, end] = await Promise.all([algodClient.status().do(), fetchCooldownEndRound(context, BigInt(adminGroupId))])
       return end > lastRound ? end.toString() : null
     },
+  })
+
+  // After the migration only a comparison with the actual successor is meaningful, and this browser may not know it.
+  const gapsTarget = isMigrated && upgradeTarget?.address !== migrationState!.custodian ? null : upgradeTarget
+  const gapsUnknown = isMigrated && !gapsTarget
+  const { data: gaps, isError: gapsFailed } = useQuery({
+    queryKey: ['upgrade-gaps', safeId, safe?.appId, gapsTarget?.appId],
+    enabled: Boolean(safe && migrationState && !gapsUnknown),
+    queryFn: () => fetchUpgradeGaps(context, gapsTarget ? BigInt(gapsTarget.appId) : undefined),
   })
 
   // Never offer a second clone once anything has moved: custody would be split. This relies on
@@ -148,7 +156,7 @@ export function SafeUpgradePage() {
     try {
       setBusy(action === 'add' ? 'registry-add' : `registry-remove-${address}`)
       const { proposalId, txId } = await proposeRekeyedAddressChange(context, {
-        adminGroupId: BigInt(adminGroupId || '1'),
+        adminGroupId: BigInt(adminGroupId),
         action,
         address,
         label,
@@ -239,7 +247,7 @@ export function SafeUpgradePage() {
     try {
       setBusy('migrate')
       const { proposalId, txId } = await proposeMigrationRekey(context, {
-        groupId: BigInt(adminGroupId || '1'),
+        groupId: BigInt(adminGroupId),
         newSafeAppId: BigInt(upgradeTarget.appId),
       })
       await queryClient.invalidateQueries({ queryKey: ['proposals', safeId] })
@@ -297,7 +305,7 @@ export function SafeUpgradePage() {
             <select
               className={inputCls}
               value={adminGroupId}
-              onChange={(event) => setAdminGroupId(event.target.value)}
+              onChange={(event) => setSelectedAdminGroupId(event.target.value)}
               data-test-id="admin-group-select"
             >
               {adminGroups.length === 0 && <option value="1">{t('adminGroup.fallbackOption')}</option>}
@@ -395,6 +403,35 @@ export function SafeUpgradePage() {
                     {t('upgrade.batchHint', { moved: migrationPlan.addresses.length, remaining: migrationPlan.remaining.length })}
                   </p>
                 )}
+              </div>
+            )}
+            {(gapsFailed || gapsUnknown || gaps === null) && <p className="text-sm text-warn">{t('errors.gapsFailed')}</p>}
+            {!gapsUnknown && gaps && gaps.renumbered.length > 0 && (
+              <div className="text-sm text-warn" data-test-id="renumbered-groups">
+                <p>{t('gaps.renumbered')}</p>
+                <ul className="list-disc pl-5">
+                  {gaps.renumbered.map((group) => (
+                    <li key={group.oldId.toString()}>
+                      {group.name}: {group.oldId.toString()} → {group.newId.toString()}
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            )}
+            {!gapsUnknown && gaps && gaps.guards.length > 0 && (
+              <div className="text-sm text-warn" data-test-id="guards-not-copied">
+                <p>{t('gaps.guards')}</p>
+                <ul className="list-disc pl-5">
+                  {gaps.guards.map((guard) => (
+                    <li key={`${guard.groupId}-${guard.assetId}`}>
+                      {t('gaps.guard', {
+                        group: guard.groupName,
+                        asset: guard.assetId === 0n ? guard.symbol : `${guard.symbol} (${guard.assetId})`,
+                        amount: guard.amount,
+                      })}
+                    </li>
+                  ))}
+                </ul>
               </div>
             )}
             {!upgradeTarget && migrationState && !isMigrated && (

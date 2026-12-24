@@ -196,7 +196,10 @@
       "setCreated": "Vorschlag zum Asset-Schutzlimit erstellt",
       "removeCreated": "Vorschlag zum Entfernen des Schutzlimits erstellt",
       "count_one": "{{count}} Schutzlimit",
-      "count_other": "{{count}} Schutzlimits"
+      "count_other": "{{count}} Schutzlimits",
+      "otherAsset": "Anderes Asset…",
+      "otherAssetLabel": "Asset-ID",
+      "otherAssetInvalid": "Dieses Asset konnte nicht gelesen werden. Prüfen Sie die ID und versuchen Sie es erneut."
     },
     "dissolve": {
       "title": "Selbstauflösung",
