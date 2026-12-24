@@ -151,7 +151,7 @@ const ADM_REMOVE_GUARD: uint64 = Uint64(14) // delete guard; decrements group.gu
 
 const DAY_SECONDS: uint64 = Uint64(86400)
 const MONTH_SECONDS: uint64 = Uint64(2592000)
-const CONTRACT_VERSION = 'BIATEC-ALGO-SAFE-v3.6.0'
+const CONTRACT_VERSION = 'BIATEC-ALGO-SAFE-v3.6.1'
 
 // ---------------------------------------------------------------------------
 // Stored record types
@@ -1400,11 +1400,12 @@ export class AlgoSafe extends Contract {
         }
       }
       // 2026-12-23 L-02: strand pending proposals, or reactivating the group would
-      // revive approvals that the deactivation was meant to stop.
-      if (wasActive && !willBeActive) {
-        group.membershipEpoch = group.membershipEpoch + Uint64(1)
-      }
-      group.active = willBeActive ? Uint64(1) : Uint64(0)
+      // revive approvals that the deactivation was meant to stop. Adds 1 only when going
+      // from active (1) to inactive (0). Written without a branch on purpose: one more
+      // `if` here made the CI TEAL scan run out of memory.
+      const active: uint64 = willBeActive ? Uint64(1) : Uint64(0)
+      group.membershipEpoch = group.membershipEpoch + (group.active & (active ^ Uint64(1)))
+      group.active = active
       this.groups(change.targetGroupId).value = clone(group)
       emit<GroupUpdated>({ groupId: change.targetGroupId })
     } else if (change.changeType === ADM_CREATE_CUSTODIAN) {

@@ -14,7 +14,8 @@ import { CONTRACT_HASHES, LATEST_CONTRACT_HASH, type ContractVersion } from './v
  * version is registered.
  */
 export const MODERN_ABI_CONTRACT_HASHES: readonly string[] = [
-  LATEST_CONTRACT_HASH, // v3.6.0
+  LATEST_CONTRACT_HASH, // v3.6.1
+  '40b1e0a2a7d5dc8ae18873ed853c1517fec14c4a7d02c61186fba6d4cc928344', // v3.6.0
   'f7ed2413a6763233e12a2a62aff39e03668b6a859198b702fa7c7da4955f5662', // v3.5.0
   '5b99b7491bc8448245d5eb83f1f80558c3b20141dcad958f87f2819441af526e', // v3.4.0
   'b096f50b39dff57a9df61e36a9a74a35e9f892854495f4c5efc42e5d8822bf35', // v3.3.0
