@@ -730,7 +730,7 @@ Every administrative change (create group, add/remove member, change threshold, 
 
 Two behaviors worth calling out:
 
-- **Propose-and-execute in one call.** `proposeTransactionGroup(..., execute: true)` auto-approves the proposer and immediately attempts execution — it succeeds only for a 1-of-1 group whose policy allows the transactions, letting single-signer groups (typically agents) pay in one app call.
+- **Propose-and-execute in one call.** `proposeTransactionGroup(..., execute: true)` auto-approves the proposer and immediately attempts execution — it succeeds for any group with a **threshold of 1** whose policy allows the transactions, however many members it has, because the proposer's own approval is enough. That lets agents pay in one app call; it also means every member of such a group can spend alone.
 - **Admin privileges are safe-wide, not self-scoped.** `PRIV_GROUP` lets a group administer *any* group in the safe, and `PRIV_POLICY` lets it change *any* group's spending policy. A **governance lockout guard** (`activePrivGroupCount`) rejects — at both proposal validation and execution time — any change that would strip `PRIV_GROUP` from, or deactivate, the last remaining active group holding it, since the non-upgradable contract has no other recovery path.
 
 ### Proposal State Machine

@@ -398,7 +398,7 @@ const release = createRekeySafeTxn({ sender: externalAddr, rekeyTo: externalAddr
 
 ### Rekeyed-address registry & safe migration
 
-The safe keeps an **admin-governed registry** of external addresses rekeyed to it (`ADM_ADD_REKEYED_ADDR` / `ADM_REMOVE_REKEYED_ADDR` admin changes; `isRekeyedAddress` / `getRekeyedAddress` getters). The registry is bookkeeping — the AVM enforces actual spendability — but it drives migrations: upgrading to a newer contract version means deploying a fresh safe, cloning the configuration, and rekeying every controlled address (registry entries first, the safe's own account last) to the new deployment.
+The safe keeps an **admin-governed registry** of external addresses rekeyed to it (`ADM_ADD_REKEYED_ADDR` / `ADM_REMOVE_REKEYED_ADDR` admin changes; read it with `readRekeyedAddress` or `listRekeyedAddresses`). The registry is bookkeeping — the AVM enforces actual spendability — but it drives migrations: upgrading to a newer contract version means deploying a fresh safe, cloning the configuration, and rekeying every controlled address (registry entries first, the safe's own account last) to the new deployment.
 
 ```ts
 import {
