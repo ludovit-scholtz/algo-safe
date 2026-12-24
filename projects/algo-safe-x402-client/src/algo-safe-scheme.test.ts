@@ -164,11 +164,28 @@ test('pays from a custodian group and from an account rekeyed to the safe', asyn
   assert.equal((await algorand.asset.getAccountInformation(treasury, assetId)).balance, 0n);
 });
 
+test('pays while the network charges congestion fees', async () => {
+  // LocalNet never charges by size, so claim that it does.
+  const { getTransactionParams } = algosdk.Algodv2.prototype;
+  algosdk.Algodv2.prototype.getTransactionParams = function () {
+    const request = getTransactionParams.call(this);
+    const send = request.do.bind(request);
+    request.do = async () => ({ ...(await send()), fee: 5n });
+    return request;
+  };
+  try {
+    const { txns } = await submit(await pay('1'));
+    for (const { fee } of txns) assert.ok(fee > 1000n && fee <= 20_000n, `fee was ${fee}`);
+  } finally {
+    algosdk.Algodv2.prototype.getTransactionParams = getTransactionParams;
+  }
+});
+
 test('refuses to build a payment that would fail or cost too much', async () => {
   const before = await paidOut();
   await assert.rejects(pay('1', { safe: { appId: safeAppId, groupId: 1n, sender: treasury } }), /underflow|balance/i);
-  await assert.rejects(pay('1', { maxFee: 1999n }), /below the network fee/);
-  await assert.rejects(pay('1', { maxFee: 2000n }), /fee/i);
+  await assert.rejects(pay('1', { maxFee: 1999n }), /fee/i);
+  await assert.rejects(pay('1', { maxFee: 3500n }), /more than the maxFee/);
   await assert.rejects(pay('1', { safe: { appId: safeAppId, groupId: 2n } }), /threshold 1/);
   await assert.rejects(pay('1', { safe: { appId: safeAppId, groupId: 9n } }), /no signer group 9/);
   await assert.rejects(pay('1', { safe: { appId: BigInt(assetId), groupId: 1n } }));

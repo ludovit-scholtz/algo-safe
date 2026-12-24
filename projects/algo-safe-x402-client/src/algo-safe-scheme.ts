@@ -69,13 +69,7 @@ export class AlgoSafeExactAvmScheme implements SchemeNetworkClient {
     const algod = this.getAlgod(paymentRequirements.network);
     const { client, group, validatorAppId } = await this.openSafe(algod);
     const suggestedParams = await algod.getTransactionParams().do();
-    // The validator call always costs the minimum fee; the payment call may use the rest.
-    const validatorFee = microAlgo(suggestedParams.minFee);
     const maxFee = this.config.maxFee ?? DEFAULT_MAX_FEE;
-    if (maxFee < 2n * validatorFee.microAlgo) {
-      throw new Error(`maxFee ${maxFee} is below the network fee for two transactions.`);
-    }
-    const paymentMaxFee = microAlgo(maxFee - validatorFee.microAlgo);
     // A signed payment can be submitted until it expires, so it should not outlive the quote.
     const validityWindow = Math.min(
       Math.max(Math.ceil(paymentRequirements.maxTimeoutSeconds / SECONDS_PER_ROUND), MIN_VALIDITY_ROUNDS),
@@ -104,7 +98,7 @@ export class AlgoSafeExactAvmScheme implements SchemeNetworkClient {
           },
           signer: algosdk.makeEmptyTransactionSigner(),
           validityWindow,
-          maxFee: paymentMaxFee,
+          maxFee: microAlgo(maxFee),
         }),
       )
       .addAppCallMethodCall({
@@ -114,19 +108,23 @@ export class AlgoSafeExactAvmScheme implements SchemeNetworkClient {
         method: VALIDATE_METHOD,
         args: [transfer.txType, transfer.data, group.allowedActions, group.adminPrivileges, group.groupType],
         validityWindow,
-        maxFee: validatorFee,
+        maxFee: microAlgo(maxFee),
       });
 
     // Simulates the group to fill in its resources and the exact fee for its inner transactions.
-    // Throws if the payment would fail, or would cost more than maxFee.
+    // Throws if the payment would fail.
     const prepared = await prepareGroupForSending(
       (await composer.build()).atc,
       algod,
       { populateAppCallResources: true, coverAppCallInnerTransactionFees: true },
-      { maxFees: new Map([paymentMaxFee, validatorFee].entries()), suggestedParams },
+      { maxFees: new Map([0, 1].map((index) => [index, microAlgo(maxFee)])), suggestedParams },
     );
-    const transactions = prepared.buildGroup().map(({ txn }) => txn.toByte());
-    const signed = await this.signer.signTransactions(transactions);
+    const transactions = prepared.buildGroup().map(({ txn }) => txn);
+    const totalFee = transactions.reduce((sum, txn) => sum + txn.fee, 0n);
+    if (totalFee > maxFee) {
+      throw new Error(`The payment needs ${totalFee} microAlgo in network fees, more than the maxFee of ${maxFee}.`);
+    }
+    const signed = await this.signer.signTransactions(transactions.map((txn) => txn.toByte()));
 
     return {
       x402Version,
