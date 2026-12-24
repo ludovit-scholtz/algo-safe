@@ -6,6 +6,7 @@
     "executed": "실행됨",
     "rejected": "거부됨",
     "expired": "만료됨",
+    "invalidated": "무효화됨",
     "blocked": "차단됨",
     "cancelled": "취소됨"
   },

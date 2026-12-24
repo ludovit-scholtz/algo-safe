@@ -6,6 +6,7 @@
     "executed": "ausgeführt",
     "rejected": "abgelehnt",
     "expired": "abgelaufen",
+    "invalidated": "ungültig",
     "blocked": "blockiert",
     "cancelled": "abgebrochen"
   },

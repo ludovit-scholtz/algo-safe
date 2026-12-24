@@ -6,6 +6,7 @@
     "executed": "vykonaný",
     "rejected": "zamietnutý",
     "expired": "vypršaný",
+    "invalidated": "zneplatnený",
     "blocked": "zablokovaný",
     "cancelled": "zrušený"
   },

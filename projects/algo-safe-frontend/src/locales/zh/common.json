@@ -15,6 +15,7 @@
     "blocked": "已阻止",
     "rejected": "已拒绝",
     "expired": "已过期",
+    "invalidated": "已失效",
     "cancelled": "已取消",
     "active": "活跃",
     "pending_review": "待审核",

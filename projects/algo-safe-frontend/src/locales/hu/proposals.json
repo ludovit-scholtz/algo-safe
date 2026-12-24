@@ -6,6 +6,7 @@
     "executed": "végrehajtva",
     "rejected": "elutasítva",
     "expired": "lejárt",
+    "invalidated": "érvénytelen",
     "blocked": "letiltva",
     "cancelled": "visszavonva"
   },
