@@ -15,6 +15,7 @@
     "blocked": "bloccata",
     "rejected": "rifiutata",
     "expired": "scaduta",
+    "invalidated": "invalidata",
     "cancelled": "annullata",
     "active": "attiva",
     "pending_review": "in attesa di revisione",

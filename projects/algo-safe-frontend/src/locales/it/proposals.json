@@ -6,6 +6,7 @@
     "executed": "eseguita",
     "rejected": "rifiutata",
     "expired": "scaduta",
+    "invalidated": "invalidata",
     "blocked": "bloccata",
     "cancelled": "annullata"
   },

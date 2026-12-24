@@ -2896,6 +2896,59 @@ describe('AlgoSafe contract', () => {
     expect(await findUnregisteredRekeyedAddresses(algorand.client.algod, indexer, client.appId)).toEqual([forgotten.toString()])
   }, 30_000)
 
+  test('reactivating a group does not revive its approved proposals (2026-12-23 audit, L-02)', async () => {
+    const { client } = await deployAndBootstrap()
+    const [agent, colleague, receiver] = await Promise.all(
+      Array.from({ length: 3 }, () => localnet.context.generateAccount({ initialFunds: (2).algo() })),
+    )
+    await governAdminChange(
+      client,
+      1n,
+      mkAdminChange({
+        changeType: ADM_CREATE_GROUP,
+        groupName: 'Agent',
+        threshold: 1n,
+        memberAddr: agent.toString(),
+        allowedActions: ACT_PAY,
+      }),
+    )
+    await governAdminChange(client, 1n, mkAdminChange({ changeType: ADM_ADD_MEMBER, targetGroupId: 2n, memberAddr: colleague.toString() }))
+    const asAgent = { sender: agent.addr, suppressLog: true, staticFee: (0.2).algo() }
+    const propose = async () => {
+      const payload = toSafeTxnGroup([
+        createPaymentSafeTxn({
+          sender: ZERO_ADDR,
+          receiver: receiver.toString(),
+          amount: 1000n,
+          hasClose: 0n,
+          closeRemainderTo: ZERO_ADDR,
+          note: '',
+        }),
+      ])
+      const args = { groupId: 2n, payload, expiryRound: FAR_EXPIRY, execute: false, ensureBudgetValue: 0n }
+      return (await client.send.proposeTransactionGroup({ args, ...asAgent })).return!
+    }
+    const execute = (proposalId: bigint) => client.send.executeProposal({ args: { proposalId, ensureBudgetValue: 0n }, ...asAgent })
+    const setActive = (activeFlag: bigint) =>
+      governAdminChange(client, 1n, mkAdminChange({ changeType: ADM_SET_ACTIVE, targetGroupId: 2n, activeFlag }))
+    const epoch = async () => (await getSignerGroup(client, 2n)).return!.membershipEpoch
+
+    const stopped = await propose()
+    await setActive(0n)
+    expect(await epoch()).toBe(1n)
+    await expect(execute(stopped)).rejects.toThrow('group disabled')
+    // Only the change from active to inactive counts.
+    await setActive(0n)
+    await setActive(1n)
+    expect(await epoch()).toBe(1n)
+    await expect(execute(stopped)).rejects.toThrow('group membership changed since proposal creation')
+    // The stranded proposal can be cleaned up by any member, not just its proposer.
+    await client.send.cancelProposal({ args: { proposalId: stopped, ensureBudgetValue: 0n }, ...asAgent, sender: colleague.addr })
+
+    await execute(await propose())
+    expect((await localnet.algorand.account.getInformation(receiver)).balance.microAlgo).toBe(2_001_000n)
+  }, 30_000)
+
   // Pays its whole balance to the caller: an ASA when one is referenced, otherwise 1 ALGO.
   const VAULT_TEAL = `#pragma version 10
 txn ApplicationID

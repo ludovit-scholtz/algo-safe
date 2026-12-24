@@ -48,7 +48,8 @@ import { fmtUnits } from '../lib/format'
 import { resolveAssetMetadata } from '../lib/assetMetadata'
 import { formatUnits } from '../lib/onChainSafe'
 import { ellipseAddress } from '../utils/ellipseAddress'
-import type { PolicyCheck, Proposal, ProposalStatus, Safe, TxLine } from './types'
+import { mapStatus, STATUS_READY } from './proposalStatus'
+import type { PolicyCheck, Proposal, Safe, TxLine } from './types'
 
 const tr = (key: string, options?: Record<string, unknown>): string => i18n.t(`proposals:${key}`, options ?? {}) as string
 
@@ -58,11 +59,6 @@ const TX_VALIDITY_WINDOW = 200
 // plus one min fee per inner transaction (payload staging + opup budget calls).
 const EXECUTION_CALL_FEE = algo(0.2)
 const PROPOSAL_MAX_FEE = algo(0.05)
-
-const STATUS_ACTIVE = 1n
-const STATUS_READY = 2n
-const STATUS_EXECUTED = 3n
-const STATUS_CANCELLED = 4n
 
 const PAYLOAD_TRANSACTION_GROUP = 1n
 const METHOD_EXECUTE_PROPOSAL = 'executeProposal(uint64)void'
@@ -194,15 +190,6 @@ function createAssetResolver(algodClient: algosdk.Algodv2, safe: Safe) {
     cache.set(assetId, pending)
     return pending
   }
-}
-
-function mapStatus(status: bigint, expiryRound: bigint, currentRound: bigint): ProposalStatus {
-  if ((status === STATUS_ACTIVE || status === STATUS_READY) && currentRound > expiryRound) return 'expired'
-  if (status === STATUS_ACTIVE) return 'pending'
-  if (status === STATUS_READY) return 'ready'
-  if (status === STATUS_EXECUTED) return 'executed'
-  if (status === STATUS_CANCELLED) return 'cancelled'
-  return 'pending'
 }
 
 // The latest contract stores every queued transaction as a tagged `(txType, data)`
@@ -611,6 +598,13 @@ async function hydrateProposal(
   if (!contractProposal) {
     throw new Error(tr('service.errors.proposalNotFound', { id: proposalId.toString() }))
   }
+  // Only open proposals on modern contracts are checked; the others need no extra read.
+  const epochAtCreation = isLatest && contractProposal.status <= STATUS_READY ? contractProposal.epochAtCreation : undefined
+  const groupEpoch =
+    epochAtCreation === undefined
+      ? undefined
+      : // eslint-disable-next-line @typescript-eslint/no-explicit-any
+        (await readSignerGroup(client as any, contractProposal.groupId))?.membershipEpoch
   const userHasApproved = activeAddress
     ? isLatest
       ? // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -636,7 +630,7 @@ async function hydrateProposal(
     id: proposalId.toString(),
     title: adminPresentation?.title ?? deriveHeadline(txPreview, contractProposal.payloadType),
     description: adminPresentation?.description ?? deriveDescription(contractProposal, txPreview),
-    status: mapStatus(contractProposal.status, contractProposal.expiryRound, currentRound),
+    status: mapStatus({ ...contractProposal, epochAtCreation }, currentRound, groupEpoch),
     approvals: Number(contractProposal.approvalsCount),
     threshold: Number(contractProposal.threshold),
     amount: amountDetails?.amount,

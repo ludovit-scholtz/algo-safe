@@ -15,6 +15,7 @@
     "blocked": "zablokovaný",
     "rejected": "zamietnutý",
     "expired": "vypršaný",
+    "invalidated": "zneplatnený",
     "cancelled": "zrušený",
     "active": "aktívny",
     "pending_review": "čaká na kontrolu",

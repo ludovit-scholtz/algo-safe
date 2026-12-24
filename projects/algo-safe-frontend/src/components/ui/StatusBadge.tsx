@@ -7,6 +7,7 @@ const map: Record<string, string> = {
   draft: 'text-on-surface-variant bg-surface-container-high',
   blocked: 'text-error bg-error-container/40',
   rejected: 'text-error bg-error-container/40',
+  invalidated: 'text-on-surface-variant bg-surface-container-high',
   expired: 'text-on-surface-variant bg-surface-container-high',
   cancelled: 'text-on-surface-variant bg-surface-container-high',
   active: 'text-primary bg-on-primary-container/30',

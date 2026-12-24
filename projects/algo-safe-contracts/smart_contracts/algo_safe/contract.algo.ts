@@ -151,7 +151,7 @@ const ADM_REMOVE_GUARD: uint64 = Uint64(14) // delete guard; decrements group.gu
 
 const DAY_SECONDS: uint64 = Uint64(86400)
 const MONTH_SECONDS: uint64 = Uint64(2592000)
-const CONTRACT_VERSION = 'BIATEC-ALGO-SAFE-v3.5.0'
+const CONTRACT_VERSION = 'BIATEC-ALGO-SAFE-v3.6.0'
 
 // ---------------------------------------------------------------------------
 // Stored record types
@@ -167,9 +167,10 @@ const CONTRACT_VERSION = 'BIATEC-ALGO-SAFE-v3.5.0'
  * cooldownRounds: minimum rounds between successive executions. The first-ever
  * execution is exempt (lastExecutionRound === 0 is the "never executed" sentinel).
  *
- * membershipEpoch: increments on every _adminRemoveMember call. Proposals snapshot
+ * membershipEpoch: increments on every _adminRemoveMember call and whenever the
+ * group is deactivated (2026-12-23 audit L-02). Proposals snapshot
  * this value at creation; approveProposal and executeProposal both assert it hasn't
- * changed — removing a member invalidates all pending approvals.
+ * changed — both events invalidate all pending approvals for good.
  */
 type SignerGroup = {
   name: string
@@ -1397,6 +1398,11 @@ export class AlgoSafe extends Contract {
         } else if (hasGroupPriv && !wasActive && willBeActive) {
           this.activePrivGroupCount.value = this.activePrivGroupCount.value + Uint64(1)
         }
+      }
+      // 2026-12-23 L-02: strand pending proposals, or reactivating the group would
+      // revive approvals that the deactivation was meant to stop.
+      if (wasActive && !willBeActive) {
+        group.membershipEpoch = group.membershipEpoch + Uint64(1)
       }
       group.active = willBeActive ? Uint64(1) : Uint64(0)
       this.groups(change.targetGroupId).value = clone(group)

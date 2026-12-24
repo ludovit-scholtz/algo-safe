@@ -46,7 +46,7 @@ export interface Policy {
   multiSigRequired: boolean
 }
 
-export type ProposalStatus = 'draft' | 'pending' | 'ready' | 'executed' | 'rejected' | 'expired' | 'blocked' | 'cancelled'
+export type ProposalStatus = 'draft' | 'pending' | 'ready' | 'executed' | 'rejected' | 'expired' | 'blocked' | 'cancelled' | 'invalidated'
 export interface TxLine {
   type: 'pay' | 'axfer' | 'appl' | 'keyreg' | 'acfg' | 'rekey'
   summary: string

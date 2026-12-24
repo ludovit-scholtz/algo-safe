@@ -17,7 +17,7 @@ export function ProposalsPage() {
   const actionRequired = ps.filter((p) => p.status === 'ready')
   const awaiting = ps.filter((p) => p.status === 'pending' && !p.userHasApproved)
   const inProgress = ps.filter((p) => p.status === 'pending' && p.userHasApproved)
-  const completed = ps.filter((p) => ['executed', 'cancelled', 'expired'].includes(p.status))
+  const completed = ps.filter((p) => ['executed', 'cancelled', 'expired', 'invalidated'].includes(p.status))
   const avg = ps.length ? Math.round((ps.reduce((s, p) => s + p.approvals / p.threshold, 0) / ps.length) * 100) : 0
 
   const section = (title: string, list: typeof ps) =>
