@@ -909,6 +909,8 @@ export async function fetchSelfExecuteCapability(
 
 const VALIDATE_METHOD = algosdk.ABIMethod.fromSignature('validateTxn(uint64,byte[],uint64,uint64,uint64)(uint64,uint64,uint64,address)')
 const MAX_CARRIER_CALLS = 3
+// Carriers make no inner calls. The simulation charges the whole cap, so a high one would fail for signers with little ALGO.
+const CARRIER_MAX_FEE = algo(0.01)
 
 /**
  * Sends a call to the safe. One app call can reference only 8 boxes, accounts, assets and apps. When it needs more,
@@ -948,7 +950,7 @@ async function sendWithReferences(
         args: [txType, data, ACT_PAY, 0n, 0n],
         // Two identical transactions cannot be in one group.
         note: `references ${index + 1}`,
-        maxFee: call.maxFee,
+        maxFee: CARRIER_MAX_FEE,
       })
     }
     try {

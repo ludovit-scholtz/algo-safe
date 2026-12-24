@@ -1,5 +1,5 @@
 import { readdirSync } from 'node:fs'
-import { AlgorandClient, algo } from '@algorandfoundation/algokit-utils'
+import { AlgorandClient, algo, microAlgo } from '@algorandfoundation/algokit-utils'
 import { expect, test } from '@playwright/test'
 import {
   ADM_ADD_MEMBER,
@@ -204,6 +204,10 @@ test('sends assets to outside addresses, which needs more references than one ca
   expect(await Promise.all([0, 1, 2].map(balance))).toEqual([14n, 7n, 7n])
 
   const { proposalId } = await propose([...send(0), ...send(1), ...send(2)], false)
+  // Little ALGO is enough: the fee caps used in the simulation must not add up to much more than the real fee.
+  const account = await algorand.account.getInformation(owner.addr)
+  const surplus = account.balance.microAlgo - account.minBalance.microAlgo - 300_000n
+  await algorand.send.payment({ sender: owner.addr, receiver: receivers[0].addr, amount: microAlgo(surplus), suppressLog: true })
   const { proposal } = await executeLiveProposal(context, await fetchLiveProposal(context, proposalId))
   expect(proposal.status).toBe('executed')
   expect(await Promise.all([0, 1, 2].map(balance))).toEqual([21n, 14n, 14n])
