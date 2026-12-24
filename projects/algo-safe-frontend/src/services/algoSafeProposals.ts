@@ -549,6 +549,7 @@ export async function deriveAdminChangePresentation(
       threshold: change.threshold.toString(),
       member: change.memberAddr,
       actions: describeAllowedActions(change.allowedActions),
+      cooldown: describeCooldown(change.cooldownRounds),
       privileges: describePrivileges(change.adminPrivileges),
       asset: formatAssetLabel(asset),
       daily: formatLimit(change.dailyLimit, asset),
@@ -633,6 +634,7 @@ export async function deriveAdminChangePresentation(
         name,
         member: change.memberAddr,
         actions: describeAllowedActions(change.allowedActions),
+        cooldown: describeCooldown(change.cooldownRounds),
       }),
     )
   }

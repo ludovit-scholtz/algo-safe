@@ -263,7 +263,7 @@
     "admin": {
       "createTitle": "Crear el grupo de firmantes {{name}}",
       "untitledGroup": "Grupo sin nombre",
-      "createDescription": "Crear un nuevo grupo de firmantes llamado {{name}} con umbral {{threshold}}, primer miembro {{member}}, acciones habilitadas: {{actions}}, y límites de política para {{asset}} de {{daily}} diarios y {{monthly}} mensuales. Privilegios de administrador: {{privileges}}.",
+      "createDescription": "Crear un nuevo grupo de firmantes llamado {{name}} con umbral {{threshold}}, primer miembro {{member}}, acciones habilitadas: {{actions}}, y límites de política para {{asset}} de {{daily}} diarios y {{monthly}} mensuales. Privilegios de administrador: {{privileges}}. Tiempo de espera: {{cooldown}}.",
       "memberFallback": "miembro",
       "addMemberTitle": "Añadir miembro al grupo #{{id}}",
       "addMemberDescription": "Añadir a {{label}} con dirección {{address}} al grupo #{{id}} como: {{type}}.",
@@ -287,7 +287,7 @@
       "removeGuardTitle": "Eliminar la protección de {{asset}} del grupo custodio #{{id}}",
       "removeGuardDescription": "El grupo custodio #{{id}} ya no podrá enviar {{asset}} mediante pagos ni transferencias de activos.",
       "createCustodianTitle": "Crear el grupo custodio {{name}}",
-      "createCustodianDescription": "Crear un grupo custodio llamado {{name}} con el primer miembro {{member}} y estas acciones permitidas: {{actions}}. Los pagos y las transferencias de activos requieren una protección para el activo. Las protecciones no limitan ninguna otra acción.",
+      "createCustodianDescription": "Crear un grupo custodio llamado {{name}} con el primer miembro {{member}} y estas acciones permitidas: {{actions}}. Los pagos y las transferencias de activos requieren una protección para el activo. Las protecciones no limitan ninguna otra acción. Tiempo de espera: {{cooldown}}.",
       "dissolveTitle": "Disolver el grupo custodio #{{id}}",
       "dissolveDescription": "Eliminar el grupo custodio #{{id}} y su último miembro {{member}}.",
       "addRekeyedTitle": "Registrar la cuenta con rekey {{address}}",

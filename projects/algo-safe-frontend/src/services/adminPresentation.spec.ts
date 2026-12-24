@@ -47,8 +47,9 @@ it('shows the full member address and the admin privileges of a new group', asyn
   expect(group.description).toContain(MEMBER)
   expect(group.description).toContain('Admin privileges: group administration.')
 
-  const custodian = await present({ changeType: algoSafe.ADM_CREATE_CUSTODIAN })
+  const custodian = await present({ changeType: algoSafe.ADM_CREATE_CUSTODIAN, cooldownRounds: 10_000_000n })
   expect(custodian.description).toContain(MEMBER)
+  expect(custodian.description).toMatch(/Cooldown: 10000000 rounds/)
 })
 
 it.each([algoSafe.ADM_CREATE_GROUP, algoSafe.ADM_SET_POLICY])('shows a limit of 0 as no limit (change type %s)', async (changeType) => {

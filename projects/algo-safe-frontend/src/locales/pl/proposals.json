@@ -269,7 +269,7 @@
     "admin": {
       "createTitle": "Utwórz grupę sygnatariuszy {{name}}",
       "untitledGroup": "Grupa bez nazwy",
-      "createDescription": "Utwórz nową grupę sygnatariuszy o nazwie {{name}} z progiem {{threshold}}, pierwszym członkiem {{member}}, włączonymi akcjami: {{actions}} oraz limitami polityki dla {{asset}}: {{daily}} dziennie i {{monthly}} miesięcznie. Uprawnienia administratora: {{privileges}}.",
+      "createDescription": "Utwórz nową grupę sygnatariuszy o nazwie {{name}} z progiem {{threshold}}, pierwszym członkiem {{member}}, włączonymi akcjami: {{actions}} oraz limitami polityki dla {{asset}}: {{daily}} dziennie i {{monthly}} miesięcznie. Uprawnienia administratora: {{privileges}}. Czas oczekiwania: {{cooldown}}.",
       "memberFallback": "członek",
       "addMemberTitle": "Dodaj członka do grupy #{{id}}",
       "addMemberDescription": "Dodaj członka {{label}} o adresie {{address}} do grupy #{{id}} jako: {{type}}.",
@@ -294,7 +294,7 @@
       "removeGuardTitle": "Usuń zabezpieczenie {{asset}} grupy powiernika #{{id}}",
       "removeGuardDescription": "Grupa powiernika #{{id}} nie będzie już mogła wysyłać {{asset}} płatnościami ani transferami aktywów.",
       "createCustodianTitle": "Utwórz grupę powiernika {{name}}",
-      "createCustodianDescription": "Utwórz grupę powiernika o nazwie {{name}} z pierwszym członkiem {{member}} i dozwolonymi akcjami: {{actions}}. Płatności i transfery aktywów wymagają zabezpieczenia dla danego aktywa. Zabezpieczenia nie ograniczają żadnych innych akcji.",
+      "createCustodianDescription": "Utwórz grupę powiernika o nazwie {{name}} z pierwszym członkiem {{member}} i dozwolonymi akcjami: {{actions}}. Płatności i transfery aktywów wymagają zabezpieczenia dla danego aktywa. Zabezpieczenia nie ograniczają żadnych innych akcji. Czas oczekiwania: {{cooldown}}.",
       "dissolveTitle": "Rozwiąż grupę powiernika #{{id}}",
       "dissolveDescription": "Usuń grupę powiernika #{{id}} i jej ostatniego członka {{member}}.",
       "addRekeyedTitle": "Zarejestruj konto z rekey {{address}}",

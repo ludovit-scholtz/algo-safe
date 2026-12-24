@@ -257,7 +257,7 @@
     "admin": {
       "createTitle": "{{name}} aláírócsoport létrehozása",
       "untitledGroup": "Névtelen csoport",
-      "createDescription": "Új aláírócsoport létrehozása {{name}} névvel, {{threshold}} küszöbértékkel, első tagként {{member}}, engedélyezett műveletek: {{actions}}, valamint {{asset}} szabályzati limitekkel: {{daily}} naponta és {{monthly}} havonta. Admin jogosultságok: {{privileges}}.",
+      "createDescription": "Új aláírócsoport létrehozása {{name}} névvel, {{threshold}} küszöbértékkel, első tagként {{member}}, engedélyezett műveletek: {{actions}}, valamint {{asset}} szabályzati limitekkel: {{daily}} naponta és {{monthly}} havonta. Admin jogosultságok: {{privileges}}. Várakozási idő: {{cooldown}}.",
       "memberFallback": "tag",
       "addMemberTitle": "Tag hozzáadása a(z) #{{id}} csoporthoz",
       "addMemberDescription": "{{label}} ({{address}}) hozzáadása a(z) #{{id}} csoporthoz mint: {{type}}.",
@@ -280,7 +280,7 @@
       "removeGuardTitle": "{{asset}}-védelem eltávolítása a(z) #{{id}} letétkezelői csoporttól",
       "removeGuardDescription": "A(z) #{{id}} letétkezelői csoport többé nem küldheti ezt az eszközt fizetéssel vagy eszközátutalással: {{asset}}.",
       "createCustodianTitle": "{{name}} letétkezelői csoport létrehozása",
-      "createCustodianDescription": "{{name}} nevű letétkezelői csoport létrehozása; első tag: {{member}}; engedélyezett műveletek: {{actions}}. A fizetésekhez és eszközátutalásokhoz az eszközre beállított védelem szükséges. A védelmek más műveletet nem korlátoznak.",
+      "createCustodianDescription": "{{name}} nevű letétkezelői csoport létrehozása; első tag: {{member}}; engedélyezett műveletek: {{actions}}. A fizetésekhez és eszközátutalásokhoz az eszközre beállított védelem szükséges. A védelmek más műveletet nem korlátoznak. Várakozási idő: {{cooldown}}.",
       "dissolveTitle": "A(z) #{{id}} letétkezelői csoport feloszlatása",
       "dissolveDescription": "A(z) #{{id}} letétkezelői csoport és utolsó tagja ({{member}}) törlése.",
       "addRekeyedTitle": "Rekey-elt számla regisztrálása: {{address}}",

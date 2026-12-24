@@ -257,7 +257,7 @@
     "admin": {
       "createTitle": "Create signer group {{name}}",
       "untitledGroup": "Untitled Group",
-      "createDescription": "Create a new signer group named {{name}} with threshold {{threshold}}, first member {{member}}, {{actions}} enabled, and {{asset}} policy limits of {{daily}} daily and {{monthly}} monthly. Admin privileges: {{privileges}}.",
+      "createDescription": "Create a new signer group named {{name}} with threshold {{threshold}}, first member {{member}}, {{actions}} enabled, and {{asset}} policy limits of {{daily}} daily and {{monthly}} monthly. Admin privileges: {{privileges}}. Cooldown: {{cooldown}}.",
       "memberFallback": "member",
       "addMemberTitle": "Add member to group #{{id}}",
       "addMemberDescription": "Add {{label}} at {{address}} to group #{{id}} as a {{type}}.",
@@ -280,7 +280,7 @@
       "removeGuardTitle": "Remove {{asset}} guard from custodian group #{{id}}",
       "removeGuardDescription": "Custodian group #{{id}} can no longer send {{asset}} with payments or asset transfers.",
       "createCustodianTitle": "Create custodian group {{name}}",
-      "createCustodianDescription": "Create a custodian group named {{name}} with first member {{member}} and {{actions}} enabled. Payments and asset transfers need a guard for the asset. Guards do not limit any other action.",
+      "createCustodianDescription": "Create a custodian group named {{name}} with first member {{member}} and {{actions}} enabled. Payments and asset transfers need a guard for the asset. Guards do not limit any other action. Cooldown: {{cooldown}}.",
       "dissolveTitle": "Dissolve custodian group #{{id}}",
       "dissolveDescription": "Delete custodian group #{{id}} and its last member {{member}}.",
       "addRekeyedTitle": "Register rekeyed account {{address}}",

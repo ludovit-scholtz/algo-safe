@@ -251,7 +251,7 @@
     "admin": {
       "createTitle": "서명자 그룹 {{name}} 생성",
       "untitledGroup": "이름 없는 그룹",
-      "createDescription": "이름이 {{name}}인 새 서명자 그룹을 임계값 {{threshold}}, 첫 번째 구성원 {{member}}, 활성화된 작업 {{actions}}, {{asset}} 정책 한도 일일 {{daily}}·월간 {{monthly}}(으)로 생성합니다. 관리자 권한: {{privileges}}.",
+      "createDescription": "이름이 {{name}}인 새 서명자 그룹을 임계값 {{threshold}}, 첫 번째 구성원 {{member}}, 활성화된 작업 {{actions}}, {{asset}} 정책 한도 일일 {{daily}}·월간 {{monthly}}(으)로 생성합니다. 관리자 권한: {{privileges}}. 쿨다운: {{cooldown}}.",
       "memberFallback": "구성원",
       "addMemberTitle": "그룹 #{{id}}에 구성원 추가",
       "addMemberDescription": "주소 {{address}}의 {{label}}을(를) 그룹 #{{id}}에 추가합니다. 유형: {{type}}.",
@@ -273,7 +273,7 @@
       "removeGuardTitle": "수탁자 그룹 #{{id}}의 {{asset}} 가드 제거",
       "removeGuardDescription": "수탁자 그룹 #{{id}}은(는) 더 이상 결제나 자산 전송으로 {{asset}}을(를) 보낼 수 없습니다.",
       "createCustodianTitle": "수탁자 그룹 {{name}} 생성",
-      "createCustodianDescription": "이름이 {{name}}인 수탁자 그룹을 생성합니다. 첫 번째 구성원: {{member}}, 허용 작업: {{actions}}. 결제와 자산 전송에는 해당 자산의 가드가 필요합니다. 가드는 다른 작업을 제한하지 않습니다.",
+      "createCustodianDescription": "이름이 {{name}}인 수탁자 그룹을 생성합니다. 첫 번째 구성원: {{member}}, 허용 작업: {{actions}}. 결제와 자산 전송에는 해당 자산의 가드가 필요합니다. 가드는 다른 작업을 제한하지 않습니다. 쿨다운: {{cooldown}}.",
       "dissolveTitle": "수탁자 그룹 #{{id}} 해산",
       "dissolveDescription": "수탁자 그룹 #{{id}}과(와) 마지막 구성원 {{member}}을(를) 삭제합니다.",
       "addRekeyedTitle": "rekey된 계정 {{address}} 등록",

@@ -263,7 +263,7 @@
     "admin": {
       "createTitle": "Crea il gruppo di firmatari {{name}}",
       "untitledGroup": "Gruppo senza nome",
-      "createDescription": "Crea un nuovo gruppo di firmatari chiamato {{name}} con soglia {{threshold}}, primo membro {{member}}, azioni abilitate: {{actions}}, e limiti di policy per {{asset}}: {{daily}} al giorno e {{monthly}} al mese. Privilegi admin: {{privileges}}.",
+      "createDescription": "Crea un nuovo gruppo di firmatari chiamato {{name}} con soglia {{threshold}}, primo membro {{member}}, azioni abilitate: {{actions}}, e limiti di policy per {{asset}}: {{daily}} al giorno e {{monthly}} al mese. Privilegi admin: {{privileges}}. Tempo di attesa: {{cooldown}}.",
       "memberFallback": "membro",
       "addMemberTitle": "Aggiungi un membro al gruppo #{{id}}",
       "addMemberDescription": "Aggiungi {{label}} all'indirizzo {{address}} al gruppo #{{id}} come: {{type}}.",
@@ -287,7 +287,7 @@
       "removeGuardTitle": "Rimuovi la protezione {{asset}} dal gruppo custode #{{id}}",
       "removeGuardDescription": "Il gruppo custode #{{id}} non potrà più inviare {{asset}} con pagamenti o trasferimenti di asset.",
       "createCustodianTitle": "Crea il gruppo custode {{name}}",
-      "createCustodianDescription": "Crea un gruppo custode chiamato {{name}} con primo membro {{member}} e queste azioni consentite: {{actions}}. I pagamenti e i trasferimenti di asset richiedono una protezione per l'asset. Le protezioni non limitano nessun'altra azione.",
+      "createCustodianDescription": "Crea un gruppo custode chiamato {{name}} con primo membro {{member}} e queste azioni consentite: {{actions}}. I pagamenti e i trasferimenti di asset richiedono una protezione per l'asset. Le protezioni non limitano nessun'altra azione. Tempo di attesa: {{cooldown}}.",
       "dissolveTitle": "Sciogli il gruppo custode #{{id}}",
       "dissolveDescription": "Elimina il gruppo custode #{{id}} e il suo ultimo membro {{member}}.",
       "addRekeyedTitle": "Registra l'account con rekey {{address}}",

@@ -257,7 +257,7 @@
     "admin": {
       "createTitle": "Unterzeichnergruppe {{name}} erstellen",
       "untitledGroup": "Unbenannte Gruppe",
-      "createDescription": "Neue Unterzeichnergruppe mit dem Namen {{name}} erstellen, mit Schwellenwert {{threshold}}, erstem Mitglied {{member}}, aktivierten Aktionen: {{actions}}, und Richtlinienlimits für {{asset}} von {{daily}} täglich und {{monthly}} monatlich. Admin-Rechte: {{privileges}}.",
+      "createDescription": "Neue Unterzeichnergruppe mit dem Namen {{name}} erstellen, mit Schwellenwert {{threshold}}, erstem Mitglied {{member}}, aktivierten Aktionen: {{actions}}, und Richtlinienlimits für {{asset}} von {{daily}} täglich und {{monthly}} monatlich. Admin-Rechte: {{privileges}}. Cooldown: {{cooldown}}.",
       "memberFallback": "Mitglied",
       "addMemberTitle": "Mitglied zu Gruppe #{{id}} hinzufügen",
       "addMemberDescription": "{{label}} unter {{address}} zu Gruppe #{{id}} hinzufügen, als: {{type}}.",
@@ -280,7 +280,7 @@
       "removeGuardTitle": "{{asset}}-Schutzlimit der Verwahrergruppe #{{id}} entfernen",
       "removeGuardDescription": "Verwahrergruppe #{{id}} kann {{asset}} nicht mehr per Zahlung oder Asset-Überweisung senden.",
       "createCustodianTitle": "Verwahrergruppe {{name}} erstellen",
-      "createCustodianDescription": "Eine Verwahrergruppe namens {{name}} mit dem ersten Mitglied {{member}} erstellen; erlaubt: {{actions}}. Zahlungen und Asset-Überweisungen erfordern ein Schutzlimit für das Asset. Andere Aktionen werden durch Schutzlimits nicht begrenzt.",
+      "createCustodianDescription": "Eine Verwahrergruppe namens {{name}} mit dem ersten Mitglied {{member}} erstellen; erlaubt: {{actions}}. Zahlungen und Asset-Überweisungen erfordern ein Schutzlimit für das Asset. Andere Aktionen werden durch Schutzlimits nicht begrenzt. Cooldown: {{cooldown}}.",
       "dissolveTitle": "Verwahrergruppe #{{id}} auflösen",
       "dissolveDescription": "Verwahrergruppe #{{id}} und ihr letztes Mitglied {{member}} löschen.",
       "addRekeyedTitle": "Rekey-Konto {{address}} registrieren",

@@ -269,7 +269,7 @@
     "admin": {
       "createTitle": "Vytvoriť skupinu podpisovateľov {{name}}",
       "untitledGroup": "Skupina bez názvu",
-      "createDescription": "Vytvoriť novú skupinu podpisovateľov s názvom {{name}} s prahom {{threshold}}, prvým členom {{member}}, povolenými akciami: {{actions}}, a limitmi politiky pre {{asset}}: {{daily}} denne a {{monthly}} mesačne. Administrátorské oprávnenia: {{privileges}}.",
+      "createDescription": "Vytvoriť novú skupinu podpisovateľov s názvom {{name}} s prahom {{threshold}}, prvým členom {{member}}, povolenými akciami: {{actions}}, a limitmi politiky pre {{asset}}: {{daily}} denne a {{monthly}} mesačne. Administrátorské oprávnenia: {{privileges}}. Čakacia doba: {{cooldown}}.",
       "memberFallback": "člen",
       "addMemberTitle": "Pridať člena do skupiny #{{id}}",
       "addMemberDescription": "Pridať člena {{label}} s adresou {{address}} do skupiny #{{id}} ako: {{type}}.",
@@ -294,7 +294,7 @@
       "removeGuardTitle": "Odstrániť ochranu {{asset}} skupiny správcu aktív #{{id}}",
       "removeGuardDescription": "Skupina správcu aktív #{{id}} už nebude môcť posielať {{asset}} platbami ani prevodmi aktív.",
       "createCustodianTitle": "Vytvoriť skupinu správcu aktív {{name}}",
-      "createCustodianDescription": "Vytvoriť skupinu správcu aktív s názvom {{name}}, prvým členom {{member}} a povolenými akciami: {{actions}}. Platby a prevody aktív vyžadujú ochranu pre dané aktívum. Ochrany neobmedzujú žiadne iné akcie.",
+      "createCustodianDescription": "Vytvoriť skupinu správcu aktív s názvom {{name}}, prvým členom {{member}} a povolenými akciami: {{actions}}. Platby a prevody aktív vyžadujú ochranu pre dané aktívum. Ochrany neobmedzujú žiadne iné akcie. Čakacia doba: {{cooldown}}.",
       "dissolveTitle": "Zrušiť skupinu správcu aktív #{{id}}",
       "dissolveDescription": "Odstrániť skupinu správcu aktív #{{id}} a jej posledného člena {{member}}.",
       "addRekeyedTitle": "Zaregistrovať účet s rekey {{address}}",
