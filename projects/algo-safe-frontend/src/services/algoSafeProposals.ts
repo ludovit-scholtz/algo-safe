@@ -143,6 +143,7 @@ function formatAlgo(amount: bigint) {
 }
 
 function formatAssetAmount(amount: bigint, asset: AssetMetadata) {
+  if (asset.decimalsUnknown) return tr('service.admin.baseUnits', { amount: fmtUnits(amount, 0), asset: formatAssetLabel(asset) })
   // With the asset ID: anyone can create an ASA with a well-known symbol.
   return `${fmtUnits(amount, asset.decimals)} ${formatAssetLabel(asset)}`
 }
@@ -363,7 +364,10 @@ export async function mapEnvelopeTxLine(
       type: 'axfer',
       summary: isSafe(sender) ? tr('service.tx.transferSummary', params) : tr('service.tx.transferSummaryRekeyed', params),
       detail: joinDetails(cleanName(asset.name), assetReceiver, senderDetail(sender), noteDetail(note)),
-      value: assetAmount > 0n ? { amount: Number(formatUnits(assetAmount, asset.decimals)), asset: formatAssetLabel(asset) } : undefined,
+      value:
+        assetAmount > 0n && !asset.decimalsUnknown
+          ? { amount: Number(formatUnits(assetAmount, asset.decimals)), asset: formatAssetLabel(asset) }
+          : undefined,
     }
     return withCloseOut(line, hasClose, assetCloseTo)
   }

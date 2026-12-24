@@ -2,6 +2,7 @@ import * as algoSafe from 'algo-safe'
 import { createAdminChange, type AdminChange, type Proposal } from 'algo-safe'
 import algosdk from 'algosdk'
 import i18n from '../i18n/instance'
+import { resolveAssetMetadata } from '../lib/assetMetadata'
 import en from '../locales/en/proposals.json'
 import { addMissingSender, deriveAdminChangePresentation, mapEnvelopeTxLine } from './algoSafeProposals'
 
@@ -123,6 +124,23 @@ it('quotes an asset symbol that would read as part of the amount', async () => {
     assetCloseTo: algoSafe.ZERO_ADDR,
   }
   expect((await line(algoSafe.createAssetSafeTxn(transfer), '000 USDC')).summary).toContain('Transfer 1 “000 USDC” (ASA 5) to')
+})
+
+it('never formats an amount with guessed decimals', async () => {
+  const transfer = {
+    ...base,
+    xferAsset: 9n,
+    assetReceiver: MEMBER,
+    assetAmount: 1_000_000n,
+    hasClose: 0n,
+    assetCloseTo: algoSafe.ZERO_ADDR,
+  }
+  const { summary, value } = await mapEnvelopeTxLine(algoSafe.toSafeTxnTuple(algoSafe.createAssetSafeTxn(transfer)), {
+    safeAddress: SAFE,
+    resolveAsset: (id) => resolveAssetMetadata(algod, id),
+  })
+  expect(summary).toContain('1,000,000 base units of ')
+  expect(value).toBeUndefined()
 })
 
 it('shows app call types and the new roles of an asset', async () => {
