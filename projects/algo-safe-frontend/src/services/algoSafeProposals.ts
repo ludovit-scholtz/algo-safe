@@ -469,7 +469,10 @@ function deriveDescription(contractProposal: ContractProposal, txPreview: TxLine
   const actionSummary =
     txPreview.length === 1
       ? txPreview[0].detail
-      : [tr('service.queued', { count: txPreview.length }), ...txPreview.map((tx, index) => `${index + 1}. ${tx.summary} (${tx.detail})`)].join(' ')
+      : [
+          tr('service.queued', { count: txPreview.length }),
+          ...txPreview.map((tx, index) => `${index + 1}. ${tx.summary} (${tx.detail})`),
+        ].join(' ')
   return tr('service.description', {
     groupId: contractProposal.groupId.toString(),
     proposer: ellipseAddress(contractProposal.proposer),
