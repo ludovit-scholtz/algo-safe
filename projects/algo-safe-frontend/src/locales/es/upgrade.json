@@ -18,7 +18,9 @@
     "targetMigrated": "Esa caja fuerte ya se ha migrado y no puede actuar. Use su sucesora.",
     "guardsDiffer": "La nueva caja fuerte tiene límites de custodio que esta no tiene. Redúzcalos o elimínelos primero.",
     "targetOutdated": "Esa caja fuerte usa una versión del contrato más antigua que esta.",
-    "migrationStarted": "Ya se inició una migración de esta caja fuerte. Continúe con esa nueva caja fuerte en lugar de desplegar otra."
+    "migrationStarted": "Ya se inició una migración de esta caja fuerte. Continúe con esa nueva caja fuerte en lugar de desplegar otra.",
+    "guardProposalFailed": "No se pudo proponer el límite en la nueva caja fuerte.",
+    "comparisonFailed": "No se pudo comparar la nueva caja fuerte con esta."
   },
   "version": {
     "title": "Versión del contrato",
@@ -77,5 +79,12 @@
   },
   "service": {
     "connectWallet": "Conecte una wallet antes de ejecutar acciones de migración de la caja fuerte."
+  },
+  "clone": {
+    "renumbered": "Algunos grupos tienen un número nuevo en la nueva caja fuerte. Actualice los agentes y protocolos que usan el anterior:",
+    "missingGuards": "Estos límites de custodio no están en la nueva caja fuerte, por lo que los custodios aún no pueden mover allí estos activos. Proponga cada uno en la nueva caja fuerte:",
+    "guard": "{{group}}: {{amount}} unidades base de {{asset}}",
+    "proposeGuard": "Proponer en la nueva caja fuerte",
+    "openProposal": "Abrir propuesta"
   }
 }

@@ -18,7 +18,9 @@
     "targetMigrated": "Ten sejf sam został już zmigrowany i nie może działać. Użyj jego następcy.",
     "guardsDiffer": "Nowy sejf ma limity powiernika, których ten sejf nie ma. Najpierw je obniż lub usuń.",
     "targetOutdated": "Tamten sejf działa na starszej wersji kontraktu niż ten.",
-    "migrationStarted": "Migracja tego sejfu już się rozpoczęła. Kontynuuj z tamtym nowym sejfem zamiast wdrażać kolejny."
+    "migrationStarted": "Migracja tego sejfu już się rozpoczęła. Kontynuuj z tamtym nowym sejfem zamiast wdrażać kolejny.",
+    "guardProposalFailed": "Nie udało się zaproponować limitu w nowym sejfie.",
+    "comparisonFailed": "Nie udało się porównać nowego sejfu z tym."
   },
   "version": {
     "title": "Wersja kontraktu",
@@ -77,5 +79,12 @@
   },
   "service": {
     "connectWallet": "Przed uruchomieniem akcji migracji sejfu połącz portfel."
+  },
+  "clone": {
+    "renumbered": "Niektóre grupy mają w nowym sejfie nowy numer. Zaktualizuj agentów i protokoły używające starego:",
+    "missingGuards": "Tych limitów powiernika nie ma w nowym sejfie, więc powiernicy nie mogą tam jeszcze przenosić tych aktywów. Zaproponuj każdy z nich w nowym sejfie:",
+    "guard": "{{group}}: {{amount}} jednostek bazowych {{asset}}",
+    "proposeGuard": "Zaproponuj w nowym sejfie",
+    "openProposal": "Otwórz propozycję"
   }
 }

@@ -18,7 +18,9 @@
     "targetMigrated": "Tento trezor bol sám už migrovaný a nemôže konať. Použite jeho nástupcu.",
     "guardsDiffer": "Nový trezor má limity správcu, ktoré tento trezor nemá. Najprv ich znížte alebo odstráňte.",
     "targetOutdated": "Tamten trezor používa staršiu verziu kontraktu ako tento.",
-    "migrationStarted": "Migrácia tohto trezora sa už začala. Pokračujte s tamtým novým trezorom namiesto nasadenia ďalšieho."
+    "migrationStarted": "Migrácia tohto trezora sa už začala. Pokračujte s tamtým novým trezorom namiesto nasadenia ďalšieho.",
+    "guardProposalFailed": "Limit sa v novom trezore nepodarilo navrhnúť.",
+    "comparisonFailed": "Nový trezor sa nepodarilo porovnať s týmto."
   },
   "version": {
     "title": "Verzia kontraktu",
@@ -77,5 +79,12 @@
   },
   "service": {
     "connectWallet": "Pred spustením migračných akcií trezora pripojte peňaženku."
+  },
+  "clone": {
+    "renumbered": "Niektoré skupiny majú v novom trezore nové číslo. Aktualizujte agentov a protokoly, ktoré používajú staré:",
+    "missingGuards": "Tieto limity správcu v novom trezore chýbajú, takže správcovia tam tieto aktíva zatiaľ nemôžu presúvať. Navrhnite každý z nich v novom trezore:",
+    "guard": "{{group}}: {{amount}} základných jednotiek {{asset}}",
+    "proposeGuard": "Navrhnúť v novom trezore",
+    "openProposal": "Otvoriť návrh"
   }
 }

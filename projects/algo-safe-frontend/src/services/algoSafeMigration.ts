@@ -3,8 +3,10 @@ import { algo } from '@algorandfoundation/algokit-utils'
 import {
   ADM_ADD_REKEYED_ADDR,
   ADM_REMOVE_REKEYED_ADDR,
+  ADM_SET_GUARD,
   buildAlgoSafeAppClient,
   checkMigrationTarget,
+  compareClonedSafe,
   deployClonedSafe,
   deployValidator,
   resolveValidatorAppId,
@@ -17,9 +19,12 @@ import {
   planMigrationRekey,
   readSignerGroup,
   readSafeMigrationState,
+  type AdminChange,
+  type ClonedSafeComparison,
   type MigrationRekeyPlan,
   type RekeyedAddressRecord,
   type SafeCloneConfig,
+  type SafeGuardCloneRecord,
   type SafeMigrationState,
   type SafeVersionStatus,
 } from 'algo-safe'
@@ -109,6 +114,41 @@ export type AdminProposalResult = {
  * applies once the group's threshold approves and someone executes it.
  */
 export async function proposeRekeyedAddressChange(context: MigrationContext, params: RekeyedAddressChange): Promise<AdminProposalResult> {
+  return proposeAdminChange(context, params.adminGroupId, {
+    changeType: params.action === 'add' ? ADM_ADD_REKEYED_ADDR : ADM_REMOVE_REKEYED_ADDR,
+    memberAddr: params.address.trim(),
+    memberLabel: params.label?.trim() ?? '',
+  })
+}
+
+/** What the upgrade could not carry over to the new safe: changed group IDs and custodian guards. */
+export function fetchCloneComparison(context: MigrationContext, newSafeAppId: bigint): Promise<ClonedSafeComparison | undefined> {
+  return compareClonedSafe(context.algodClient, { appId: BigInt(context.safe.appId), newSafeAppId })
+}
+
+/**
+ * Propose one of the old safe's custodian guards on the new safe. `context` is that of the old
+ * safe, and `adminGroupId` the ID the admin group has on the new one.
+ */
+export async function proposeGuardCopy(
+  context: MigrationContext,
+  params: { newSafeAppId: bigint; adminGroupId: bigint; guard: SafeGuardCloneRecord },
+): Promise<AdminProposalResult> {
+  const { newSafeAppId, adminGroupId, guard } = params
+  const newSafe = { ...context.safe, appId: Number(newSafeAppId), address: algosdk.getApplicationAddress(newSafeAppId).toString() }
+  return proposeAdminChange({ ...context, safe: newSafe }, adminGroupId, {
+    changeType: ADM_SET_GUARD,
+    targetGroupId: guard.newGroupId,
+    limitAssetId: guard.assetId,
+    guardAmount: guard.lockedAmount,
+  })
+}
+
+async function proposeAdminChange(
+  context: MigrationContext,
+  adminGroupId: bigint,
+  change: Partial<AdminChange> & Pick<AdminChange, 'changeType'>,
+): Promise<AdminProposalResult> {
   assertWalletContext(context)
 
   const senderAddress = algosdk.Address.fromString(context.activeAddress!)
@@ -123,14 +163,9 @@ export async function proposeRekeyedAddressChange(context: MigrationContext, par
 
   const status = await context.algodClient.status().do()
   const expiryRound = BigInt(status.lastRound ?? 0) + DEFAULT_EXPIRY_ROUNDS
-  const change = {
-    changeType: params.action === 'add' ? ADM_ADD_REKEYED_ADDR : ADM_REMOVE_REKEYED_ADDR,
-    memberAddr: params.address.trim(),
-    memberLabel: params.label?.trim() ?? '',
-  }
 
   const result = await appClient.send.proposeAdminChange({
-    args: adminChangeArgs(params.adminGroupId, change, expiryRound),
+    args: adminChangeArgs(adminGroupId, change, expiryRound),
     maxFee: PROPOSAL_MAX_FEE,
     coverAppCallInnerTransactionFees: true,
     populateAppCallResources: true,

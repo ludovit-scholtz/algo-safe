@@ -18,7 +18,9 @@
     "targetMigrated": "That safe has itself been migrated and can no longer act. Use its successor instead.",
     "guardsDiffer": "The new safe has custodian allowances that this safe does not. Lower or remove them first.",
     "targetOutdated": "That safe runs an older contract version than this one.",
-    "migrationStarted": "A migration of this safe has already started. Continue with that new safe instead of deploying another."
+    "migrationStarted": "A migration of this safe has already started. Continue with that new safe instead of deploying another.",
+    "guardProposalFailed": "Failed to propose the allowance on the new safe.",
+    "comparisonFailed": "Could not compare the new safe with this one."
   },
   "version": {
     "title": "Contract Version",
@@ -77,5 +79,12 @@
   },
   "service": {
     "connectWallet": "Connect a wallet before running safe migration actions."
+  },
+  "clone": {
+    "renumbered": "Some groups have a new number on the new safe. Update agents and protocols that use the old one:",
+    "missingGuards": "These custodian allowances are not on the new safe, so the custodians cannot move these assets there yet. Propose each one on the new safe:",
+    "guard": "{{group}}: {{amount}} base units of {{asset}}",
+    "proposeGuard": "Propose on new safe",
+    "openProposal": "Open proposal"
   }
 }

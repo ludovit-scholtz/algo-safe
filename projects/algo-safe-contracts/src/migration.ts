@@ -62,10 +62,20 @@ export type SafeGroupCloneRecord = {
   members: SafeMemberSeedRecord[]
 }
 
+/** A custodian allowance of the source safe, with the group ID its custodian gets on the clone. */
+export type SafeGuardCloneRecord = {
+  sourceGroupId: bigint
+  newGroupId: bigint
+  groupName: string
+  assetId: bigint
+  lockedAmount: bigint
+}
+
 export type SafeCloneConfig = {
   name: string
   groups: SafeGroupCloneRecord[]
   rekeyedAddresses: RekeyedAddressRecord[]
+  guards: SafeGuardCloneRecord[]
 }
 
 export type SafeVersionStatus = {
@@ -148,7 +158,8 @@ export async function listRekeyedAddresses(
  * privileges, and members), and the rekeyed-address registry plus the source
  * safe's own address, which the successor will control after the migration.
  * Usage counters, pending proposals, and inactive groups are intentionally not
- * cloned.
+ * cloned. Custodian guards are listed, but the contract cannot seed them: set
+ * them on the new safe by proposal, see `compareClonedSafe`.
  */
 export async function fetchSafeCloneConfig(
   algodClient: algosdk.Algodv2,
@@ -239,7 +250,22 @@ export async function fetchSafeCloneConfig(
   if (!rekeyedAddresses.some((record) => record.address === sourceAddress)) {
     rekeyedAddresses.push({ address: sourceAddress, label: `previous safe ${safe.appId}`, addedRound: 0n })
   }
-  return { name, groups, rekeyedAddresses }
+
+  const guards = (await listAssetGuards(algodClient, safe.appId)).flatMap((guard) => {
+    const index = groups.findIndex((group) => group.sourceGroupId === guard.custodianGroupId)
+    if (index === -1) return []
+    const { assetId, lockedAmount } = guard
+    return [
+      {
+        sourceGroupId: guard.custodianGroupId,
+        newGroupId: BigInt(index + 1),
+        groupName: groups[index].seed.name,
+        assetId,
+        lockedAmount,
+      },
+    ]
+  })
+  return { name, groups, rekeyedAddresses, guards }
 }
 
 export type DeployClonedSafeParams = {
@@ -478,6 +504,53 @@ export type MigrationTargetProblem =
   | 'groups-differ'
   | 'guards-differ'
 
+/** Everything that decides who can do what, in a form that can be compared. */
+function describeGroups({ groups }: SafeCloneConfig): string {
+  return JSON.stringify(groups.map(({ seed, members }) => [...Object.values(seed).map(String), ...members.map((member) => member.addr)]))
+}
+
+export type ClonedSafeComparison = {
+  /** Every cloned group with its ID on both safes. The IDs differ after a disabled or dissolved group. */
+  groups: { name: string; sourceGroupId: bigint; newGroupId: bigint }[]
+  /**
+   * Allowances the new safe has no guard for. Until an admin sets them, those
+   * custodians cannot move the asset. A guard that exists with a lower amount is
+   * left out: it may simply have been used.
+   */
+  missingGuards: SafeGuardCloneRecord[]
+}
+
+/**
+ * List what an upgrade could not carry over: changed group IDs, which agents and
+ * protocols have to be told about, and missing custodian guards. Returns
+ * undefined when the groups differ, because they can then not be matched.
+ */
+export async function compareClonedSafe(
+  algodClient: algosdk.Algodv2,
+  params: { appId: bigint | number; newSafeAppId: bigint | number },
+): Promise<ClonedSafeComparison | undefined> {
+  const [source, clone] = await Promise.all(
+    [params.appId, params.newSafeAppId].map((appId) =>
+      fetchSafeCloneConfig(algodClient, {
+        appId: BigInt(appId),
+        address: algosdk.getApplicationAddress(BigInt(appId)).toString(),
+      }),
+    ),
+  )
+  if (describeGroups(source) !== describeGroups(clone)) return undefined
+
+  // Take the IDs from the new safe itself, in case a group was disabled there too.
+  const newIdOf = (index: number) => clone.groups[index].sourceGroupId
+  return {
+    groups: source.groups.map(({ seed, sourceGroupId }, index) => ({ name: seed.name, sourceGroupId, newGroupId: newIdOf(index) })),
+    missingGuards: source.guards
+      .map((guard) => ({ ...guard, newGroupId: newIdOf(Number(guard.newGroupId) - 1) }))
+      .filter(
+        (guard) => !clone.guards.some((entry) => entry.sourceGroupId === guard.newGroupId && entry.assetId === guard.assetId),
+      ),
+  }
+}
+
 /**
  * Check that a safe can take over from another one. It must run a known contract
  * version no older than the source, have finished seeding, still control its own
@@ -512,20 +585,19 @@ export async function checkMigrationTarget(
   if (!newConfig.bootstrapped) return 'not-finalized'
   if ((await readAuthAddress(algodClient, newRef.address)) !== newRef.address) return 'already-migrated'
 
-  const [oldClone, newClone, oldGuards, newGuards] = await Promise.all([
+  const [oldClone, newClone, newGuards] = await Promise.all([
     fetchSafeCloneConfig(algodClient, oldRef),
     fetchSafeCloneConfig(algodClient, newRef),
-    listAssetGuards(algodClient, oldRef.appId),
     listAssetGuards(algodClient, newRef.appId),
   ])
-  const describe = ({ groups }: SafeCloneConfig) =>
-    JSON.stringify(groups.map(({ seed, members }) => [...Object.values(seed).map(String), ...members.map((member) => member.addr)]))
-  if (describe(oldClone) !== describe(newClone)) return 'groups-differ'
+  if (describeGroups(oldClone) !== describeGroups(newClone)) return 'groups-differ'
 
   const exceedsSource = newGuards.some((guard) => {
-    const index = newClone.groups.findIndex((group) => group.sourceGroupId === guard.custodianGroupId)
-    const sourceGroupId = oldClone.groups[index]?.sourceGroupId
-    const source = oldGuards.find((entry) => entry.custodianGroupId === sourceGroupId && entry.assetId === guard.assetId)
+    const source = oldClone.guards.find(
+      (entry) =>
+        newClone.groups[Number(entry.newGroupId) - 1].sourceGroupId === guard.custodianGroupId &&
+        entry.assetId === guard.assetId,
+    )
     return !source || guard.lockedAmount > source.lockedAmount
   })
   return exceedsSource ? 'guards-differ' : undefined

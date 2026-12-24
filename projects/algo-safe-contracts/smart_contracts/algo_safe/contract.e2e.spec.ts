@@ -38,6 +38,7 @@ import {
   algosdkTxnsToSafeTxnGroup,
   buildMigrationRekeyPayload,
   checkMigrationTarget,
+  compareClonedSafe,
   createAdminChange,
   createAppCallPayload,
   createAppCallSafeTxn,
@@ -2867,6 +2868,53 @@ describe('AlgoSafe contract', () => {
     await governAdminChange(client, 1n, mkAdminChange({ changeType: ADM_ADD_MEMBER, targetGroupId: 1n, memberAddr: second.toString() }))
     expect(await check(cloned.appId)).toBe('groups-differ')
   }, 30_000)
+
+  test('compareClonedSafe lists renumbered groups and guards missing on the clone (2026-12-23 audit, L-04)', async () => {
+    const { client, deployer, validatorAppId } = await deployAndBootstrap()
+    const algod = localnet.algorand.client.algod
+    const member = (await localnet.context.generateAccount({ initialFunds: (1).algo() })).toString()
+    await governAdminChange(client, 1n, mkAdminChange({ changeType: ADM_CREATE_GROUP, groupName: 'Retired', threshold: 1n, memberAddr: member, allowedActions: ACT_PAY }))
+    await governAdminChange(client, 1n, mkAdminChange({ changeType: ADM_SET_ACTIVE, targetGroupId: 2n, activeFlag: 0n }))
+    await governAdminChange(client, 1n, mkAdminChange({ changeType: ADM_CREATE_CUSTODIAN, groupName: 'Protocol', threshold: 1n, memberAddr: member, allowedActions: ACT_PAY }))
+    const setGuard = (safe: AlgoSafeClient, targetGroupId: bigint, limitAssetId: bigint, guardAmount: bigint) =>
+      governAdminChange(safe, 1n, mkAdminChange({ changeType: ADM_SET_GUARD, targetGroupId, limitAssetId, guardAmount }))
+    await setGuard(client, 3n, 0n, 100n)
+    await setGuard(client, 3n, 77n, 0n)
+
+    const config = await fetchSafeCloneConfig(algod, { appId: client.appId, address: client.appAddress.toString() })
+    const cloned = await deployClonedSafe({
+      algodClient: algod,
+      sender: deployer.toString(),
+      signer: algosdk.makeBasicAccountTransactionSigner(deployer),
+      validatorAppId,
+      config,
+    })
+    const compare = () => compareClonedSafe(algod, { appId: client.appId, newSafeAppId: cloned.appId })
+
+    const guard = { sourceGroupId: 3n, newGroupId: 2n, groupName: 'Protocol' }
+    const before = await compare()
+    expect(before?.groups.map((group) => [group.name, group.sourceGroupId, group.newGroupId])).toEqual([
+      [config.groups[0].seed.name, 1n, 1n],
+      ['Protocol', 3n, 2n],
+    ])
+    expect(before?.missingGuards).toHaveLength(2)
+    expect(before?.missingGuards).toEqual(
+      expect.arrayContaining([
+        { ...guard, assetId: 0n, lockedAmount: 100n },
+        { ...guard, assetId: 77n, lockedAmount: 0n },
+      ]),
+    )
+
+    // A lower amount counts as present: it may have been used.
+    const newClient = localnet.algorand.client.getTypedAppClientById(AlgoSafeClient, { appId: cloned.appId, defaultSender: deployer.addr })
+    await setGuard(newClient, 2n, 0n, 40n)
+    expect((await compare())?.missingGuards.map((entry) => entry.assetId)).toEqual([77n])
+    await setGuard(newClient, 2n, 77n, 0n)
+    expect((await compare())?.missingGuards).toEqual([])
+
+    await governAdminChange(newClient, 1n, mkAdminChange({ changeType: ADM_ADD_MEMBER, targetGroupId: 1n, memberAddr: member }))
+    expect(await compare()).toBeUndefined()
+  }, 60_000)
 
   test('findUnregisteredRekeyedAddresses reports accounts a migration would strand (2026-12-23 audit, M-01)', async () => {
     const { client } = await deployAndBootstrap()

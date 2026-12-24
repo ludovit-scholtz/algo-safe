@@ -1,5 +1,6 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useNetwork, useWallet } from '@txnlab/use-wallet-react'
+import type { SafeGuardCloneRecord } from 'algo-safe'
 import algosdk from 'algosdk'
 import { useState } from 'react'
 import { Trans, useTranslation } from 'react-i18next'
@@ -21,17 +22,21 @@ import {
 import { useSafeId } from '../lib/SafeContext'
 import {
   assertMigrationTarget,
+  fetchCloneComparison,
   fetchCooldownEndRound,
   fetchMigrationPlan,
   fetchMigrationState,
   fetchSafeRekeyedAddresses,
   fetchUnregisteredRekeyedAddresses,
   getSafeUpgradeStatus,
+  proposeGuardCopy,
   proposeMigrationRekey,
   proposeRekeyedAddressChange,
   upgradeSafeToLatest,
 } from '../services/algoSafeMigration'
 import { getIndexerConfigForNetwork } from '../utils/network/getAlgoClientConfigs'
+
+const guardKey = (guard: SafeGuardCloneRecord) => `${guard.newGroupId}-${guard.assetId}`
 
 function AddressWarning({ message, addresses, testId }: { message: string; addresses: string[]; testId: string }) {
   return (
@@ -63,6 +68,8 @@ export function SafeUpgradePage() {
   const [newLabel, setNewLabel] = useState('')
   const [existingAppId, setExistingAppId] = useState('')
   const [, setTargetRevision] = useState(0)
+  // Proposals made in this visit, so that nobody proposes the same guard twice by accident.
+  const [guardProposals, setGuardProposals] = useState<Record<string, string>>({})
   const [busy, setBusy] = useState<string | null>(null)
   const [errorMessage, setErrorMessage] = useState<string | null>(null)
   // Read per safe on every render: the page stays mounted when switching safes, and a stale
@@ -125,6 +132,15 @@ export function SafeUpgradePage() {
       return end > lastRound ? end.toString() : null
     },
   })
+
+  // Also after the migration: until an admin copies them, custodians cannot move those assets.
+  const { data: comparison, isError: comparisonFailed } = useQuery({
+    queryKey: ['clone-comparison', safeId, safe?.appId, upgradeTarget?.appId],
+    enabled: Boolean(safe && upgradeTarget),
+    // Query results may not be undefined.
+    queryFn: async () => (await fetchCloneComparison(context, BigInt(upgradeTarget!.appId))) ?? null,
+  })
+  const renumbered = comparison?.groups.filter((group) => group.sourceGroupId !== group.newGroupId) ?? []
 
   // Never offer a second clone once anything has moved: custody would be split. This relies on
   // the chain only, as this browser may not know about a clone deployed elsewhere.
@@ -230,6 +246,26 @@ export function SafeUpgradePage() {
   function handleChangeTarget() {
     clearUpgradeTarget(safeId)
     setTargetRevision((revision) => revision + 1)
+  }
+
+  async function handleCopyGuard(guard: SafeGuardCloneRecord) {
+    setErrorMessage(null)
+    if (!safe || !walletReady || !upgradeTarget || !comparison) return
+
+    try {
+      setBusy(`guard-${guardKey(guard)}`)
+      const adminGroup = comparison.groups.find((group) => group.sourceGroupId === BigInt(adminGroupId || '1'))
+      const { proposalId } = await proposeGuardCopy(context, {
+        newSafeAppId: BigInt(upgradeTarget.appId),
+        adminGroupId: adminGroup?.newGroupId ?? 1n,
+        guard,
+      })
+      setGuardProposals((proposals) => ({ ...proposals, [`${upgradeTarget.appId}-${guardKey(guard)}`]: proposalId }))
+    } catch (error) {
+      reportError(error, t('errors.guardProposalFailed'))
+    } finally {
+      setBusy(null)
+    }
   }
 
   async function handleProposeMigration() {
@@ -395,6 +431,66 @@ export function SafeUpgradePage() {
                     {t('upgrade.batchHint', { moved: migrationPlan.addresses.length, remaining: migrationPlan.remaining.length })}
                   </p>
                 )}
+              </div>
+            )}
+            {upgradeTarget && !isMigrated && comparison === null && (
+              <p className="text-sm text-warn" data-test-id="clone-groups-differ">
+                {t('errors.groupsDiffer')}
+              </p>
+            )}
+            {upgradeTarget && comparisonFailed && <p className="text-sm text-warn">{t('errors.comparisonFailed')}</p>}
+            {upgradeTarget && renumbered.length > 0 && (
+              <div className="text-sm text-warn" data-test-id="renumbered-groups">
+                <p>{t('clone.renumbered')}</p>
+                <ul className="list-disc pl-5">
+                  {renumbered.map((group) => (
+                    <li key={group.sourceGroupId.toString()}>
+                      {group.name}: {group.sourceGroupId.toString()} → {group.newGroupId.toString()}
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            )}
+            {upgradeTarget && comparison && comparison.missingGuards.length > 0 && (
+              <div className="text-sm text-warn" data-test-id="missing-guards">
+                <p>{t('clone.missingGuards')}</p>
+                <ul className="space-y-1">
+                  {comparison.missingGuards.map((guard) => {
+                    const proposalId = guardProposals[`${upgradeTarget.appId}-${guardKey(guard)}`]
+                    return (
+                      <li key={guardKey(guard)} className="flex flex-wrap items-center gap-3">
+                        <span>
+                          {t('clone.guard', {
+                            group: guard.groupName,
+                            asset: guard.assetId === 0n ? 'ALGO' : `ASA ${guard.assetId}`,
+                            amount: guard.lockedAmount.toString(),
+                          })}
+                        </span>
+                        {proposalId ? (
+                          <Button
+                            type="button"
+                            variant="ghost"
+                            onClick={() =>
+                              navigate(`/safe/${normalizeNetworkId(activeNetwork)}-${upgradeTarget.appId}/proposals/${proposalId}`)
+                            }
+                          >
+                            {t('clone.openProposal')}
+                          </Button>
+                        ) : (
+                          <Button
+                            type="button"
+                            variant="ghost"
+                            disabled={busy !== null || !walletReady}
+                            onClick={() => void handleCopyGuard(guard)}
+                            data-test-id="copy-guard"
+                          >
+                            {t('clone.proposeGuard')}
+                          </Button>
+                        )}
+                      </li>
+                    )
+                  })}
+                </ul>
               </div>
             )}
             {!upgradeTarget && migrationState && !isMigrated && (
