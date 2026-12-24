@@ -23,6 +23,6 @@ export function mapStatus(
   return proposal.status === STATUS_READY ? 'ready' : 'pending'
 }
 
-/** Translation key for a failed approval. The contract rejects one when transactions were added after the page loaded. */
-export const approveErrorKey = (error: unknown) =>
-  String(error).includes('payload changed since review') ? 'detail.toasts.payloadChanged' : 'detail.toasts.approveFailed'
+/** Translation key for a failed approval or execution. Both are refused when the contents changed after the page loaded. */
+export const reviewErrorKey = (error: unknown, fallback: 'approveFailed' | 'executionFailed') =>
+  `detail.toasts.${String(error).includes('payload changed since review') ? 'payloadChanged' : fallback}` as const

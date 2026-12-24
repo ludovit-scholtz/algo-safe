@@ -146,7 +146,7 @@
     "signatures_other": "{{count}} aláírás",
     "toasts": {
       "approved": "A javaslat jóváhagyva",
-      "payloadChanged": "A javaslat az oldal betöltése után megváltozott. Jóváhagyás előtt tekintse át újra.",
+      "payloadChanged": "A javaslat az oldal betöltése után megváltozott. Nézze át újra.",
       "approveFailed": "A jóváhagyás sikertelen",
       "cancelled": "A javaslat visszavonva",
       "cancelFailed": "A visszavonás sikertelen",

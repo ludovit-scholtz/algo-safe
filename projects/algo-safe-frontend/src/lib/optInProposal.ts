@@ -62,7 +62,7 @@ export async function proposeAssetOptIn(params: {
       note: params.note ?? 'Opt in to EURD',
     }),
   ])
-  const payload = payloadForVersion(latestPayload, clientVersion) as unknown as never[]
+  const payload = payloadForVersion(latestPayload, clientVersion, safeAddress) as unknown as never[]
 
   const result = await appClient.send.proposeTransactionGroup({
     // Same union-intersection issue as the payload cast above — narrow cast.

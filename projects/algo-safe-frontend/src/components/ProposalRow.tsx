@@ -13,7 +13,7 @@ export function ProposalRow({
   p: Proposal
   safeId: string
   onApprove?: (p: Proposal) => void
-  onExecute?: (id: string) => void
+  onExecute?: (proposal: Proposal) => void
 }) {
   const { t } = useTranslation('proposals')
   const nav = useNavigate()
@@ -41,7 +41,7 @@ export function ProposalRow({
             {t('row.approve')}
           </Button>
         )}
-        {canExecute && onExecute && <Button onClick={() => onExecute(p.id)}>{t('row.execute')}</Button>}
+        {canExecute && onExecute && <Button onClick={() => onExecute(p)}>{t('row.execute')}</Button>}
       </div>
     </div>
   )

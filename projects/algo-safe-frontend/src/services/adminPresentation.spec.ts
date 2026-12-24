@@ -200,13 +200,15 @@ describe('payloadForVersion', () => {
 
   it('leaves out the sender only for contracts before v1.5.0', () => {
     const entry = payment(algoSafe.ZERO_ADDR)
-    expect(payloadForVersion([entry], algoSafe.LATEST_CONTRACT_HASH)).toEqual([entry])
-    const [converted] = payloadForVersion([entry], SENDERLESS) as [bigint, Uint8Array][]
+    expect(payloadForVersion([entry], algoSafe.LATEST_CONTRACT_HASH, SAFE)).toEqual([entry])
+    const [converted] = payloadForVersion([entry], SENDERLESS, SAFE) as [bigint, Uint8Array][]
     expect(converted[1].length).toBe(entry[1].length - 32)
     expect(addMissingSender(converted)).toEqual(entry)
+    // WalletConnect requests name the safe itself.
+    expect(payloadForVersion([payment(SAFE)], SENDERLESS, SAFE)).toEqual([converted])
   })
 
   it('refuses another sender, which those contracts would ignore', () => {
-    expect(() => payloadForVersion([payment(other)], SENDERLESS)).toThrow()
+    expect(() => payloadForVersion([payment(other)], SENDERLESS, SAFE)).toThrow()
   })
 })

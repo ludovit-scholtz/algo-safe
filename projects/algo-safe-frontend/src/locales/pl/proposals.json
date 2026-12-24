@@ -150,7 +150,7 @@
     "signatures_other": "{{count}} podpisu",
     "toasts": {
       "approved": "Wniosek został zatwierdzony",
-      "payloadChanged": "Ten wniosek zmienił się po załadowaniu strony. Sprawdź go ponownie przed zatwierdzeniem.",
+      "payloadChanged": "Ten wniosek zmienił się po wczytaniu strony. Sprawdź go ponownie.",
       "approveFailed": "Nie udało się zatwierdzić",
       "cancelled": "Wniosek został anulowany",
       "cancelFailed": "Nie udało się anulować",

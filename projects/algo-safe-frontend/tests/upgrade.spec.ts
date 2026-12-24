@@ -30,6 +30,9 @@ const algodClient = new algosdk.Algodv2(TOKEN, ALGOD_SERVER, ALGOD_PORT)
 const approve = async (context: Parameters<typeof approveLiveProposal>[0], proposalId: string) =>
   approveLiveProposal(context, await fetchLiveProposal(context, proposalId))
 
+const execute = async (context: Parameters<typeof executeLiveProposal>[0], proposalId: string) =>
+  executeLiveProposal(context, await fetchLiveProposal(context, proposalId))
+
 async function localnetAvailable() {
   try {
     await algodClient.status().do()
@@ -171,7 +174,7 @@ test.describe('Safe upgrade (LocalNet)', () => {
     for (const action of ['add', 'remove'] as const) {
       const change = await proposeRekeyedAddressChange(adminOneContext, { adminGroupId: 1n, action, address: external, label: 'ops' })
       await approve(adminTwoContext, change.proposalId)
-      await executeLiveProposal(adminOneContext, change.proposalId)
+      await execute(adminOneContext, change.proposalId)
       const registered = (await fetchSafeRekeyedAddresses(adminOneContext)).map((record) => record.address)
       expect(registered.includes(external)).toBe(action === 'add')
     }
@@ -188,7 +191,7 @@ test.describe('Safe upgrade (LocalNet)', () => {
         suppressLog: true,
       })
       await approve(adminTwoContext, proposal.return!.toString())
-      await executeLiveProposal(adminOneContext, proposal.return!.toString())
+      await execute(adminOneContext, proposal.return!.toString())
     }
     const expectedGaps = {
       renumbered: [{ name: 'Protocol', oldId: 3n, newId: 2n }],
@@ -215,10 +218,10 @@ test.describe('Safe upgrade (LocalNet)', () => {
     expect(proposalId).not.toBe('')
 
     // Not executable yet: only the proposer's auto-approval (1 of 2).
-    await expect(executeLiveProposal(adminOneContext, proposalId)).rejects.toThrow()
+    await expect(execute(adminOneContext, proposalId)).rejects.toThrow()
 
     await approve(adminTwoContext, proposalId)
-    const executed = await executeLiveProposal(adminOneContext, proposalId)
+    const executed = await execute(adminOneContext, proposalId)
     expect(executed.proposal.status).toBe('executed')
 
     for (const external of externals) {
@@ -258,7 +261,7 @@ test.describe('Safe upgrade (LocalNet)', () => {
       suppressLog: true,
     })
     await approve(secondContext(adminTwo), guardProposal.return!.toString())
-    await executeLiveProposal(secondContext(adminOne), guardProposal.return!.toString())
+    await execute(secondContext(adminOne), guardProposal.return!.toString())
     expect(await fetchUpgradeGaps(adminOneContext, upgrade.appId)).toEqual({ ...expectedGaps, guards: [] })
 
     const secondUpgrade = await upgradeSafeToLatest(secondContext(adminOne))
@@ -273,7 +276,7 @@ test.describe('Safe upgrade (LocalNet)', () => {
       while ((await algodClient.status().do()).lastRound + 1n < cooldownEnd) {
         await algorand.send.payment({ sender: dispenser.addr, receiver: dispenser.addr, amount: microAlgo(0n), note: `${Math.random()}`, suppressLog: true })
       }
-      await executeLiveProposal(secondContext(adminOne), migration.proposalId)
+      await execute(secondContext(adminOne), migration.proposalId)
     }
     for (const address of [oldSafe.address, secondSafe.address, ...externals.map((external) => external.addr.toString())]) {
       const account = await algodClient.accountInformation(address).do()

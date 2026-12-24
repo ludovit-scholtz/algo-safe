@@ -3,7 +3,7 @@ import { useSnackbar } from 'notistack'
 import { useTranslation } from 'react-i18next'
 import { useSafeId } from '../lib/SafeContext'
 import { useProposals, useApproveProposal, useExecuteProposal } from '../hooks'
-import { approveErrorKey } from '../services/proposalStatus'
+import { reviewErrorKey } from '../services/proposalStatus'
 import { ProposalRow } from '../components/ProposalRow'
 import { Card } from '../components/ui/Card'
 import { Skeleton } from '../components/ui/Skeleton'
@@ -37,11 +37,14 @@ export function ProposalsPage() {
               onApprove={(proposal) =>
                 approve.mutate(proposal, {
                   onSuccess: () => enqueueSnackbar(t('detail.toasts.approved'), { variant: 'success' }),
-                  onError: (error) => enqueueSnackbar(t(approveErrorKey(error)), { variant: 'error' }),
+                  onError: (error) => enqueueSnackbar(t(reviewErrorKey(error, 'approveFailed')), { variant: 'error' }),
                 })
               }
-              onExecute={(id) =>
-                execute.mutate({ id }, { onError: () => enqueueSnackbar(t('detail.toasts.executionFailed'), { variant: 'error' }) })
+              onExecute={(proposal) =>
+                execute.mutate(
+                  { proposal },
+                  { onError: (error) => enqueueSnackbar(t(reviewErrorKey(error, 'executionFailed')), { variant: 'error' }) },
+                )
               }
             />
           ))}

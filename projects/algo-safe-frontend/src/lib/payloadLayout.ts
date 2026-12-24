@@ -36,17 +36,18 @@ export function addMissingSender([txType, rawData]: EnvelopeTuple): EnvelopeTupl
   return toSafeTxnTuple(createAssetSafeTxn({ sender: ZERO_ADDR, xferAsset, assetReceiver, assetAmount, hasClose, assetCloseTo, note }))
 }
 
-function removeSender([txType, data]: EnvelopeTuple): EnvelopeTuple {
+function removeSender([txType, data]: EnvelopeTuple, safeAddress: string): EnvelopeTuple {
   if (txType !== TX_PAYMENT && txType !== TX_ASSET) return [txType, data]
   const txn = txType === TX_PAYMENT ? decodePaymentTxn(data) : decodeAssetTxn(data)
   // The contract would spend from the safe instead.
-  if (txn.sender !== ZERO_ADDR) throw new Error(i18n.t('proposals:service.errors.senderUnsupported') as string)
+  if (txn.sender !== ZERO_ADDR && txn.sender !== safeAddress)
+    throw new Error(i18n.t('proposals:service.errors.senderUnsupported') as string)
   return 'receiver' in txn
     ? [txType, PAYMENT_CODEC.encode([txn.receiver, txn.amount, txn.hasClose, txn.closeRemainderTo, txn.note])]
     : [txType, ASSET_CODEC.encode([txn.xferAsset, txn.assetReceiver, txn.assetAmount, txn.hasClose, txn.assetCloseTo, txn.note])]
 }
 
 /** Our builders always write the current layout; contracts before v1.5.0 would misread it. */
-export function payloadForVersion(payload: readonly unknown[], version: string | undefined): readonly unknown[] {
-  return hasSenderlessPayloads(version) ? payload.map((entry) => removeSender(entry as EnvelopeTuple)) : payload
+export function payloadForVersion(payload: readonly unknown[], version: string | undefined, safeAddress: string): readonly unknown[] {
+  return hasSenderlessPayloads(version) ? payload.map((entry) => removeSender(entry as EnvelopeTuple, safeAddress)) : payload
 }

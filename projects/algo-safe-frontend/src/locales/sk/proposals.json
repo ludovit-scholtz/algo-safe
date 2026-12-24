@@ -150,7 +150,7 @@
     "signatures_other": "{{count}} podpisov",
     "toasts": {
       "approved": "Návrh bol schválený",
-      "payloadChanged": "Tento návrh sa po načítaní stránky zmenil. Pred schválením ho znova skontrolujte.",
+      "payloadChanged": "Tento návrh sa po načítaní stránky zmenil. Skontrolujte ho znova.",
       "approveFailed": "Schválenie zlyhalo",
       "cancelled": "Návrh bol zrušený",
       "cancelFailed": "Zrušenie zlyhalo",

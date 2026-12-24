@@ -110,7 +110,8 @@ for (const hash of CONTRACT_HASHES) {
 
     if (!(await fetchLiveProposal(context, '1')).userHasApproved) await approveLiveProposal(context, await fetchLiveProposal(context, '1'))
     const before = await algodClient.accountInformation(receiver).do()
-    await executeLiveProposal(context, '1')
+    await expect(executeLiveProposal(context, { ...listed[2], description: 'something else' })).rejects.toThrow('changed since review')
+    await executeLiveProposal(context, await fetchLiveProposal(context, '1'))
     expect((await algodClient.accountInformation(receiver).do()).amount - before.amount).toBe(100_000n)
     expect((await cancelLiveProposal(context, '2')).status).toBe('cancelled')
     expect((await fetchLiveProposals(context)).map((p) => p.status)).toEqual([listed[0].status, 'cancelled', 'executed'])

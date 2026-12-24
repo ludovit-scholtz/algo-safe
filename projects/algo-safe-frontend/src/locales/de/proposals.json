@@ -146,7 +146,7 @@
     "signatures_other": "{{count}} Signaturen",
     "toasts": {
       "approved": "Vorschlag genehmigt",
-      "payloadChanged": "Dieser Vorschlag wurde nach dem Laden der Seite geändert. Prüfen Sie ihn erneut, bevor Sie ihn genehmigen.",
+      "payloadChanged": "Dieser Vorschlag wurde nach dem Laden der Seite geändert. Prüfen Sie ihn erneut.",
       "approveFailed": "Genehmigung fehlgeschlagen",
       "cancelled": "Vorschlag abgebrochen",
       "cancelFailed": "Abbruch fehlgeschlagen",

@@ -651,6 +651,16 @@ export async function deriveAdminChangePresentation(
   throw new Error(`Unknown admin change type ${change.changeType}`)
 }
 
+const REREAD_DELAY_MS = 1000
+
+/** Reads a missing box once more: a node that lags behind does not have the newest boxes yet. */
+async function readWithRetry<T>(read: () => Promise<T | undefined>): Promise<T | undefined> {
+  const value = await read()
+  if (value !== undefined) return value
+  await new Promise((resolve) => setTimeout(resolve, REREAD_DELAY_MS))
+  return read()
+}
+
 // Since v1.2.0 payloads are read from their boxes, keyed by slot (1..numPayloads). Older contracts have a getter.
 async function fetchTransactionGroupPayloads(
   { client, approveArgCount }: SafeClient,
@@ -671,9 +681,10 @@ async function fetchTransactionGroupPayloads(
   }
 
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  const chunks = await Promise.all(slots.map((slot) => readTransactionGroup(client as any, proposalId, slot)))
+  const chunks = await Promise.all(slots.map((slot) => readWithRetry(() => readTransactionGroup(client as any, proposalId, slot))))
   const txns = chunks.flatMap((chunk) => (chunk ?? []) as TxTuple[])
-  // A node that lags behind can miss a chunk that was just added. Before v1.7.0 there is no count to compare with.
+  // Before v1.7.0 there is no count to compare with, so an empty slot cannot be told from a chunk that is not visible
+  // yet. Only scripts leave a slot empty. Refuse both, rather than show an incomplete payload as complete.
   if (totalTxns === undefined ? chunks.includes(undefined) : BigInt(txns.length) !== totalTxns) throw new Error('Incomplete payload')
   return txns
 }
@@ -714,7 +725,7 @@ async function hydrateProposal(
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const client = safeClient.client as any
   // The type is the latest struct; older contracts lack its newer fields.
-  const contractProposal = await readProposal(client, proposalId)
+  const contractProposal = await readWithRetry(() => readProposal(client, proposalId))
   if (!contractProposal) return undefined
   // Only open proposals are checked; contracts before v1.4.0 have no epoch.
   const epochAtCreation = contractProposal.status <= STATUS_READY ? contractProposal.epochAtCreation : undefined
@@ -816,6 +827,14 @@ export type ReviewedProposal = Pick<Proposal, 'id' | 'payloadVersion' | 'title' 
 const reviewedText = ({ payloadVersion, title, description, txPreview }: ReviewedProposal) =>
   JSON.stringify([payloadVersion, title, description, txPreview], (_key, value) => (typeof value === 'bigint' ? value.toString() : value))
 
+/** Compares the live contents with what the signer was shown, just before sending. */
+async function assertUnchanged(context: ProposalContext, reviewed: ReviewedProposal) {
+  const live = await fetchLiveProposal(context, reviewed.id)
+  if (reviewed.unreadable || live.unreadable || reviewedText(live) !== reviewedText(reviewed)) {
+    throw new Error('payload changed since review')
+  }
+}
+
 /**
  * Approves exactly what the signer was shown. The contract rejects the approval if the live payload version differs
  * from the one sent. The contents are also read once more: a node that lagged behind when the page loaded can have
@@ -823,10 +842,7 @@ const reviewedText = ({ payloadVersion, title, description, txPreview }: Reviewe
  */
 export async function approveLiveProposal(context: ProposalContext, reviewed: ReviewedProposal) {
   assertWalletContext(context)
-  const live = await fetchLiveProposal(context, reviewed.id)
-  if (reviewed.unreadable || live.unreadable || reviewedText(live) !== reviewedText(reviewed)) {
-    throw new Error('payload changed since review')
-  }
+  await assertUnchanged(context, reviewed)
   const proposalId = reviewed.id
   const { client, approveArgCount } = await buildAppClient(context)
   const args = [
@@ -925,7 +941,7 @@ export async function proposeLiveTransactionGroup(
   const result = await (client.send as any).proposeTransactionGroup({
     args: {
       groupId: params.groupId,
-      payload: payloadForVersion(params.payload, clientVersion),
+      payload: payloadForVersion(params.payload, clientVersion, context.safe.address),
       expiryRound,
       execute: executeNow,
       ensureBudgetValue: executeNow ? EXECUTION_ENSURE_BUDGET : 0n,
@@ -965,7 +981,7 @@ export async function prepareTransactionGroupSignature(
   const built = await (client.createTransaction as any).proposeTransactionGroup({
     args: {
       groupId: params.groupId,
-      payload: payloadForVersion(params.payload, clientVersion),
+      payload: payloadForVersion(params.payload, clientVersion, context.safe.address),
       expiryRound,
       execute: false,
       ensureBudgetValue: 0n,
@@ -982,18 +998,17 @@ export async function prepareTransactionGroupSignature(
   return { signedTxns, txId: unsignedTxns[unsignedTxns.length - 1].txID() }
 }
 
+/** Executes what the signer was shown. Up to v1.2.0 members can add transactions even after others approved. */
 export async function executeLiveProposal(
   context: ProposalContext,
-  proposalId: string,
+  reviewed: ReviewedProposal,
   lifecycle?: ExecuteProposalLifecycle,
 ): Promise<ExecuteProposalResult> {
   assertWalletContext(context)
+  await assertUnchanged(context, reviewed)
+  const proposalId = reviewed.id
   const { client, approveArgCount } = await buildAppClient(context)
   const proposalIdValue = BigInt(proposalId)
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  if (!(await readProposal(client as any, proposalIdValue))) {
-    throw new Error(tr('service.errors.proposalNotFound', { id: proposalId }))
-  }
   const takesBudget = approveArgCount > 1
   const submissionParams = {
     method: takesBudget ? METHOD_EXECUTE_PROPOSAL_WITH_BUDGET : METHOD_EXECUTE_PROPOSAL,

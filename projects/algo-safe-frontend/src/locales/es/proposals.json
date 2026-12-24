@@ -148,7 +148,7 @@
     "signatures_other": "{{count}} firmas",
     "toasts": {
       "approved": "Propuesta aprobada",
-      "payloadChanged": "Esta propuesta cambió después de cargar la página. Revísela de nuevo antes de aprobarla.",
+      "payloadChanged": "Esta propuesta cambió después de cargar la página. Revísela de nuevo.",
       "approveFailed": "No se pudo aprobar",
       "cancelled": "Propuesta cancelada",
       "cancelFailed": "No se pudo cancelar",

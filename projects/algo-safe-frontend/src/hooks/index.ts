@@ -16,7 +16,7 @@ import {
 } from '../services/algoSafeProposals'
 import type { CreateSafeInput, PolicyChangeInput, Proposal, RegisterAgentInput } from '../services/types'
 
-type ExecuteProposalInput = { id: string } & ExecuteProposalLifecycle
+type ExecuteProposalInput = { proposal: Proposal } & ExecuteProposalLifecycle
 
 export const useSafes = () => {
   const { safe } = useServices()
@@ -178,11 +178,12 @@ export function useExecuteProposal() {
   const { algodClient, activeAddress, transactionSigner } = useWallet()
   const qc = useQueryClient()
   return useMutation({
-    mutationFn: ({ id, onSubmitted, onConfirmed }: ExecuteProposalInput) =>
-      executeLiveProposal({ algodClient, safe: safe!, activeAddress, transactionSigner }, id, { onSubmitted, onConfirmed }),
-    onSuccess: (_d, variables) => {
+    mutationFn: ({ proposal, onSubmitted, onConfirmed }: ExecuteProposalInput) =>
+      executeLiveProposal({ algodClient, safe: safe!, activeAddress, transactionSigner }, proposal, { onSubmitted, onConfirmed }),
+    // Also after a failure: it is refused when the contents changed, and the signer must then see the new ones.
+    onSettled: (_d, _e, { proposal }) => {
       qc.invalidateQueries({ queryKey: ['proposals', safeId] })
-      qc.invalidateQueries({ queryKey: ['proposal', safeId, variables.id] })
+      qc.invalidateQueries({ queryKey: ['proposal', safeId, proposal.id] })
       qc.invalidateQueries({ queryKey: ['signer-groups', safeId] })
       qc.invalidateQueries({ queryKey: ['safe-holdings', safeId] })
       qc.invalidateQueries({ queryKey: ['assets', safeId] })

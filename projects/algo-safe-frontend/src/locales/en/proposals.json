@@ -146,7 +146,7 @@
     "signatures_other": "{{count}} signatures",
     "toasts": {
       "approved": "Proposal approved",
-      "payloadChanged": "This proposal changed after the page loaded. Review it again before you approve.",
+      "payloadChanged": "This proposal changed after the page loaded. Review it again.",
       "approveFailed": "Failed to approve",
       "cancelled": "Proposal cancelled",
       "cancelFailed": "Failed to cancel",

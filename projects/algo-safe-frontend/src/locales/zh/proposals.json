@@ -144,7 +144,7 @@
     "signatures_other": "{{count}} 个签名",
     "toasts": {
       "approved": "提案已批准",
-      "payloadChanged": "页面加载后此提案已更改。请在批准前重新审核。",
+      "payloadChanged": "此提案在页面加载后发生了更改。请重新审核。",
       "approveFailed": "批准失败",
       "cancelled": "提案已取消",
       "cancelFailed": "取消失败",
