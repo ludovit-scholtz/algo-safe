@@ -3,7 +3,8 @@
 /**
  * check-program-size — CI gate for the AlgoSafe approval program (audit C-01).
  *
- * The AVM hard ceiling is 8 192 bytes (MaxExtraAppProgramPages=3 → 4 × 2 048).
+ * 8 192 bytes (4 pages of 2 048) is the most a program can have without the
+ * surcharge consensus v43 introduced for larger ones, so we keep it as our ceiling.
  * This script fails the build when the compiled approval program exceeds
  * MAX_ALLOWED_BYTES, so size creep is caught in the PR that introduces it
  * instead of at deploy time.
@@ -12,7 +13,7 @@
 import * as fs from 'fs'
 import * as path from 'path'
 
-const AVM_CEILING = 8192
+const SURCHARGE_FREE_CEILING = 8192
 // 5% margin target per the 2026-07-12 audit recommendation.
 const MAX_ALLOWED_BYTES = 7800
 
@@ -26,7 +27,7 @@ if (!approvalBase64) {
 }
 
 const size = Buffer.from(approvalBase64, 'base64').length
-const line = `AlgoSafe approval program: ${size} bytes (gate ${MAX_ALLOWED_BYTES}, AVM ceiling ${AVM_CEILING}, margin ${AVM_CEILING - size})`
+const line = `AlgoSafe approval program: ${size} bytes (gate ${MAX_ALLOWED_BYTES}, surcharge-free ceiling ${SURCHARGE_FREE_CEILING}, margin ${SURCHARGE_FREE_CEILING - size})`
 
 if (size > MAX_ALLOWED_BYTES) {
   console.error(`check-program-size: FAIL — ${line}`)

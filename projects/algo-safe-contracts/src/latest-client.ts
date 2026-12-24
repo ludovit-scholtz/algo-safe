@@ -9,7 +9,7 @@ export {
   ProposalFromTuple,
   RekeyedAddressFromTuple,
   SignerGroupFromTuple,
-} from '../clients/2899ba05fbe1f37d70901089151895ff48af1a64c8b919a66e4739977c788b48/AlgoSafeClient'
+} from '../clients/bc204fa9250243b996cf08373335d1f8976563347fa94cc821069ba7966c9e11/AlgoSafeClient'
 
 export type {
   AdminChange,
@@ -42,4 +42,4 @@ export type {
   Proposal,
   RekeyedAddress,
   SignerGroup,
-} from '../clients/2899ba05fbe1f37d70901089151895ff48af1a64c8b919a66e4739977c788b48/AlgoSafeClient'
+} from '../clients/bc204fa9250243b996cf08373335d1f8976563347fa94cc821069ba7966c9e11/AlgoSafeClient'

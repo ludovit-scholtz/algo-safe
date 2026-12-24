@@ -161,7 +161,7 @@ createApplication:
     app_global_put
     // smart_contracts/algo_safe/contract.algo.ts:357
     // version = GlobalState<string>({ key: 'ver' })
-    pushbytess "ver" "BIATEC-ALGO-SAFE-v3.6.1" // "ver", "BIATEC-ALGO-SAFE-v3.6.1"
+    pushbytess "ver" "BIATEC-ALGO-SAFE-v3.7.0" // "ver", "BIATEC-ALGO-SAFE-v3.7.0"
     // smart_contracts/algo_safe/contract.algo.ts:418
     // this.version.value = CONTRACT_VERSION
     app_global_put
@@ -3003,7 +3003,7 @@ _executeProposalInternal_while_top@97:
     // smart_contracts/algo_safe/contract.algo.ts:1217
     // assert(numAccounts <= MAX_APP_ACCOUNTS, 'too many accounts')
     dig 2
-    pushint 4 // 4
+    intc_2 // 8
     <=
     assert // too many accounts
     // smart_contracts/algo_safe/contract.algo.ts:1218

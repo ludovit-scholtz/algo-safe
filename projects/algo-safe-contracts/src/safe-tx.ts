@@ -33,7 +33,7 @@ export type AppCallPayload = {
   appId: bigint
   onCompletion: bigint // OnApplicationComplete code: 0 NoOp, 1 OptIn, 2 CloseOut, 3 ClearState, 5 Delete (4/Update unsupported)
   appArgs: Uint8Array[] // up to 16, total length <= 2048 bytes
-  accounts: string[] // up to 4 foreign accounts
+  accounts: string[] // up to 8 foreign accounts
   foreignApps: bigint[] // up to 8 foreign apps
   foreignAssets: bigint[] // up to 8 foreign assets
   note: string
