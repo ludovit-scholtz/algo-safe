@@ -15,6 +15,7 @@
     "blocked": "blockiert",
     "rejected": "abgelehnt",
     "expired": "abgelaufen",
+    "invalidated": "ungültig",
     "cancelled": "abgebrochen",
     "active": "aktiv",
     "pending_review": "wartet auf Prüfung",

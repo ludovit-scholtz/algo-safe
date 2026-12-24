@@ -6,6 +6,7 @@
     "executed": "executed",
     "rejected": "rejected",
     "expired": "expired",
+    "invalidated": "invalidated",
     "blocked": "blocked",
     "cancelled": "cancelled"
   },

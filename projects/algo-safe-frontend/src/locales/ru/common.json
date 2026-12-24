@@ -15,6 +15,7 @@
     "blocked": "заблокировано",
     "rejected": "отклонено",
     "expired": "истекло",
+    "invalidated": "аннулировано",
     "cancelled": "отменено",
     "active": "активно",
     "pending_review": "ожидает проверки",

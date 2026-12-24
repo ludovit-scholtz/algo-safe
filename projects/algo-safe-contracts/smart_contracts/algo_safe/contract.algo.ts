@@ -151,7 +151,7 @@ const ADM_REMOVE_GUARD: uint64 = Uint64(14) // delete guard; decrements group.gu
 
 const DAY_SECONDS: uint64 = Uint64(86400)
 const MONTH_SECONDS: uint64 = Uint64(2592000)
-const CONTRACT_VERSION = 'BIATEC-ALGO-SAFE-v3.5.0'
+const CONTRACT_VERSION = 'BIATEC-ALGO-SAFE-v3.6.1'
 
 // ---------------------------------------------------------------------------
 // Stored record types
@@ -167,9 +167,10 @@ const CONTRACT_VERSION = 'BIATEC-ALGO-SAFE-v3.5.0'
  * cooldownRounds: minimum rounds between successive executions. The first-ever
  * execution is exempt (lastExecutionRound === 0 is the "never executed" sentinel).
  *
- * membershipEpoch: increments on every _adminRemoveMember call. Proposals snapshot
+ * membershipEpoch: increments on every _adminRemoveMember call and whenever the
+ * group is deactivated (2026-12-23 audit L-02). Proposals snapshot
  * this value at creation; approveProposal and executeProposal both assert it hasn't
- * changed — removing a member invalidates all pending approvals.
+ * changed — both events invalidate all pending approvals for good.
  */
 type SignerGroup = {
   name: string
@@ -1398,7 +1399,13 @@ export class AlgoSafe extends Contract {
           this.activePrivGroupCount.value = this.activePrivGroupCount.value + Uint64(1)
         }
       }
-      group.active = willBeActive ? Uint64(1) : Uint64(0)
+      // 2026-12-23 L-02: strand pending proposals, or reactivating the group would
+      // revive approvals that the deactivation was meant to stop. Adds 1 only when going
+      // from active (1) to inactive (0). Written without a branch on purpose: one more
+      // `if` here made the CI TEAL scan run out of memory.
+      const active: uint64 = willBeActive ? Uint64(1) : Uint64(0)
+      group.membershipEpoch = group.membershipEpoch + (group.active & (active ^ Uint64(1)))
+      group.active = active
       this.groups(change.targetGroupId).value = clone(group)
       emit<GroupUpdated>({ groupId: change.targetGroupId })
     } else if (change.changeType === ADM_CREATE_CUSTODIAN) {

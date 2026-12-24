@@ -15,6 +15,7 @@
     "blocked": "blokkolva",
     "rejected": "elutasítva",
     "expired": "lejárt",
+    "invalidated": "érvénytelen",
     "cancelled": "visszavonva",
     "active": "aktív",
     "pending_review": "felülvizsgálatra vár",

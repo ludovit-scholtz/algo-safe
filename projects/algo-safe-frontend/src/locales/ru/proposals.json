@@ -6,6 +6,7 @@
     "executed": "выполнено",
     "rejected": "отклонено",
     "expired": "истекло",
+    "invalidated": "аннулировано",
     "blocked": "заблокировано",
     "cancelled": "отменено"
   },

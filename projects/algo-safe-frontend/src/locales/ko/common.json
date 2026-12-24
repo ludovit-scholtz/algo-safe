@@ -15,6 +15,7 @@
     "blocked": "차단됨",
     "rejected": "거부됨",
     "expired": "만료됨",
+    "invalidated": "무효화됨",
     "cancelled": "취소됨",
     "active": "활성",
     "pending_review": "검토 대기",

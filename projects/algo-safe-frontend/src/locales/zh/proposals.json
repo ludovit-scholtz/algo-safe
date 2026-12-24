@@ -6,6 +6,7 @@
     "executed": "已执行",
     "rejected": "已拒绝",
     "expired": "已过期",
+    "invalidated": "已失效",
     "blocked": "已阻止",
     "cancelled": "已取消"
   },
