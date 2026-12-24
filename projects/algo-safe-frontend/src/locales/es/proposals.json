@@ -185,6 +185,7 @@
     "mismatchTitle": "El selector del método no coincide con la especificación de este contrato",
     "mismatchBody": "El bytecode de esta aplicación está verificado (hash <code>{{hash}}</code>), pero el selector de método <code>{{selector}}</code> usado en esta llamada no coincide con ningún método de su especificación ARC-56 publicada. No dé por hecho que esta llamada hace lo que afirma cualquier descripción en otro lugar.",
     "knownMethods": "Métodos conocidos de este contrato: {{methods}}",
+    "rawTitle": "Datos sin procesar de la llamada",
     "verifiedTitle": "Verificado: {{method}}(...)",
     "verifiedBody": "Coincide con la especificación ARC-56 publicada para el bytecode exacto de este contrato (hash <code>{{hash}}</code>)."
   },
@@ -221,7 +222,6 @@
     "cooldown_other": "{{count}} rondas",
     "noCooldown": "sin periodo de enfriamiento",
     "newAsset": "nuevo activo",
-    "assetNumber": "activo {{id}}",
     "tx": {
       "paySummary": "Enviar {{amount}} ALGO a {{receiver}}",
       "paySummaryRekeyed": "Enviar {{amount}} ALGO a {{receiver}} desde la cuenta con rekey {{sender}}",

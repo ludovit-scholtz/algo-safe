@@ -284,30 +284,23 @@ function decodeStrict<T>(data: Uint8Array, decode: (data: Uint8Array) => T, enco
   return value
 }
 
-// Before v1.5.0 payments and asset transfers had no `sender` field.
+// The first envelope contracts (before v1.5.0) had no `sender` field in payments and asset transfers.
 const SENDERLESS_PAYMENT_CODEC = algosdk.ABIType.from('(address,uint64,uint64,address,string)')
 const SENDERLESS_ASSET_CODEC = algosdk.ABIType.from('(uint64,address,uint64,uint64,address,string)')
 
-function decodePayment(data: Uint8Array) {
-  try {
-    return decodeStrict(data, decodePaymentTxn, createPaymentSafeTxn)
-  } catch {
-    const fields = SENDERLESS_PAYMENT_CODEC.decode(data) as [string, bigint, bigint, string, string]
-    if (!sameBytes(SENDERLESS_PAYMENT_CODEC.encode(fields), data)) throw new Error('Unexpected payload encoding')
-    const [receiver, amount, hasClose, closeRemainderTo, note] = fields
-    return { sender: ZERO_ADDR, receiver, amount, hasClose, closeRemainderTo, note }
+/** Only for contracts known to use that layout: a crafted note can make a payload valid in both, so never guess. */
+export function addMissingSender([txType, rawData]: EnvelopeTxTuple): EnvelopeTxTuple {
+  if (txType !== TX_PAYMENT && txType !== TX_ASSET) return [txType, rawData]
+  const data = Uint8Array.from(rawData)
+  const codec = txType === TX_PAYMENT ? SENDERLESS_PAYMENT_CODEC : SENDERLESS_ASSET_CODEC
+  const fields = codec.decode(data) as algosdk.ABIValue[]
+  if (!sameBytes(codec.encode(fields), data)) throw new Error('Unexpected payload encoding')
+  if (txType === TX_PAYMENT) {
+    const [receiver, amount, hasClose, closeRemainderTo, note] = fields as [string, bigint, bigint, string, string]
+    return toSafeTxnTuple(createPaymentSafeTxn({ sender: ZERO_ADDR, receiver, amount, hasClose, closeRemainderTo, note }))
   }
-}
-
-function decodeAssetTransfer(data: Uint8Array) {
-  try {
-    return decodeStrict(data, decodeAssetTxn, createAssetSafeTxn)
-  } catch {
-    const fields = SENDERLESS_ASSET_CODEC.decode(data) as [bigint, string, bigint, bigint, string, string]
-    if (!sameBytes(SENDERLESS_ASSET_CODEC.encode(fields), data)) throw new Error('Unexpected payload encoding')
-    const [xferAsset, assetReceiver, assetAmount, hasClose, assetCloseTo, note] = fields
-    return { sender: ZERO_ADDR, xferAsset, assetReceiver, assetAmount, hasClose, assetCloseTo, note }
-  }
+  const [xferAsset, assetReceiver, assetAmount, hasClose, assetCloseTo, note] = fields as [bigint, string, bigint, bigint, string, string]
+  return toSafeTxnTuple(createAssetSafeTxn({ sender: ZERO_ADDR, xferAsset, assetReceiver, assetAmount, hasClose, assetCloseTo, note }))
 }
 
 const ON_COMPLETION = ['NoOp', 'OptIn', 'CloseOut', 'ClearState', 'UpdateApplication', 'DeleteApplication']
@@ -329,7 +322,7 @@ export async function mapEnvelopeTxLine(
   const senderDetail = (sender: string) => !isSafe(sender) && tr('service.tx.fromAccount', { sender })
 
   if (txType === TX_PAYMENT) {
-    const { sender, receiver, amount, hasClose, closeRemainderTo, note } = decodePayment(data)
+    const { sender, receiver, amount, hasClose, closeRemainderTo, note } = decodeStrict(data, decodePaymentTxn, createPaymentSafeTxn)
     const params = { amount: formatAlgo(amount), receiver: ellipseAddress(receiver), sender: ellipseAddress(sender) }
     const line: TxLine = {
       type: 'pay',
@@ -341,7 +334,11 @@ export async function mapEnvelopeTxLine(
   }
 
   if (txType === TX_ASSET) {
-    const { sender, xferAsset, assetReceiver, assetAmount, hasClose, assetCloseTo, note } = decodeAssetTransfer(data)
+    const { sender, xferAsset, assetReceiver, assetAmount, hasClose, assetCloseTo, note } = decodeStrict(
+      data,
+      decodeAssetTxn,
+      createAssetSafeTxn,
+    )
     const asset = await resolveAsset(Number(xferAsset))
 
     if (assetAmount === 0n && assetReceiver === safeAddress && isSafe(sender) && hasClose === 0n) {
@@ -396,9 +393,17 @@ export async function mapEnvelopeTxLine(
   if (txType === TX_ACFG) {
     const config = decodeStrict(data, decodeAssetConfigTxn, createAssetConfigSafeTxn)
     const { configAsset, manager, reserve, freeze, clawback } = config
-    const givenName = config.assetName || config.unitName
+    // The protocol allows 19 decimals at most, and formatting a huge number of them would freeze the page.
+    if (config.decimals > 19n) throw new Error('Invalid asset decimals')
     const id = configAsset.toString()
-    const label = givenName ? quoteText(givenName) : configAsset === 0n ? tr('service.newAsset') : tr('service.assetNumber', { id })
+    const givenName = config.assetName || config.unitName
+    // The contract ignores the names in the payload for an existing asset, so show the name on the chain.
+    const label =
+      configAsset !== 0n
+        ? cleanName((await resolveAsset(Number(configAsset))).name)
+        : givenName
+          ? quoteText(givenName)
+          : tr('service.newAsset')
     // Protocol rule: an asset-config on an existing asset whose four role addresses are all empty is a
     // DESTROY, not a reconfigure (2026-10-15 audit L-02) - never present it as a harmless role change.
     const isDestroy = configAsset !== 0n && [manager, reserve, freeze, clawback].every((role) => role === ZERO_ADDR)
@@ -474,10 +479,13 @@ function legacyToEnvelope(tx: LegacyTxTuple): EnvelopeTxTuple {
   }
 }
 
-function mapTxPreview(txns: TxTuple[], resolver: TxLineResolver): Promise<TxLine[]> {
+function mapTxPreview(txns: TxTuple[], isLatest: boolean, resolver: TxLineResolver): Promise<TxLine[]> {
   return Promise.all(
     txns.map(async (tx) => {
-      if (tx.length === 2) return mapEnvelopeTxLine(tx as unknown as EnvelopeTxTuple, resolver)
+      if (tx.length === 2) {
+        const envelope = tx as unknown as EnvelopeTxTuple
+        return mapEnvelopeTxLine(isLatest ? envelope : addMissingSender(envelope), resolver)
+      }
       const line = await mapEnvelopeTxLine(legacyToEnvelope(tx as unknown as LegacyTxTuple), resolver)
       // Flat tuples carry no accounts, apps or assets: such an argument can only be shown as an unresolved index.
       return line.appCall
@@ -654,12 +662,14 @@ async function fetchTransactionGroupPayloads(
   if (!isLatest) {
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     const legacyClient = client as any
-    // The getter took (proposalId), then (proposalId, payloadIndex), then also ensureBudgetValue.
+    // The getter took (proposalId), then (proposalId, payloadIndex). Versions with a third argument
+    // (ensureBudgetValue) exist with and without `sender` in the payload, so they need their own handling.
     const argCount: number = legacyClient.appClient.getABIMethod('getTransactionGroup').args.length
+    if (argCount > 2) throw new Error('Unsupported contract version')
     const count = argCount === 1 || numPayloads === 0n ? 1 : Number(numPayloads)
     const groups = await Promise.all(
       Array.from({ length: count }, (_value, index) =>
-        legacyClient.getTransactionGroup({ args: [proposalId, BigInt(index + 1), 0n].slice(0, argCount) }),
+        legacyClient.getTransactionGroup({ args: [proposalId, BigInt(index + 1)].slice(0, argCount) }),
       ),
     )
     return groups.flat()
@@ -694,7 +704,7 @@ async function readProposalContents(
   const txns = await fetchTransactionGroupPayloads(client, isLatest, proposalId, contractProposal.numPayloads ?? 0n)
   // A node that lags behind can miss a chunk that was just added.
   if (isLatest && BigInt(txns.length) !== contractProposal.totalTxns) throw new Error('Incomplete payload')
-  const txPreview = await mapTxPreview(txns, { safeAddress: safe.address, resolveAsset })
+  const txPreview = await mapTxPreview(txns, isLatest, { safeAddress: safe.address, resolveAsset })
   return {
     title: deriveHeadline(txPreview, contractProposal.payloadType),
     description: deriveDescription(contractProposal, txPreview),
@@ -834,15 +844,26 @@ async function waitForTransactionConfirmation(algodClient: algosdk.Algodv2, txId
   }
 }
 
+export type ReviewedProposal = Pick<Proposal, 'id' | 'payloadVersion' | 'title' | 'description' | 'txPreview' | 'unreadable'>
+
+const reviewedText = ({ payloadVersion, title, description, txPreview }: ReviewedProposal) =>
+  JSON.stringify([payloadVersion, title, description, txPreview], (_key, value) => (typeof value === 'bigint' ? value.toString() : value))
+
 /**
- * `reviewedPayloadVersion` is the version of the payload shown to the signer. Never re-read it here: the contract
- * compares it with the live version, which is what rejects an approval if the proposer added transactions since.
+ * Approves exactly what the signer was shown. The contract rejects the approval if the live payload version differs
+ * from the one sent. The contents are also read once more: a node that lagged behind when the page loaded can have
+ * returned an old payload together with the new version number.
  */
-export async function approveLiveProposal(context: ProposalContext, proposalId: string, reviewedPayloadVersion: number) {
+export async function approveLiveProposal(context: ProposalContext, reviewed: ReviewedProposal) {
   assertWalletContext(context)
+  const live = await fetchLiveProposal(context, reviewed.id)
+  if (reviewed.unreadable || live.unreadable || reviewedText(live) !== reviewedText(reviewed)) {
+    throw new Error('payload changed since review')
+  }
+  const proposalId = reviewed.id
   const { client, isLatest } = await buildAppClient(context)
   // approveProposal (v1.7+) takes (proposalId, expectedPayloadVersion, ensureBudgetValue).
-  const args = isLatest ? [BigInt(proposalId), BigInt(reviewedPayloadVersion), 0n] : [BigInt(proposalId)]
+  const args = isLatest ? [BigInt(proposalId), BigInt(reviewed.payloadVersion ?? 1), 0n] : [BigInt(proposalId)]
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   await (client.send as any).approveProposal({ args, suppressLog: true })
   return fetchLiveProposal(context, proposalId)

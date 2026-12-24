@@ -179,6 +179,7 @@
     "mismatchTitle": "方法选择器与该合约的规范不匹配",
     "mismatchBody": "此应用的字节码已通过验证（哈希 <code>{{hash}}</code>），但此调用中使用的方法选择器 <code>{{selector}}</code> 与其已发布的 ARC-56 规范中的任何方法都不匹配。请勿假定此调用会执行其他地方的描述所声称的操作。",
     "knownMethods": "该合约的已知方法：{{methods}}",
+    "rawTitle": "原始调用数据",
     "verifiedTitle": "已验证：{{method}}(...)",
     "verifiedBody": "与该合约确切字节码（哈希 <code>{{hash}}</code>）已发布的 ARC-56 规范相匹配。"
   },
@@ -213,7 +214,6 @@
     "cooldown_other": "{{count}} 轮",
     "noCooldown": "无冷却期",
     "newAsset": "新资产",
-    "assetNumber": "资产 {{id}}",
     "tx": {
       "paySummary": "向 {{receiver}} 发送 {{amount}} ALGO",
       "paySummaryRekeyed": "从已 rekey 账户 {{sender}} 向 {{receiver}} 发送 {{amount}} ALGO",

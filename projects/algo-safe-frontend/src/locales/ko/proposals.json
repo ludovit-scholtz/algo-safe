@@ -179,6 +179,7 @@
     "mismatchTitle": "메서드 셀렉터가 이 컨트랙트의 사양과 일치하지 않습니다",
     "mismatchBody": "이 앱의 바이트코드는 검증되었습니다(해시 <code>{{hash}}</code>). 그러나 이 호출에 사용된 메서드 셀렉터 <code>{{selector}}</code>는 게시된 ARC-56 사양의 어떤 메서드와도 일치하지 않습니다. 다른 곳의 설명이 주장하는 대로 이 호출이 동작할 것이라고 가정하지 마세요.",
     "knownMethods": "이 컨트랙트의 알려진 메서드: {{methods}}",
+    "rawTitle": "원시 호출 데이터",
     "verifiedTitle": "검증됨: {{method}}(...)",
     "verifiedBody": "이 컨트랙트의 정확한 바이트코드(해시 <code>{{hash}}</code>)에 대해 게시된 ARC-56 사양과 일치합니다."
   },
@@ -213,7 +214,6 @@
     "cooldown_other": "{{count}}라운드",
     "noCooldown": "쿨다운 없음",
     "newAsset": "새 자산",
-    "assetNumber": "자산 {{id}}",
     "tx": {
       "paySummary": "{{receiver}}에게 {{amount}} ALGO 전송",
       "paySummaryRekeyed": "rekey된 계정 {{sender}}에서 {{receiver}}에게 {{amount}} ALGO 전송",

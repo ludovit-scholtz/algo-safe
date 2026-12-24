@@ -59,6 +59,7 @@
     "noTransactions": "La solicitud no contenía ninguna transacción.",
     "unsignedByOthers": "Esta solicitud incluye una transacción que debe autorizar otra parte (su lista «signers» está vacía), por ejemplo una cuenta controlada por LogicSig u otro miembro de un multisig. La caja fuerte solo puede cofirmar transacciones enviadas desde su propia dirección o desde direcciones con rekey hacia ella, por lo que este lote no puede convertirse en una propuesta. Rechácelo y pida a la dapp que dirija esa parte de la solicitud directamente al firmante original.",
     "decodeFailed": "No se pudo decodificar una de las transacciones de esta solicitud: puede que ya esté firmada (p. ej., un blob de LogicSig) en lugar de ser una transacción simple sin firmar.",
+    "senderMustBeSafe": "Esta solicitud es una llamada a una app, un registro de claves o una configuración de activo desde {{sender}}. La caja fuerte solo puede hacerlas desde su propia dirección.",
     "notSpendable": "El remitente de la transacción {{sender}} no es la dirección propia de la caja fuerte ni una dirección con rekey hacia ella en este momento. La caja fuerte no tiene autoridad para mover fondos de esta cuenta, por lo que esta solicitud no puede convertirse en una propuesta de la caja fuerte.",
     "cannotRepresent": "La caja fuerte no puede representar esta transacción: {{message}}",
     "cannotRepresentGeneric": "La caja fuerte no puede representar una de las transacciones de esta solicitud."

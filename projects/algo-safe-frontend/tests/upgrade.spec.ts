@@ -3,7 +3,7 @@ import { expect, test } from '@playwright/test'
 import { ACT_ALL, ACT_PAY, ADM_SET_ACTIVE, ADM_SET_GUARD, AlgoSafeFactory, deployValidator, fetchAlgoSafeSignerGroupDetail, getClient, GT_CUSTODIAN, GT_STANDARD, PRIV_ALL } from 'algo-safe'
 import algosdk from 'algosdk'
 import { adminChangeArgs } from '../src/services/adminChange'
-import { approveLiveProposal, executeLiveProposal } from '../src/services/algoSafeProposals'
+import { approveLiveProposal, executeLiveProposal, fetchLiveProposal } from '../src/services/algoSafeProposals'
 import { fetchCooldownEndRound, fetchSafeRekeyedAddresses, fetchUpgradeGaps, proposeMigrationRekey, proposeRekeyedAddressChange, upgradeSafeToLatest } from '../src/services/algoSafeMigration'
 import type { Safe } from '../src/services/types'
 
@@ -25,6 +25,10 @@ const ALGOD_PORT = 4001
 const TOKEN = 'a'.repeat(64)
 
 const algodClient = new algosdk.Algodv2(TOKEN, ALGOD_SERVER, ALGOD_PORT)
+
+/** Opens the proposal and approves what it shows, as the proposal page does. */
+const approve = async (context: Parameters<typeof approveLiveProposal>[0], proposalId: string) =>
+  approveLiveProposal(context, await fetchLiveProposal(context, proposalId))
 
 async function localnetAvailable() {
   try {
@@ -166,7 +170,7 @@ test.describe('Safe upgrade (LocalNet)', () => {
     const external = algosdk.generateAccount().addr.toString()
     for (const action of ['add', 'remove'] as const) {
       const change = await proposeRekeyedAddressChange(adminOneContext, { adminGroupId: 1n, action, address: external, label: 'ops' })
-      await approveLiveProposal(adminTwoContext, change.proposalId, 1)
+      await approve(adminTwoContext, change.proposalId)
       await executeLiveProposal(adminOneContext, change.proposalId)
       const registered = (await fetchSafeRekeyedAddresses(adminOneContext)).map((record) => record.address)
       expect(registered.includes(external)).toBe(action === 'add')
@@ -183,7 +187,7 @@ test.describe('Safe upgrade (LocalNet)', () => {
         populateAppCallResources: true,
         suppressLog: true,
       })
-      await approveLiveProposal(adminTwoContext, proposal.return!.toString(), 1)
+      await approve(adminTwoContext, proposal.return!.toString())
       await executeLiveProposal(adminOneContext, proposal.return!.toString())
     }
     const expectedGaps = {
@@ -213,7 +217,7 @@ test.describe('Safe upgrade (LocalNet)', () => {
     // Not executable yet: only the proposer's auto-approval (1 of 2).
     await expect(executeLiveProposal(adminOneContext, proposalId)).rejects.toThrow()
 
-    await approveLiveProposal(adminTwoContext, proposalId, 1)
+    await approve(adminTwoContext, proposalId)
     const executed = await executeLiveProposal(adminOneContext, proposalId)
     expect(executed.proposal.status).toBe('executed')
 
@@ -253,7 +257,7 @@ test.describe('Safe upgrade (LocalNet)', () => {
       populateAppCallResources: true,
       suppressLog: true,
     })
-    await approveLiveProposal(secondContext(adminTwo), guardProposal.return!.toString(), 1)
+    await approve(secondContext(adminTwo), guardProposal.return!.toString())
     await executeLiveProposal(secondContext(adminOne), guardProposal.return!.toString())
     expect(await fetchUpgradeGaps(adminOneContext, upgrade.appId)).toEqual({ ...expectedGaps, guards: [] })
 
@@ -262,7 +266,7 @@ test.describe('Safe upgrade (LocalNet)', () => {
     for (const isFinal of [false, true]) {
       const migration = await proposeMigrationRekey(secondContext(adminOne), { groupId: 1n, newSafeAppId: secondUpgrade.appId, expiryRounds: 15n })
       expect(migration.isFinal).toBe(isFinal)
-      await approveLiveProposal(secondContext(adminTwo), migration.proposalId, 1)
+      await approve(secondContext(adminTwo), migration.proposalId)
       // The second batch waits for the group's cooldown and must still be valid afterwards.
       const cooldownEnd = await fetchCooldownEndRound(secondContext(adminOne), 1n)
       expect(cooldownEnd > 0n).toBe(isFinal)

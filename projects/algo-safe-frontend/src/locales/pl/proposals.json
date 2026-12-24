@@ -188,6 +188,7 @@
     "mismatchTitle": "Selektor metody nie pasuje do specyfikacji tego kontraktu",
     "mismatchBody": "Bytecode tej aplikacji jest zweryfikowany (hash <code>{{hash}}</code>), ale selektor metody <code>{{selector}}</code> użyty w tym wywołaniu nie odpowiada żadnej metodzie w jej opublikowanej specyfikacji ARC-56. Nie zakładaj, że to wywołanie robi to, co twierdzi jakikolwiek opis gdzie indziej.",
     "knownMethods": "Znane metody tego kontraktu: {{methods}}",
+    "rawTitle": "Surowe dane wywołania",
     "verifiedTitle": "Zweryfikowano: {{method}}(...)",
     "verifiedBody": "Zgodne z opublikowaną specyfikacją ARC-56 dla dokładnie tego bytecode’u kontraktu (hash <code>{{hash}}</code>)."
   },
@@ -225,7 +226,6 @@
     "cooldown_other": "{{count}} rundy",
     "noCooldown": "brak okresu odczekania",
     "newAsset": "nowe aktywo",
-    "assetNumber": "aktywo {{id}}",
     "tx": {
       "paySummary": "Wyślij {{amount}} ALGO do {{receiver}}",
       "paySummaryRekeyed": "Wyślij {{amount}} ALGO do {{receiver}} z konta z rekey {{sender}}",

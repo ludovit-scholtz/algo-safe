@@ -59,6 +59,7 @@
     "noTransactions": "Die Anfrage enthielt keine Transaktionen.",
     "unsignedByOthers": "Diese Anfrage enthält eine Transaktion, die von einer anderen Partei autorisiert werden muss (ihre „signers“-Liste ist leer) — zum Beispiel ein von LogicSig kontrolliertes Konto oder ein anderes Multisig-Mitglied. Der Safe kann nur Transaktionen mitsignieren, die von seiner eigenen Adresse oder von Adressen mit Rekey auf ihn gesendet werden, daher kann dieser Stapel nicht in einen Safe-Vorschlag umgewandelt werden. Lehnen Sie ihn ab und bitten Sie die Dapp, diesen Teil der Anfrage direkt über den ursprünglichen Unterzeichner zu leiten.",
     "decodeFailed": "Eine der Transaktionen in dieser Anfrage konnte nicht dekodiert werden — möglicherweise ist sie bereits signiert (z. B. ein LogicSig-Blob) und keine einfache unsignierte Transaktion.",
+    "senderMustBeSafe": "Diese Anfrage ist ein App-Aufruf, eine Schlüsselregistrierung oder eine Asset-Konfiguration von {{sender}}. Der Safe kann diese nur von seiner eigenen Adresse aus ausführen.",
     "notSpendable": "Der Absender {{sender}} der Transaktion ist weder die eigene Adresse des Safes noch eine Adresse, die derzeit per Rekey auf ihn zeigt. Der Safe hat keine Berechtigung, von diesem Konto Gelder zu bewegen, daher kann aus dieser Anfrage kein Safe-Vorschlag werden.",
     "cannotRepresent": "Der Safe kann diese Transaktion nicht abbilden: {{message}}",
     "cannotRepresentGeneric": "Der Safe kann eine der Transaktionen in dieser Anfrage nicht abbilden."

@@ -188,6 +188,7 @@
     "mismatchTitle": "Selektor metódy nezodpovedá špecifikácii tohto kontraktu",
     "mismatchBody": "Bytecode tejto aplikácie je overený (hash <code>{{hash}}</code>), no selektor metódy <code>{{selector}}</code> použitý v tomto volaní nezodpovedá žiadnej metóde v jej zverejnenej špecifikácii ARC-56. Nepredpokladajte, že toto volanie robí to, čo tvrdí akýkoľvek popis inde.",
     "knownMethods": "Známe metódy tohto kontraktu: {{methods}}",
+    "rawTitle": "Nespracované dáta volania",
     "verifiedTitle": "Overené: {{method}}(...)",
     "verifiedBody": "Zodpovedá zverejnenej špecifikácii ARC-56 pre presný bytecode tohto kontraktu (hash <code>{{hash}}</code>)."
   },
@@ -225,7 +226,6 @@
     "cooldown_other": "{{count}} kôl",
     "noCooldown": "bez čakacej lehoty",
     "newAsset": "nové aktívum",
-    "assetNumber": "aktívum {{id}}",
     "tx": {
       "paySummary": "Poslať {{amount}} ALGO na {{receiver}}",
       "paySummaryRekeyed": "Poslať {{amount}} ALGO na {{receiver}} z účtu s rekey {{sender}}",

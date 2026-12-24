@@ -182,6 +182,7 @@
     "mismatchTitle": "A metódusszelektor nem egyezik a szerződés specifikációjával",
     "mismatchBody": "Az alkalmazás bytecode-ja ellenőrzött (hash: <code>{{hash}}</code>), de a hívásban használt <code>{{selector}}</code> metódusszelektor nem egyezik a közzétett ARC-56 specifikáció egyetlen metódusával sem. Ne feltételezze, hogy a hívás azt teszi, amit bármely más leírás állít.",
     "knownMethods": "A szerződés ismert metódusai: {{methods}}",
+    "rawTitle": "A hívás nyers adatai",
     "verifiedTitle": "Ellenőrizve: {{method}}(...)",
     "verifiedBody": "Megfelel a szerződés pontos bytecode-jához közzétett ARC-56 specifikációnak (hash: <code>{{hash}}</code>)."
   },
@@ -217,7 +218,6 @@
     "cooldown_other": "{{count}} kör",
     "noCooldown": "nincs várakozási idő",
     "newAsset": "új eszköz",
-    "assetNumber": "{{id}} azonosítójú eszköz",
     "tx": {
       "paySummary": "{{amount}} ALGO küldése ide: {{receiver}}",
       "paySummaryRekeyed": "{{amount}} ALGO küldése ide: {{receiver}}, a rekey-elt {{sender}} számláról",

@@ -182,6 +182,7 @@
     "mismatchTitle": "Methodenselektor passt nicht zur Spezifikation dieses Vertrags",
     "mismatchBody": "Der Bytecode dieser App ist verifiziert (Hash <code>{{hash}}</code>), aber der in diesem Aufruf verwendete Methodenselektor <code>{{selector}}</code> entspricht keiner Methode in der veröffentlichten ARC-56-Spezifikation. Gehen Sie nicht davon aus, dass dieser Aufruf das tut, was eine Beschreibung andernorts behauptet.",
     "knownMethods": "Bekannte Methoden dieses Vertrags: {{methods}}",
+    "rawTitle": "Rohdaten des Aufrufs",
     "verifiedTitle": "Verifiziert: {{method}}(...)",
     "verifiedBody": "Entspricht der veröffentlichten ARC-56-Spezifikation für den exakten Bytecode dieses Vertrags (Hash <code>{{hash}}</code>)."
   },
@@ -217,7 +218,6 @@
     "cooldown_other": "{{count}} Runden",
     "noCooldown": "keine Abklingzeit",
     "newAsset": "neues Asset",
-    "assetNumber": "Asset {{id}}",
     "tx": {
       "paySummary": "{{amount}} ALGO an {{receiver}} senden",
       "paySummaryRekeyed": "{{amount}} ALGO an {{receiver}} senden, vom Rekey-Konto {{sender}}",

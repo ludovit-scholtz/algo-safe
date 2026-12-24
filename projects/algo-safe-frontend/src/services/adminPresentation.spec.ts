@@ -3,7 +3,7 @@ import { createAdminChange, type AdminChange, type Proposal } from 'algo-safe'
 import algosdk from 'algosdk'
 import i18n from '../i18n/instance'
 import en from '../locales/en/proposals.json'
-import { deriveAdminChangePresentation, mapEnvelopeTxLine } from './algoSafeProposals'
+import { addMissingSender, deriveAdminChangePresentation, mapEnvelopeTxLine } from './algoSafeProposals'
 
 const MEMBER = algosdk.getApplicationAddress(2).toString()
 
@@ -131,18 +131,21 @@ it('shows app call types and the new roles of an asset', async () => {
   )
   expect(call.summary).toBe('Call app 7 (DeleteApplication)')
 
-  const { detail } = await line(
-    algoSafe.createAssetConfigSafeTxn({
-      ...{ configAsset: 5n, total: 0n, decimals: 0n, defaultFrozen: 0n, unitName: '', assetName: '', url: '', note: '' },
-      ...{ metadataHash: new Uint8Array(), manager: SAFE, reserve: algoSafe.ZERO_ADDR, freeze: algoSafe.ZERO_ADDR, clawback: MEMBER },
-    }),
-  )
+  const config = {
+    ...{ configAsset: 5n, total: 0n, decimals: 0n, defaultFrozen: 0n, unitName: '', assetName: 'Old test token', url: '', note: '' },
+    ...{ metadataHash: new Uint8Array(), manager: SAFE, reserve: algoSafe.ZERO_ADDR, freeze: algoSafe.ZERO_ADDR, clawback: MEMBER },
+  }
+  const { detail } = await line(algoSafe.createAssetConfigSafeTxn(config))
+  expect(detail).toContain('USD Coin')
+  expect(detail).not.toContain('Old test token')
+  await expect(line(algoSafe.createAssetConfigSafeTxn({ ...config, configAsset: 0n, decimals: 1_000_000n }))).rejects.toThrow('decimals')
   expect(detail).toContain(`Manager: ${SAFE} · Reserve: none · Freeze: none · Clawback: ${MEMBER}`)
 })
 
 it('reads payments of contracts older than v1.5.0, which have no sender', async () => {
   const data = algosdk.ABIType.from('(address,uint64,uint64,address,string)').encode([MEMBER, 1_000_000n, 1n, CLOSE_TO, 'hi'])
-  const { summary, detail } = await line({ txType: algoSafe.TX_PAYMENT, data })
+  const [txType, upgraded] = addMissingSender([algoSafe.TX_PAYMENT, data])
+  const { summary, detail } = await line({ txType, data: upgraded })
   expect(summary).toContain('Send 1 ALGO to ')
   expect(detail).toBe(`entire remaining balance to ${CLOSE_TO} · ${MEMBER} · Note: “hi”`)
 })

@@ -9,7 +9,7 @@
 // across states (see the state machine in `arc56.ts`).
 import { useEffect, useState, type ReactNode } from 'react'
 import { Trans, useTranslation } from 'react-i18next'
-import type algosdk from 'algosdk'
+import algosdk from 'algosdk'
 import type { TFunction } from 'i18next'
 import {
   decodeAppCallArgs,
@@ -320,7 +320,38 @@ function CandidatesView({
 // Top-level component
 // ---------------------------------------------------------------------------
 
-export function AppCallDetails({ appCall, algodClient, network }: Props) {
+/** The call as it will be sent. Always shown: the views above it can leave out or shorten what they cannot verify. */
+function RawCall({ appCall }: { appCall: AppCall }) {
+  const { t } = useTranslation('proposals')
+  const rows = [
+    ...appCall.appArgs.map((arg, index) => [`args[${index}]`, `0x${algosdk.bytesToHex(Uint8Array.from(arg))}`]),
+    ...(appCall.accounts ?? []).map((account, index) => [`accounts[${index}]`, account]),
+    ...(appCall.foreignApps ?? []).map((app, index) => [`apps[${index}]`, app.toString()]),
+    ...(appCall.foreignAssets ?? []).map((asset, index) => [`assets[${index}]`, asset.toString()]),
+  ]
+  if (rows.length === 0) return null
+  return (
+    <div className="mt-2 rounded border border-outline-variant px-3 py-2 text-xs">
+      <p className="font-semibold text-on-surface">{t('appCall.rawTitle')}</p>
+      {rows.map(([name, value]) => (
+        <p key={name} className="mt-1 font-mono text-[11px] text-on-surface-variant break-all">
+          {name}: {value}
+        </p>
+      ))}
+    </div>
+  )
+}
+
+export function AppCallDetails(props: Props) {
+  return (
+    <>
+      <VerifiedCallDetails {...props} />
+      <RawCall appCall={props.appCall} />
+    </>
+  )
+}
+
+function VerifiedCallDetails({ appCall, algodClient, network }: Props) {
   const { t } = useTranslation('proposals')
   const [state, setState] = useState<'loading' | AppCallVerification>('loading')
 
