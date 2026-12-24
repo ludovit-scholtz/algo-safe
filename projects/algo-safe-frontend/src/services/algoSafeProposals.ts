@@ -7,10 +7,17 @@ import {
   ACT_PAY,
   ACT_REKEY,
   ADM_ADD_MEMBER,
+  ADM_ADD_REKEYED_ADDR,
   ADM_CHANGE_THRESHOLD,
+  ADM_CREATE_CUSTODIAN,
   ADM_CREATE_GROUP,
+  ADM_DISSOLVE_CUSTODIAN,
+  ADM_REMOVE_GUARD,
   ADM_REMOVE_MEMBER,
+  ADM_REMOVE_REKEYED_ADDR,
   ADM_SET_ACTIVE,
+  ADM_SET_GUARD,
+  ADM_SET_PAUSED,
   ADM_SET_POLICY,
   ADM_SET_PRIVILEGES,
   hasModernAbi,
@@ -45,7 +52,7 @@ import algosdk, { type TransactionSigner } from 'algosdk'
 import i18n, { currentLocale } from '../i18n/instance'
 import type { AssetMetadata } from '../lib/assetMetadata'
 import { fmtUnits } from '../lib/format'
-import { resolveAssetMetadata } from '../lib/assetMetadata'
+import { readAssetUnits, resolveAssetMetadata } from '../lib/assetMetadata'
 import { formatUnits } from '../lib/onChainSafe'
 import { ellipseAddress } from '../utils/ellipseAddress'
 import { mapStatus, STATUS_READY } from './proposalStatus'
@@ -459,10 +466,11 @@ async function deriveAmount(txns: TxTuple[], isLatest: boolean, resolveAsset: (a
   return undefined
 }
 
-async function deriveAdminChangePresentation(
+export async function deriveAdminChangePresentation(
   change: AdminChange,
   contractProposal: ContractProposal,
   resolveAsset: (assetId: number) => Promise<AssetMetadata>,
+  algodClient: algosdk.Algodv2,
 ): Promise<{ title: string; description: string; txPreview: TxLine[] }> {
   const id = change.targetGroupId.toString()
   const entry = (title: string, description: string) => ({
@@ -540,6 +548,52 @@ async function deriveAdminChangePresentation(
       : entry(tr('service.admin.enableTitle', { id }), tr('service.admin.enableDescription', { id }))
   }
 
+  if (change.changeType === ADM_SET_GUARD || change.changeType === ADM_REMOVE_GUARD) {
+    // Read straight from the chain: with guessed decimals the shown amount could be wrong.
+    const units = await readAssetUnits(algodClient, change.limitAssetId)
+    const assetName = `ASA ${change.limitAssetId}`
+    const asset = change.limitAssetId === 0n ? 'ALGO' : units && units.symbol !== assetName ? `${units.symbol} (${assetName})` : assetName
+    if (change.changeType === ADM_REMOVE_GUARD) {
+      return entry(tr('service.admin.removeGuardTitle', { id, asset }), tr('service.admin.removeGuardDescription', { id, asset }))
+    }
+    const amount = units
+      ? `${fmtUnits(change.guardAmount, units.decimals)} ${units.symbol}`
+      : tr('service.admin.baseUnits', { amount: fmtUnits(change.guardAmount, 0) })
+    return entry(tr('service.admin.setGuardTitle', { id, asset }), tr('service.admin.setGuardDescription', { id, asset, amount }))
+  }
+
+  if (change.changeType === ADM_CREATE_CUSTODIAN) {
+    const name = change.groupName || tr('service.admin.untitledGroup')
+    return entry(
+      tr('service.admin.createCustodianTitle', { name }),
+      tr('service.admin.createCustodianDescription', {
+        name,
+        member: ellipseAddress(change.memberAddr),
+        actions: describeAllowedActions(change.allowedActions),
+      }),
+    )
+  }
+
+  if (change.changeType === ADM_DISSOLVE_CUSTODIAN) {
+    return entry(
+      tr('service.admin.dissolveTitle', { id }),
+      tr('service.admin.dissolveDescription', { id, member: ellipseAddress(change.memberAddr) }),
+    )
+  }
+
+  if (change.changeType === ADM_ADD_REKEYED_ADDR || change.changeType === ADM_REMOVE_REKEYED_ADDR) {
+    const key = change.changeType === ADM_ADD_REKEYED_ADDR ? 'addRekeyed' : 'removeRekeyed'
+    return entry(
+      tr(`service.admin.${key}Title`, { address: ellipseAddress(change.memberAddr) }),
+      tr(`service.admin.${key}Description`, { address: change.memberAddr, label: change.memberLabel || tr('service.none') }),
+    )
+  }
+
+  if (change.changeType === ADM_SET_PAUSED) {
+    const key = change.activeFlag === 0n ? 'unpause' : 'pause'
+    return entry(tr(`service.admin.${key}Title`), tr(`service.admin.${key}Description`))
+  }
+
   return entry(
     tr('service.admin.fallbackTitle'),
     tr('service.admin.fallbackDescription', {
@@ -582,6 +636,7 @@ async function hydrateProposal(
   currentRound: bigint,
   safe: Safe,
   resolveAsset: (assetId: number) => Promise<AssetMetadata>,
+  algodClient: algosdk.Algodv2,
   activeAddress?: string | null,
 ) {
   // v3.0.0 removed the read-only ABI getters — the latest contract is read via
@@ -624,7 +679,9 @@ async function hydrateProposal(
       : undefined
   const txPreview = txns.length > 0 ? await mapTxPreview(txns, isLatest, safe.address, resolveAsset) : []
   const amountDetails = txns.length > 0 ? await deriveAmount(txns, isLatest, resolveAsset) : undefined
-  const adminPresentation = adminChange ? await deriveAdminChangePresentation(adminChange, contractProposal, resolveAsset) : undefined
+  const adminPresentation = adminChange
+    ? await deriveAdminChangePresentation(adminChange, contractProposal, resolveAsset, algodClient)
+    : undefined
 
   return {
     id: proposalId.toString(),
@@ -658,7 +715,7 @@ export async function fetchLiveProposals(context: Omit<ProposalContext, 'transac
   const proposalIds = Array.from({ length: Number(nextProposalId - 1n) }, (_value, index) => BigInt(index + 1)).reverse()
   const proposals = await Promise.all(
     proposalIds.map((proposalId) =>
-      hydrateProposal(client, isLatest, proposalId, currentRound, context.safe, resolveAsset, context.activeAddress),
+      hydrateProposal(client, isLatest, proposalId, currentRound, context.safe, resolveAsset, context.algodClient, context.activeAddress),
     ),
   )
   return proposals
@@ -669,7 +726,16 @@ export async function fetchLiveProposal(context: Omit<ProposalContext, 'transact
   const status = (await context.algodClient.status().do()) as unknown as Record<string, unknown>
   const currentRound = getCurrentRound(status)
   const resolveAsset = createAssetResolver(context.algodClient, context.safe)
-  return hydrateProposal(client, isLatest, BigInt(proposalId), currentRound, context.safe, resolveAsset, context.activeAddress)
+  return hydrateProposal(
+    client,
+    isLatest,
+    BigInt(proposalId),
+    currentRound,
+    context.safe,
+    resolveAsset,
+    context.algodClient,
+    context.activeAddress,
+  )
 }
 
 function assertWalletContext(context: ProposalContext) {
