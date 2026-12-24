@@ -1,9 +1,10 @@
 import { readdirSync } from 'node:fs'
-import { AlgorandClient, algo } from '@algorandfoundation/algokit-utils'
+import { AlgorandClient, algo, microAlgo } from '@algorandfoundation/algokit-utils'
 import { expect, test } from '@playwright/test'
 import {
   ADM_ADD_MEMBER,
   ADM_CHANGE_THRESHOLD,
+  createAssetSafeTxn,
   createPaymentSafeTxn,
   deployValidator,
   getClient,
@@ -37,6 +38,11 @@ const FLAT_TUPLE_VERSIONS = ['ebd1cf10', '1a77ba21', 'f555578c']
 const ZERO_ADDRESS = algosdk.ALGORAND_ZERO_ADDRESS_STRING
 const payment = (receiver: string, amount: bigint) =>
   toSafeTxnGroup([createPaymentSafeTxn({ sender: ZERO_ADDRESS, receiver, amount, hasClose: 0n, closeRemainderTo: ZERO_ADDRESS, note: 'hi' })])
+const transfer = (xferAsset: bigint, assetReceiver: string, assetAmount: bigint) =>
+  toSafeTxnGroup([
+    createAssetSafeTxn({ sender: ZERO_ADDRESS, xferAsset, assetReceiver, assetAmount, hasClose: 0n, assetCloseTo: ZERO_ADDRESS, note: '' }),
+  ])
+
 async function newAccount() {
   const account = algosdk.generateAccount()
   const dispenser = await algorand.account.localNetDispenser()
@@ -170,4 +176,39 @@ test('a pruned proposal does not hide the others', async () => {
   const { proposals, missingIds } = await fetchLiveProposals(context)
   expect(proposals.map((p) => p.id)).toEqual(['2'])
   expect(missingIds).toEqual(['1'])
+})
+
+test('sends assets to outside addresses, which needs more references than one call has', async () => {
+  const { owner, client, context } = await deploySafe(LATEST_CONTRACT_HASH)
+  const receivers = await Promise.all([newAccount(), newAccount(), newAccount()])
+  const safe = client.appAddress.toString()
+  const propose = (payload: ReturnType<typeof toSafeTxnGroup>, executeNow = true) =>
+    proposeLiveTransactionGroup(context, { groupId: 1n, payload, expiryRounds: 1000n, executeNow })
+  const assetIds: bigint[] = []
+  for (const receiver of receivers) {
+    const { assetId } = await algorand.send.assetCreate({ sender: owner.addr, total: 1000n, assetName: `asset ${assetIds.length}`, suppressLog: true })
+    await propose(transfer(assetId, safe, 0n))
+    await algorand.send.assetTransfer({ sender: owner.addr, receiver: safe, assetId, amount: 100n, suppressLog: true })
+    await algorand.send.assetOptIn({ sender: receiver.addr, assetId, suppressLog: true })
+    assetIds.push(assetId)
+  }
+  const balance = async (index: number) => (await algorand.asset.getAccountInformation(receivers[index].addr, assetIds[index])).balance
+  const send = (index: number) => transfer(assetIds[index], receivers[index].addr.toString(), 7n)
+
+  const direct = await propose(send(0))
+  expect(direct).toMatchObject({ proposalId: '4', executed: true })
+  expect(await balance(0)).toBe(7n)
+
+  // Three assets to three accounts need two more calls.
+  await propose([...send(0), ...send(1), ...send(2)])
+  expect(await Promise.all([0, 1, 2].map(balance))).toEqual([14n, 7n, 7n])
+
+  const { proposalId } = await propose([...send(0), ...send(1), ...send(2)], false)
+  // Little ALGO is enough: the fee caps used in the simulation must not add up to much more than the real fee.
+  const account = await algorand.account.getInformation(owner.addr)
+  const surplus = account.balance.microAlgo - account.minBalance.microAlgo - 300_000n
+  await algorand.send.payment({ sender: owner.addr, receiver: receivers[0].addr, amount: microAlgo(surplus), suppressLog: true })
+  const { proposal } = await executeLiveProposal(context, await fetchLiveProposal(context, proposalId))
+  expect(proposal.status).toBe('executed')
+  expect(await Promise.all([0, 1, 2].map(balance))).toEqual([21n, 14n, 14n])
 })

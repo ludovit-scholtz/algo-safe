@@ -56,6 +56,7 @@ import {
   type AdminChange,
   type Proposal as ContractProposal,
 } from 'algo-safe'
+import type { AppCallMethodCall } from '@algorandfoundation/algokit-utils/types/composer'
 import algosdk, { type TransactionSigner } from 'algosdk'
 import i18n, { currentLocale } from '../i18n/instance'
 import type { AssetMetadata } from '../lib/assetMetadata'
@@ -906,6 +907,67 @@ export async function fetchSelfExecuteCapability(
   }
 }
 
+const VALIDATE_METHOD = algosdk.ABIMethod.fromSignature('validateTxn(uint64,byte[],uint64,uint64,uint64)(uint64,uint64,uint64,address)')
+const MAX_CARRIER_CALLS = 3
+// Carriers make no inner calls. The simulation charges the whole cap, so a high one would fail for signers with little ALGO.
+const CARRIER_MAX_FEE = algo(0.01)
+
+/**
+ * Sends a call to the safe. One app call can reference only 8 boxes, accounts, assets and apps. When it needs more,
+ * the call goes out in a group with calls to the safe's validator app, which do nothing but carry the other references.
+ * AlgoKit finds out before it asks for a signature, so trying again never signs or sends anything twice.
+ */
+async function sendWithReferences(
+  { client }: SafeClient,
+  sendAlone: () => Promise<{ txIds: string[]; return?: unknown }>,
+  getCall: () => Promise<AppCallMethodCall>,
+): Promise<{ txId: string | undefined; returnValue?: unknown }> {
+  let limitError: unknown
+  try {
+    const { txIds, return: returnValue } = await sendAlone()
+    return { txId: txIds[0], returnValue }
+  } catch (error) {
+    if (!isReferenceLimitError(error)) throw error
+    limitError = error
+  }
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const { validatorApp } = await (client.state.global as any).getAll()
+  // Contracts before v3.0.0 have no validator.
+  if (!validatorApp) throw limitError
+
+  const call = await getCall()
+  const { txType, data } = createPaymentSafeTxn({
+    ...{ sender: ZERO_ADDR, receiver: client.appAddress.toString(), amount: 0n },
+    ...{ hasClose: 0n, closeRemainderTo: ZERO_ADDR, note: '' },
+  })
+  for (let carriers = 1; ; carriers += 1) {
+    const composer = client.algorand.newGroup().addAppCallMethodCall(call)
+    for (let index = 0; index < carriers; index += 1) {
+      composer.addAppCallMethodCall({
+        sender: call.sender,
+        appId: BigInt(validatorApp),
+        method: VALIDATE_METHOD,
+        args: [txType, data, ACT_PAY, 0n, 0n],
+        // Two identical transactions cannot be in one group.
+        note: `references ${index + 1}`,
+        maxFee: CARRIER_MAX_FEE,
+      })
+    }
+    try {
+      const { txIds, returns } = await composer.send({
+        populateAppCallResources: true,
+        coverAppCallInnerTransactionFees: true,
+        suppressLog: true,
+      })
+      return { txId: txIds[0], returnValue: returns?.[0]?.returnValue }
+    } catch (error) {
+      if (!isReferenceLimitError(error) || carriers === MAX_CARRIER_CALLS) throw error
+    }
+  }
+}
+
+const isReferenceLimitError = (error: unknown) => /reference limit/.test(String(error))
+
 export type ProposeTransactionGroupResult = {
   proposalId: string
   txId: string
@@ -931,7 +993,8 @@ export async function proposeLiveTransactionGroup(
 ): Promise<ProposeTransactionGroupResult> {
   assertWalletContext(context)
   assertExpiryRounds(params.expiryRounds)
-  const { client, clientVersion, isLatest } = await buildAppClient(context)
+  const safeClient = await buildAppClient(context)
+  const { client, clientVersion, isLatest } = safeClient
   const executeNow = Boolean(params.executeNow)
 
   if (executeNow && !isLatest) {
@@ -941,8 +1004,7 @@ export async function proposeLiveTransactionGroup(
   const status = (await context.algodClient.status().do()) as unknown as Record<string, unknown>
   const expiryRound = getCurrentRound(status) + params.expiryRounds
 
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  const result = await (client.send as any).proposeTransactionGroup({
+  const call = {
     args: {
       groupId: params.groupId,
       payload: payloadForVersion(params.payload, clientVersion, context.safe.address),
@@ -951,12 +1013,22 @@ export async function proposeLiveTransactionGroup(
       ensureBudgetValue: executeNow ? EXECUTION_ENSURE_BUDGET : 0n,
     },
     maxFee: PROPOSAL_MAX_FEE,
-    coverAppCallInnerTransactionFees: true,
-    populateAppCallResources: true,
-    suppressLog: true,
-  })
+  }
+  const { txId, returnValue } = await sendWithReferences(
+    safeClient,
+    () =>
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      (client.send as any).proposeTransactionGroup({
+        ...call,
+        coverAppCallInnerTransactionFees: true,
+        populateAppCallResources: true,
+        suppressLog: true,
+      }),
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    () => (client.params as any).proposeTransactionGroup(call),
+  )
 
-  return { proposalId: result.return?.toString() ?? '', txId: result.txIds[0] ?? '', executed: executeNow }
+  return { proposalId: returnValue?.toString() ?? '', txId: txId ?? '', executed: executeNow }
 }
 
 export type PrepareTransactionGroupSignatureResult = {
@@ -1011,23 +1083,29 @@ export async function executeLiveProposal(
   assertWalletContext(context)
   await assertUnchanged(context, reviewed)
   const proposalId = reviewed.id
-  const { client, approveArgCount } = await buildAppClient(context)
+  const safeClient = await buildAppClient(context)
+  const { client, approveArgCount } = safeClient
   const proposalIdValue = BigInt(proposalId)
   const takesBudget = approveArgCount > 1
-  const submissionParams = {
+  const call = {
     method: takesBudget ? METHOD_EXECUTE_PROPOSAL_WITH_BUDGET : METHOD_EXECUTE_PROPOSAL,
     args: takesBudget ? [proposalIdValue, EXECUTION_ENSURE_BUDGET] : [proposalIdValue],
     maxFee: EXECUTION_CALL_FEE,
-    // Population adds exactly the boxes, accounts and apps the execution touches. Don't add
-    // references by hand: one wrong entry wastes a slot that a full migration batch needs.
-    populateAppCallResources: true,
-    coverAppCallInnerTransactionFees: true,
-    skipWaiting: true,
-    suppressLog: true,
-  } as Parameters<typeof client.appClient.send.call>[0] & { skipWaiting: true }
-
-  const submission = await client.appClient.send.call(submissionParams)
-  const txId = submission.txIds[0] ?? submission.transactions[0]?.txID()
+  }
+  // Population adds exactly the boxes, accounts and apps the execution touches. Don't add
+  // references by hand: one wrong entry wastes a slot that a full migration batch needs.
+  const { txId } = await sendWithReferences(
+    safeClient,
+    () =>
+      client.appClient.send.call({
+        ...call,
+        populateAppCallResources: true,
+        coverAppCallInnerTransactionFees: true,
+        skipWaiting: true,
+        suppressLog: true,
+      } as Parameters<typeof client.appClient.send.call>[0] & { skipWaiting: true }),
+    () => client.appClient.params.call(call),
+  )
 
   if (!txId) {
     throw new Error(tr('service.errors.txIdUnknown'))
