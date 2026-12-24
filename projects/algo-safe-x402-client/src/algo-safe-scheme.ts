@@ -1,31 +1,59 @@
-import { algo, AlgorandClient } from '@algorandfoundation/algokit-utils';
-import { microAlgo } from '@algorandfoundation/algokit-utils/amount';
-import {
-  decodeTransaction as decodeAlgokitTransaction,
-  encodeTransactionRaw,
-  groupTransactions,
-  Transaction as AlgokitTransaction,
-} from '@algorandfoundation/algokit-utils/transact';
+import { AlgorandClient, microAlgo, prepareGroupForSending } from '@algorandfoundation/algokit-utils';
 import algosdk from 'algosdk';
-import { getAlgoSafeContractVersion, getClient, readSafeConfig, TX_ASSET } from 'algo-safe';
+import {
+  createAssetSafeTxn,
+  getAlgoSafeContractVersion,
+  getClient,
+  MODERN_ABI_CONTRACT_HASHES,
+  readSignerGroup,
+  toSafeTxnGroup,
+} from 'algo-safe';
 import type { PaymentPayloadResult, PaymentRequirements, SchemeNetworkClient } from '@x402/core/types';
-import type { ClientAvmConfig, ClientAvmSigner, ExactAvmPayloadV2 } from '@x402/avm';
-import { findDefaultAsset, getAlgokitSigner, isTestnetNetwork } from '@x402/avm';
+import type { ClientAvmSigner, ExactAvmPayloadV2 } from '@x402/avm';
+import { findDefaultAsset, isTestnetNetwork } from '@x402/avm';
 
-const DEFAULT_SAFE_APP_ID = 764044668n;
-const DEFAULT_SAFE_GROUP_ID = 2n;
-const DEFAULT_VALIDITY_WINDOW = 200n;
+const TESTNET_ALGOD_URL = 'https://testnet-api.algonode.cloud';
+const MAINNET_ALGOD_URL = 'https://mainnet-api.algonode.cloud';
+const SECONDS_PER_ROUND = 2.8;
+const MIN_VALIDITY_ROUNDS = 5;
+const MAX_VALIDITY_ROUNDS = 200;
+const DEFAULT_MAX_FEE = 20_000n;
+// Upper bound for what signing adds to an encoded transaction.
+const SIGNATURE_BYTES = 80;
+const VALIDATE_METHOD = algosdk.ABIMethod.fromSignature(
+  'validateTxn(uint64,byte[],uint64,uint64,uint64)(uint64,uint64,uint64,address)',
+);
 const ZERO_ADDRESS = algosdk.encodeAddress(new Uint8Array(32));
-const MIN_APP_CALL_FEE = microAlgo(200_000);
-const EXECUTION_CALL_MAX_FEE = algo(0.2);
 
-type SafePaymentConfig = {
-  appId: bigint;
-  groupId: bigint;
+export type AlgoSafePaymentConfig = {
+  /**
+   * The safe that pays, and the signer group the payment is charged to. The signer must be a
+   * member of the group, and the group must need only one approval.
+   */
+  safe: {
+    appId: bigint;
+    groupId: bigint;
+    /**
+     * The address holding the funds, when it is not the safe's own account but one rekeyed to it.
+     * Set this for a safe that was upgraded: its funds stay at the first safe's address.
+     */
+    sender?: string;
+  };
+  /** Algod to use; defaults to a public node for the network being paid on. */
+  algodUrl?: string;
+  algodToken?: string;
+  algodPort?: string;
+  /** The most the signer pays in network fees for one payment, in microAlgo. Default: 20,000. */
+  maxFee?: bigint;
 };
 
-type AlgoSafeClientInstance = InstanceType<ReturnType<typeof getClient>>;
-
+/**
+ * Pays an x402 quote from an Algo Safe: one call proposes the asset transfer and executes it.
+ * A call to the safe's stateless validator app goes with it. That call only checks the transfer,
+ * but one app call can reference just eight resources and the payment may need more.
+ *
+ * The safe and group come only from the buyer's own config, never from the seller's 402 response.
+ */
 export class AlgoSafeExactAvmScheme implements SchemeNetworkClient {
   readonly scheme = 'exact';
   // x402Client's default spend controls reject every asset the scheme does not recognise here.
@@ -33,269 +61,134 @@ export class AlgoSafeExactAvmScheme implements SchemeNetworkClient {
 
   constructor(
     private readonly signer: ClientAvmSigner,
-    private readonly config?: ClientAvmConfig & { safe?: SafePaymentConfig },
+    private readonly config: AlgoSafePaymentConfig,
   ) {}
 
   async createPaymentPayload(
     x402Version: number,
     paymentRequirements: PaymentRequirements,
   ): Promise<PaymentPayloadResult> {
-    const { network } = paymentRequirements;
-    const safeConfig = this.getSafeConfig();
-    const algorandClient = this.getAlgorandClient(network);
-    const safeClient = await this.getSafeClient(algorandClient, safeConfig.appId);
-    const transactions: AlgokitTransaction[] = [];
-
-    const proposalId = await this.getNextProposalId(safeClient);
-
-    const proposalCall = await this.createAssetTransferProposal(
-      safeClient,
-      safeConfig.appId,
-      safeConfig.groupId,
-      proposalId,
-      paymentRequirements,
-      x402Version,
+    const algod = this.getAlgod(paymentRequirements.network);
+    const { client, group, validatorAppId } = await this.openSafe(algod);
+    const suggestedParams = await algod.getTransactionParams().do();
+    const maxFee = this.config.maxFee ?? DEFAULT_MAX_FEE;
+    // A signed payment can be submitted until it expires, so it should not outlive the quote.
+    const validityWindow = Math.min(
+      Math.max(Math.ceil(paymentRequirements.maxTimeoutSeconds / SECONDS_PER_ROUND), MIN_VALIDITY_ROUNDS),
+      MAX_VALIDITY_ROUNDS,
     );
-    transactions.push(...proposalCall.transactions.map(unwrapTransaction));
-
-    const executeBoxReferences = getExecuteBoxReferences(
-      safeConfig.appId,
-      proposalId,
-      safeConfig.groupId,
-      TX_ASSET,
-    );
-
-    const executeCall = await safeClient.createTransaction.executeProposal({
-      args: { proposalId },
-      staticFee: MIN_APP_CALL_FEE,
-      maxFee: EXECUTION_CALL_MAX_FEE,
-      accountReferences: [paymentRequirements.payTo],
-      assetReferences: [this.getAssetId(paymentRequirements.asset)],
-      populateAppCallResources: true,
-      coverAppCallInnerTransactionFees: true,
-      boxReferences: executeBoxReferences,
-    } as never);
-    transactions.push(...executeCall.transactions.map(unwrapTransaction));
-
-    if (transactions.length === 0) {
-      throw new Error('Algo Safe payment flow did not produce any application call transactions.');
-    }
-
-    const executeIndex = transactions.length - 1;
-    const groupedTransactions = groupTransactions(transactions);
-    const paymentIndex = executeIndex;
-    const encodedTransactions = groupedTransactions.map((txn) => encodeTransactionRaw(txn));
-    const signerIndexes = groupedTransactions
-      .map((txn, index) => (txn.sender.toString() === this.signer.address ? index : -1))
-      .filter((index) => index >= 0);
-    const signedTransactions = await this.signer.signTransactions(encodedTransactions, signerIndexes);
-
-    const paymentGroup = encodedTransactions.map((txnBytes, index) => {
-      const signedTxn = signedTransactions[index];
-      return Buffer.from(signedTxn ?? txnBytes).toString('base64');
+    const transfer = createAssetSafeTxn({
+      sender: this.config.safe.sender ?? ZERO_ADDRESS,
+      xferAsset: parseAssetId(paymentRequirements.asset),
+      assetReceiver: paymentRequirements.payTo,
+      assetAmount: BigInt(paymentRequirements.amount),
+      hasClose: 0n,
+      assetCloseTo: ZERO_ADDRESS,
+      note: `x402-safe-payment-v${x402Version}-${Date.now()}`,
     });
+
+    const composer = client.algorand
+      .newGroup()
+      .addAppCallMethodCall(
+        await client.params.proposeTransactionGroup({
+          args: {
+            groupId: this.config.safe.groupId,
+            payload: toSafeTxnGroup([transfer]),
+            expiryRound: suggestedParams.firstValid + BigInt(validityWindow),
+            execute: true,
+            ensureBudgetValue: 0n,
+          },
+          signer: algosdk.makeEmptyTransactionSigner(),
+          validityWindow,
+          maxFee: microAlgo(maxFee),
+        }),
+      )
+      .addAppCallMethodCall({
+        sender: algosdk.Address.fromString(this.signer.address),
+        signer: algosdk.makeEmptyTransactionSigner(),
+        appId: validatorAppId,
+        method: VALIDATE_METHOD,
+        args: [transfer.txType, transfer.data, group.allowedActions, group.adminPrivileges, group.groupType],
+        validityWindow,
+        maxFee: microAlgo(maxFee),
+      });
+
+    // Simulates the group to fill in its resources and the exact fee for its inner transactions.
+    // Throws if the payment would fail.
+    const { atc } = await composer.build();
+    const baseFees = atc.buildGroup().map(({ txn }) => txn.fee);
+    const prepared = await prepareGroupForSending(
+      atc,
+      algod,
+      { populateAppCallResources: true, coverAppCallInnerTransactionFees: true },
+      { maxFees: new Map([0, 1].map((index) => [index, microAlgo(maxFee)])), suggestedParams },
+    );
+    const transactions = prepared.buildGroup().map(({ txn }) => txn);
+    // AlgoKit prices the bytes of a transaction before it adds the resources, so under per-byte
+    // pricing the fee is too low. Price the final size and keep what it added for inner transactions.
+    transactions.forEach((txn, index) => {
+      const innerFee = txn.fee - baseFees[index];
+      const byteFee = BigInt(suggestedParams.fee) * BigInt(txn.toByte().length + SIGNATURE_BYTES);
+      const ownFee = byteFee > suggestedParams.minFee ? byteFee : BigInt(suggestedParams.minFee);
+      txn.fee = ownFee + innerFee;
+      txn.group = undefined;
+    });
+    algosdk.assignGroupID(transactions);
+    const totalFee = transactions.reduce((sum, txn) => sum + txn.fee, 0n);
+    if (totalFee > maxFee) {
+      throw new Error(`The payment needs ${totalFee} microAlgo in network fees, more than the maxFee of ${maxFee}.`);
+    }
+    const signed = await this.signer.signTransactions(transactions.map((txn) => txn.toByte()));
 
     return {
       x402Version,
       payload: {
-        paymentGroup,
-        paymentIndex,
+        paymentGroup: signed.map((txn) => {
+          if (!txn) throw new Error('The signer did not sign the Algo Safe payment.');
+          return Buffer.from(txn).toString('base64');
+        }),
+        paymentIndex: 0,
       } satisfies ExactAvmPayloadV2,
     };
   }
 
-  private getAlgorandClient(network: string): AlgorandClient {
-    if (this.config?.algorandClient) {
-      return this.config.algorandClient;
-    }
-
-    if (this.config?.algodUrl) {
-      return AlgorandClient.fromConfig({
-        algodConfig: {
-          server: this.config.algodUrl,
-          token: this.config.algodToken ?? '',
-        },
-      });
-    }
-
-    return isTestnetNetwork(network) ? AlgorandClient.testNet() : AlgorandClient.mainNet();
+  private getAlgod(network: string): algosdk.Algodv2 {
+    const defaultUrl = isTestnetNetwork(network) ? TESTNET_ALGOD_URL : MAINNET_ALGOD_URL;
+    return new algosdk.Algodv2(this.config.algodToken ?? '', this.config.algodUrl ?? defaultUrl, this.config.algodPort);
   }
 
-  private async getSafeClient(algorandClient: AlgorandClient, appId: bigint): Promise<AlgoSafeClientInstance> {
-    const algokitSigner = getAlgokitSigner(this.signer);
-    if (!algokitSigner) {
-      throw new Error('The Algo Safe x402 client requires an AlgoKit-backed Algorand signer.');
+  private async openSafe(algod: algosdk.Algodv2) {
+    const { appId, groupId } = this.config.safe;
+    const version = await getAlgoSafeContractVersion(algod, appId);
+    if (!MODERN_ABI_CONTRACT_HASHES.includes(version)) {
+      throw new Error(`App ${appId} is not an Algo Safe this client can pay from. It needs contract v3.0.0 or later.`);
     }
 
-    algorandClient.setSigner(this.signer.address, algokitSigner.signer as unknown as never);
-
-    // algo-safe expects the algosdk request style (`.do()`); AlgoKit Utils v10 returns the app directly.
-    const { algod } = algorandClient.client;
-    const appLookup = { getApplicationByID: (id: number) => ({ do: () => algod.applicationById(id) }) };
-    const clientVersion = await getAlgoSafeContractVersion(appLookup as never, appId);
-
-    return algorandClient.client.getTypedAppClientById(getClient(clientVersion ?? 'latest') as never, {
+    const algorand = AlgorandClient.fromClients({ algod });
+    const client = algorand.client.getTypedAppClientById(getClient(version), {
       appId,
-      defaultSender: this.signer.address,
-    }) as AlgoSafeClientInstance;
-  }
-
-  /**
-   * The safe and group come only from the buyer's own config, never from the seller's 402 response.
-   * Every payment builds its own proposal from the quoted requirements, so an existing, unrelated
-   * proposal can never be executed.
-   */
-  private getSafeConfig(): SafePaymentConfig {
-    return this.config?.safe ?? { appId: DEFAULT_SAFE_APP_ID, groupId: DEFAULT_SAFE_GROUP_ID };
-  }
-
-  private getAssetId(asset: string): bigint {
-    if (/^\d+$/.test(asset)) {
-      return BigInt(asset);
+      // An Address object, not a string: algo-safe may load its own copy of algosdk, whose
+      // addresses this copy would reject.
+      defaultSender: algosdk.Address.fromString(this.signer.address),
+    });
+    const group = await readSignerGroup(client, groupId);
+    if (!group) {
+      throw new Error(`Safe ${appId} has no signer group ${groupId}.`);
     }
+    if (group.threshold !== 1n) {
+      throw new Error(`Group ${groupId} of safe ${appId} needs ${group.threshold} approvals; x402 payments need a group with threshold 1.`);
+    }
+    const validatorAppId = await client.state.global.validatorApp();
+    if (!validatorAppId) {
+      throw new Error(`Safe ${appId} has no validator app.`);
+    }
+    return { client, group, validatorAppId };
+  }
+}
 
+function parseAssetId(asset: string): bigint {
+  if (!/^\d+$/.test(asset)) {
     throw new Error(`Expected a numeric Algorand asset id, received "${asset}".`);
   }
-
-  private async getNextProposalId(safeClient: AlgoSafeClientInstance): Promise<bigint> {
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    const config = await readSafeConfig(safeClient as any);
-    return config.nextProposalId;
-  }
-
-  private async createAssetTransferProposal(
-    safeClient: AlgoSafeClientInstance,
-    appId: bigint,
-    groupId: bigint,
-    proposalId: bigint,
-    paymentRequirements: PaymentRequirements,
-    x402Version: number,
-  ) {
-    const suggestedParams = await safeClient.algorand.getSuggestedParams();
-    const firstValid = BigInt(
-      (suggestedParams as { firstValid?: bigint | number; firstValidRound?: bigint | number }).firstValid ??
-      (suggestedParams as { firstValid?: bigint | number; firstValidRound?: bigint | number }).firstValidRound ??
-      0,
-    );
-    const expiryRound = firstValid + DEFAULT_VALIDITY_WINDOW;
-    const note = `x402-safe-payment-v${x402Version}-${Date.now()}`;
-    // proposeAssetTransfer only exists on older deployed contract versions
-    // (removed from the latest ABI), so it is absent from the client union —
-    // this flow targets an older safe resolved by version detection above.
-    const createTransaction = safeClient.createTransaction as unknown as {
-      proposeAssetTransfer?: (params: unknown) => Promise<{ transactions: unknown[] }>;
-    };
-    if (!createTransaction.proposeAssetTransfer) {
-      throw new Error(
-        `Safe ${appId} runs a contract version this x402 client does not support yet: it can only pay from safes that still have proposeAssetTransfer.`,
-      );
-    }
-    return createTransaction.proposeAssetTransfer({
-      args: {
-        groupId,
-        payload: {
-          xferAsset: this.getAssetId(paymentRequirements.asset),
-          assetReceiver: paymentRequirements.payTo,
-          assetAmount: BigInt(paymentRequirements.amount),
-          hasClose: 0n,
-          assetCloseTo: ZERO_ADDRESS,
-          note,
-        },
-        expiryRound,
-      },
-      staticFee: MIN_APP_CALL_FEE as never,
-      sender: this.signer.address,
-      boxReferences: getProposalBoxReferences(appId, groupId, proposalId, this.signer.address),
-    });
-  }
-}
-
-function encodeUint64(value: bigint) {
-  const bytes = new Uint8Array(8);
-  const view = new DataView(bytes.buffer);
-  view.setBigUint64(0, value);
-  return bytes;
-}
-
-function concatBytes(...parts: Uint8Array[]) {
-  const totalLength = parts.reduce((sum, part) => sum + part.length, 0);
-  const result = new Uint8Array(totalLength);
-  let offset = 0;
-
-  for (const part of parts) {
-    result.set(part, offset);
-    offset += part.length;
-  }
-
-  return result;
-}
-
-function createBoxReference(appId: bigint, prefix: string, id: bigint) {
-  return {
-    appId,
-    name: concatBytes(new TextEncoder().encode(prefix), encodeUint64(id)),
-  };
-}
-
-function createAccountScopedBoxReference(appId: bigint, prefix: string, id: bigint, account: string) {
-  return {
-    appId,
-    name: concatBytes(
-      new TextEncoder().encode(prefix),
-      encodeUint64(id),
-      algosdk.decodeAddress(account).publicKey,
-    ),
-  };
-}
-
-function getExecuteBoxReferences(appId: bigint, proposalId: bigint, groupId: bigint, payloadType: bigint) {
-  const payloadPrefix = payloadType === 1n ? 'txg' : 'dp';
-
-  return [
-    createBoxReference(appId, 'p', proposalId),
-    createBoxReference(appId, 'g', groupId),
-    createBoxReference(appId, payloadPrefix, proposalId),
-  ];
-}
-
-function getProposalBoxReferences(appId: bigint, groupId: bigint, proposalId: bigint, account: string) {
-  return [
-    createBoxReference(appId, 'g', groupId),
-    createAccountScopedBoxReference(appId, 'm', groupId, account),
-    createBoxReference(appId, 'p', proposalId),
-    createAccountScopedBoxReference(appId, 'a', proposalId, account),
-    createBoxReference(appId, 'txg', proposalId),
-  ];
-}
-
-function unwrapTransaction(txn: unknown): AlgokitTransaction {
-  if (txn instanceof AlgokitTransaction) {
-    return txn;
-  }
-
-  if (txn instanceof algosdk.Transaction) {
-    return decodeAlgokitTransaction(txn.toByte());
-  }
-
-  if (txn && typeof txn === 'object' && 'toByte' in txn && typeof txn.toByte === 'function') {
-    return decodeAlgokitTransaction((txn as { toByte: () => Uint8Array }).toByte());
-  }
-
-  if (txn && typeof txn === 'object' && 'txn' in txn) {
-    return unwrapTransaction((txn as { txn: unknown }).txn);
-  }
-
-  if (txn && typeof txn === 'object' && 'transaction' in txn) {
-    return unwrapTransaction((txn as { transaction: unknown }).transaction);
-  }
-
-  if (txn && typeof txn === 'object' && 'unsignedTxn' in txn) {
-    return unwrapTransaction((txn as { unsignedTxn: unknown }).unsignedTxn);
-  }
-
-  if (txn && typeof txn === 'object' && 'unsignedTransaction' in txn) {
-    return unwrapTransaction((txn as { unsignedTransaction: unknown }).unsignedTransaction);
-  }
-
-  throw new Error('Algo Safe returned a transaction value that could not be normalized.');
+  return BigInt(asset);
 }
