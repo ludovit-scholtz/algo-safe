@@ -1,7 +1,11 @@
-# Lets `algokit project bootstrap --project-name ...` skip this project. It has no lockfile of its
-# own, because it depends on `algo-safe` from the workspace: install it with pnpm from the root.
+# This project has no lockfile of its own, because it depends on `algo-safe` from the workspace: pnpm
+# installs it with the root lockfile. The project name lets `algokit project bootstrap --project-name`
+# skip it, which CI needs: in CI mode algokit refuses a pnpm project without its own lockfile.
 [algokit]
 min_version = "v2.0.0"
+
+[package_manager]
+javascript = "pnpm"
 
 [project]
 type = "backend"
