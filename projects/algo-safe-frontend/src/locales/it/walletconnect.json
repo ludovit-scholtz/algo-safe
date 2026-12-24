@@ -42,16 +42,6 @@
     "reject": "Rifiuta",
     "signReturnNote": "\"Firma e restituisci\" rimanda indietro la transazione di <em>proposta</em> firmata, non le transazioni originali della dapp — usalo solo con dapp che lo accettano. È preferibile inviare alla blockchain e lasciare che la dapp controlli lo stato della proposta nella cassaforte."
   },
-  "preview": {
-    "sendAlgo": "Invia {{amount}} ALGO a {{receiver}}",
-    "transferAsa": "Trasferisci {{amount}} dell'ASA {{asset}} a {{receiver}}",
-    "callApp": "Chiama l'app {{app}}",
-    "keyreg": "Registrazione della chiave di partecipazione",
-    "configureAsset": "Configura l'asset {{asset}}",
-    "newAsset": "nuovo asset",
-    "txType": "Tipo di transazione {{type}}",
-    "fromSender": "Da {{sender}}"
-  },
   "service": {
     "noAlgorandNamespace": "La proposta di sessione di questa dapp non richiedeva il namespace Algorand, quindi questa cassaforte non può servirla.",
     "sessionRejected": "L'utente ha rifiutato la proposta di sessione.",
@@ -69,6 +59,7 @@
     "noTransactions": "La richiesta non conteneva alcuna transazione.",
     "unsignedByOthers": "Questa richiesta include una transazione che deve essere autorizzata da un'altra parte (il suo elenco \"signers\" è vuoto), ad esempio un account controllato da LogicSig o un altro membro multisig. La cassaforte può cofirmare solo transazioni inviate dal proprio indirizzo o da indirizzi con rekey verso di essa, quindi questo lotto non può diventare una proposta della cassaforte. Rifiutalo e chiedi alla dapp di instradare quella parte della richiesta direttamente tramite il firmatario originale.",
     "decodeFailed": "Impossibile decodificare una delle transazioni di questa richiesta: potrebbe essere già firmata (ad es. un blob LogicSig) anziché una semplice transazione non firmata.",
+    "senderMustBeSafe": "Questa richiesta è una chiamata a un'app, una registrazione di chiavi o una configurazione di asset da {{sender}}. La cassaforte può eseguirle solo dal proprio indirizzo.",
     "notSpendable": "Il mittente della transazione {{sender}} non è né l'indirizzo della cassaforte né un indirizzo attualmente con rekey verso di essa. La cassaforte non ha l'autorità di spostare fondi da questo account, quindi la richiesta non può diventare una proposta della cassaforte.",
     "cannotRepresent": "La cassaforte non può rappresentare questa transazione: {{message}}",
     "cannotRepresentGeneric": "La cassaforte non può rappresentare una delle transazioni di questa richiesta."

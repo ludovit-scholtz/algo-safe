@@ -5,6 +5,7 @@ import { useParams, useNavigate } from 'react-router-dom'
 import { useSnackbar } from 'notistack'
 import { useWallet } from '@txnlab/use-wallet-react'
 import { useProposal, useSafe, useApproveProposal, useRejectProposal, useExecuteProposal } from '../hooks'
+import { approveErrorKey } from '../services/proposalStatus'
 import { AppCallDetails } from '../components/AppCallDetails'
 import { Button } from '../components/ui/Button'
 import { Card } from '../components/ui/Card'
@@ -102,7 +103,7 @@ export const ProposalDetailPage = () => {
 
   const isStale = proposal.status === 'expired' || proposal.status === 'invalidated'
   const isTerminal = proposal.status === 'executed' || proposal.status === 'cancelled' || isStale
-  const canExecute = proposal.status === 'ready' || (proposal.approvals >= proposal.threshold && !isTerminal)
+  const canExecute = !proposal.unreadable && (proposal.status === 'ready' || (proposal.approvals >= proposal.threshold && !isTerminal))
   // v3.3.0 (2026-10-14 audit M-01): only the proposer may cancel a live proposal;
   // any connected member may clean up one that is expired, or invalidated because a member was
   // removed or the group was deactivated.
@@ -113,9 +114,9 @@ export const ProposalDetailPage = () => {
   const progressPct = Math.min(100, Math.round((proposal.approvals / proposal.threshold) * 100))
 
   const handleApprove = () => {
-    approveProposal.mutate(proposal.id, {
+    approveProposal.mutate(proposal, {
       onSuccess: () => enqueueSnackbar(t('detail.toasts.approved'), { variant: 'success' }),
-      onError: () => enqueueSnackbar(t('detail.toasts.approveFailed'), { variant: 'error' }),
+      onError: (error) => enqueueSnackbar(t(approveErrorKey(error)), { variant: 'error' }),
     })
   }
 
@@ -202,7 +203,7 @@ export const ProposalDetailPage = () => {
               <Icon name="description" className="text-primary text-[20px]" />
               <h3 className="text-base font-semibold text-on-surface">{t('detail.summary')}</h3>
             </div>
-            <p className="text-sm text-on-surface-variant leading-relaxed">{proposal.description}</p>
+            <p className="text-sm text-on-surface-variant leading-relaxed [overflow-wrap:anywhere]">{proposal.description}</p>
           </Card>
 
           {/* Transaction group preview */}
@@ -227,7 +228,9 @@ export const ProposalDetailPage = () => {
                     </div>
                     <div className="min-w-0 flex-1">
                       <p className="text-sm font-medium text-on-surface">{tx.summary}</p>
-                      <p className="font-mono text-xs text-on-surface-variant mt-0.5 leading-relaxed">{tx.detail}</p>
+                      <p className="font-mono text-xs text-on-surface-variant mt-0.5 leading-relaxed [overflow-wrap:anywhere]">
+                        {tx.detail}
+                      </p>
                       {tx.type === 'appl' && tx.appCall && safe && (
                         <AppCallDetails appCall={tx.appCall} algodClient={algodClient} network={safe.network} />
                       )}
@@ -340,7 +343,13 @@ export const ProposalDetailPage = () => {
                 <Button
                   variant="primary"
                   className="w-full justify-center"
-                  disabled={isTerminal || proposal.userHasApproved || proposal.status === 'ready' || approveProposal.isPending}
+                  disabled={
+                    isTerminal ||
+                    proposal.unreadable ||
+                    proposal.userHasApproved ||
+                    proposal.status === 'ready' ||
+                    approveProposal.isPending
+                  }
                   onClick={handleApprove}
                 >
                   <Icon name="thumb_up" className="text-[16px]" />

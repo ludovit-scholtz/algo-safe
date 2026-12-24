@@ -82,7 +82,7 @@ All ten findings have been worked through, each with its own issue and pull requ
 - The x402 client was tested on LocalNet with this repository's facilitator, before the final changes to its fee calculation. The hosted facilitator, TestNet and MainNet were not tested.
 - The buttons and forms of the upgrade and signer group pages have no automated test. The Playwright test calls the functions behind the upgrade page, opens the page only to check the address list, and does not run in CI.
 - Publishing the `algo-safe` npm package fails with E404 on every merge, so package users miss far more than these fixes. The `latest` tag (1.1.0-build.27, 2026-07-06) deploys contract v1.2.0, and `next` (1.1.0-build.39, 2026-07-19) deploys v3.2.0. Neither contains the remediations of the two October audits.
-- Follow-up [#33](https://github.com/ludovit-scholtz/algo-safe/issues/33): approvers of a guard proposal cannot see its custodian, asset or amount.
+- Follow-up [#33](https://github.com/ludovit-scholtz/algo-safe/issues/33): approvers of a guard proposal could not see its custodian, asset or amount. Fixed after the audit.
 
 ---
 

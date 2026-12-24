@@ -1,72 +1,23 @@
 import { MAX_PROPOSAL_LIFETIME_ROUNDS } from 'algo-safe'
 import type algosdk from 'algosdk'
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Trans, useTranslation } from 'react-i18next'
 import i18n from '../i18n/instance'
 import { ALGORAND_WC_METHOD } from '../services/walletKitService'
 import type { PendingWalletConnectRequest } from '../hooks/useWalletKit'
 import { convertSessionRequestToSafePayload, normalizeSessionRequestParams, type ConvertResult } from '../lib/walletConnectConvert'
-import { prepareTransactionGroupSignature, proposeLiveTransactionGroup } from '../services/algoSafeProposals'
-import type { Safe } from '../services/types'
+import {
+  createAssetResolver,
+  mapEnvelopeTxLine,
+  prepareTransactionGroupSignature,
+  proposeLiveTransactionGroup,
+} from '../services/algoSafeProposals'
+import type { Safe, TxLine } from '../services/types'
 import { Button } from './ui/Button'
 import { Card } from './ui/Card'
 import { FormField, inputCls } from './ui/FormField'
 import { Icon } from './ui/Icon'
 import { TransactionPreview } from './TransactionPreview'
-
-function toLocalPreview(txn: algosdk.Transaction) {
-  const sender = txn.sender.toString()
-  const fromSender = i18n.t('walletconnect:preview.fromSender', { sender })
-  switch (txn.type) {
-    case 'pay':
-      return {
-        type: 'pay' as const,
-        summary: i18n.t('walletconnect:preview.sendAlgo', {
-          amount: String(Number(txn.payment?.amount ?? 0n) / 1_000_000),
-          receiver: txn.payment?.receiver?.toString() ?? '—',
-        }),
-        detail: fromSender,
-      }
-    case 'axfer':
-      return {
-        type: 'axfer' as const,
-        summary: i18n.t('walletconnect:preview.transferAsa', {
-          amount: String(txn.assetTransfer?.amount ?? 0n),
-          asset: String(txn.assetTransfer?.assetIndex ?? '—'),
-          receiver: txn.assetTransfer?.receiver?.toString() ?? '—',
-        }),
-        detail: fromSender,
-      }
-    case 'appl':
-      return {
-        type: 'appl' as const,
-        summary: i18n.t('walletconnect:preview.callApp', { app: String(txn.applicationCall?.appIndex ?? '—') }),
-        detail: fromSender,
-        appCall: txn.applicationCall
-          ? {
-              appId: txn.applicationCall.appIndex ?? 0n,
-              sender,
-              appArgs: [...txn.applicationCall.appArgs],
-              accounts: txn.applicationCall.accounts.map((account) => account.toString()),
-              foreignApps: [...txn.applicationCall.foreignApps],
-              foreignAssets: [...txn.applicationCall.foreignAssets],
-            }
-          : undefined,
-      }
-    case 'keyreg':
-      return { type: 'keyreg' as const, summary: i18n.t('walletconnect:preview.keyreg'), detail: fromSender }
-    case 'acfg':
-      return {
-        type: 'acfg' as const,
-        summary: i18n.t('walletconnect:preview.configureAsset', {
-          asset: txn.assetConfig?.assetIndex ? String(txn.assetConfig.assetIndex) : i18n.t('walletconnect:preview.newAsset'),
-        }),
-        detail: fromSender,
-      }
-    default:
-      return { type: 'appl' as const, summary: i18n.t('walletconnect:preview.txType', { type: String(txn.type) }), detail: fromSender }
-  }
-}
 
 type Props = {
   request: PendingWalletConnectRequest
@@ -81,6 +32,7 @@ type Props = {
 export function WalletConnectRequestPanel({ request, safe, algodClient, activeAddress, transactionSigner, onReject, onRespond }: Props) {
   const { t } = useTranslation('walletconnect')
   const [result, setResult] = useState<ConvertResult | 'loading' | { ok: false; reason: string; reasonEn: string }>('loading')
+  const [preview, setPreview] = useState<TxLine[]>([])
   const [groupId, setGroupId] = useState('1')
   const [expiryRounds, setExpiryRounds] = useState('2000')
   const [busy, setBusy] = useState<'submit' | 'sign-return' | 'reject' | null>(null)
@@ -105,8 +57,18 @@ export function WalletConnectRequestPanel({ request, safe, algodClient, activeAd
 
     try {
       const entries = normalizeSessionRequestParams(request.params)
-      void convertSessionRequestToSafePayload(algodClient, safe, entries).then((converted) => {
-        if (!cancelled) setResult(converted)
+      void (async () => {
+        const converted = await convertSessionRequestToSafePayload(algodClient, safe, entries)
+        // Describe the converted payload, not the request: this is what the safe would execute.
+        const resolver = { safeAddress: safe.address, resolveAsset: createAssetResolver(algodClient, safe) }
+        const lines = converted.ok ? await Promise.all(converted.payload.map((tx) => mapEnvelopeTxLine(tx, resolver))) : []
+        if (cancelled) return
+        setPreview(lines)
+        setResult(converted)
+      })().catch(() => {
+        if (cancelled) return
+        const key = 'walletconnect:convert.cannotRepresentGeneric'
+        setResult({ ok: false, reason: i18n.t(key), reasonEn: i18n.t(key, { lng: 'en' }) })
       })
     } catch (normalizeError) {
       const reason = normalizeError instanceof Error ? normalizeError.message : i18n.t('walletconnect:panel.unrecognizedShape')
@@ -121,11 +83,6 @@ export function WalletConnectRequestPanel({ request, safe, algodClient, activeAd
       cancelled = true
     }
   }, [request, safe, algodClient, isSupportedMethod])
-
-  const preview = useMemo(() => {
-    if (result === 'loading' || !result.ok) return []
-    return result.txns.map(toLocalPreview)
-  }, [result])
 
   async function handleReject() {
     setBusy('reject')

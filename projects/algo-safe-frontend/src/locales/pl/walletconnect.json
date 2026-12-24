@@ -42,16 +42,6 @@
     "reject": "Odrzuć",
     "signReturnNote": "Opcja „Podpisz i zwróć” odsyła podpisaną transakcję <em>propozycji</em>, a nie pierwotne transakcje aplikacji dapp — używaj jej tylko z aplikacjami dapp, które to akceptują. Lepiej prześlij propozycję do łańcucha i pozwól aplikacji dapp sprawdzać jej status w sejfie."
   },
-  "preview": {
-    "sendAlgo": "Wyślij {{amount}} ALGO do {{receiver}}",
-    "transferAsa": "Przelej {{amount}} aktywa ASA {{asset}} do {{receiver}}",
-    "callApp": "Wywołaj aplikację {{app}}",
-    "keyreg": "Rejestracja klucza uczestnictwa",
-    "configureAsset": "Skonfiguruj aktywo {{asset}}",
-    "newAsset": "nowe aktywo",
-    "txType": "Typ transakcji {{type}}",
-    "fromSender": "Od {{sender}}"
-  },
   "service": {
     "noAlgorandNamespace": "Propozycja sesji tej aplikacji dapp nie żądała przestrzeni nazw Algorand, więc ten sejf nie może jej obsłużyć.",
     "sessionRejected": "Użytkownik odrzucił propozycję sesji.",
@@ -69,6 +59,7 @@
     "noTransactions": "Żądanie nie zawierało żadnych transakcji.",
     "unsignedByOthers": "To żądanie zawiera transakcję, którą musi autoryzować inna strona (jej lista „signers” jest pusta) — na przykład konto kontrolowane przez LogicSig lub innego członka multisig. Sejf może współpodpisywać tylko transakcje wysyłane z własnego adresu lub z adresów z rekey na sejf, dlatego tej paczki nie można zamienić na propozycję sejfu. Odrzuć ją i poproś aplikację dapp, aby tę część żądania skierowała bezpośrednio do pierwotnego podpisującego.",
     "decodeFailed": "Nie udało się zdekodować jednej z transakcji w tym żądaniu — może być już podpisana (np. blob LogicSig), a nie zwykłą niepodpisaną transakcją.",
+    "senderMustBeSafe": "To żądanie jest wywołaniem aplikacji, rejestracją kluczy lub konfiguracją aktywa z adresu {{sender}}. Sejf może je wykonywać tylko z własnego adresu.",
     "notSpendable": "Nadawca transakcji {{sender}} nie jest ani własnym adresem sejfu, ani adresem, który ma obecnie rekey na sejf. Sejf nie ma uprawnień do przenoszenia środków z tego konta, więc to żądanie nie może zostać propozycją sejfu.",
     "cannotRepresent": "Sejf nie może przedstawić tej transakcji: {{message}}",
     "cannotRepresentGeneric": "Sejf nie może przedstawić jednej z transakcji w tym żądaniu."

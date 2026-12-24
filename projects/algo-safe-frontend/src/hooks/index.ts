@@ -1,4 +1,5 @@
 // src/hooks/index.ts
+import { currentLocale } from '../i18n/instance'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useNetwork, useWallet } from '@txnlab/use-wallet-react'
 import { useSafeId } from '../lib/SafeContext'
@@ -13,7 +14,7 @@ import {
   fetchLiveProposals,
   type ExecuteProposalLifecycle,
 } from '../services/algoSafeProposals'
-import type { CreateSafeInput, PolicyChangeInput, RegisterAgentInput } from '../services/types'
+import type { CreateSafeInput, PolicyChangeInput, Proposal, RegisterAgentInput } from '../services/types'
 
 type ExecuteProposalInput = { id: string } & ExecuteProposalLifecycle
 
@@ -91,7 +92,7 @@ export const useProposals = () => {
   const { algodClient, activeAddress } = useWallet()
 
   return useQuery({
-    queryKey: ['proposals', safeId, safe?.appId, activeAddress],
+    queryKey: ['proposals', safeId, safe?.appId, activeAddress, currentLocale()],
     enabled: !!safe,
     queryFn: () => fetchLiveProposals({ algodClient, safe: safe!, activeAddress }),
   })
@@ -102,7 +103,7 @@ export const useProposal = (id?: string) => {
   const { algodClient, activeAddress } = useWallet()
 
   return useQuery({
-    queryKey: ['proposal', safeId, id, safe?.appId, activeAddress],
+    queryKey: ['proposal', safeId, id, safe?.appId, activeAddress, currentLocale()],
     enabled: !!id && !!safe,
     queryFn: () => fetchLiveProposal({ algodClient, safe: safe!, activeAddress }, id!),
   })
@@ -150,8 +151,9 @@ export function useApproveProposal() {
   const { algodClient, activeAddress, transactionSigner } = useWallet()
   const qc = useQueryClient()
   return useMutation({
-    mutationFn: (id: string) => approveLiveProposal({ algodClient, safe: safe!, activeAddress, transactionSigner }, id),
-    onSuccess: (_d, id) => {
+    mutationFn: (proposal: Proposal) => approveLiveProposal({ algodClient, safe: safe!, activeAddress, transactionSigner }, proposal),
+    // Also after a failure: the approval is rejected when the payload changed, and the signer must then see the new one.
+    onSettled: (_d, _e, { id }) => {
       qc.invalidateQueries({ queryKey: ['proposals', safeId] })
       qc.invalidateQueries({ queryKey: ['proposal', safeId, id] })
     },

@@ -22,3 +22,7 @@ export function mapStatus(
   if (proposal.epochAtCreation !== undefined && proposal.epochAtCreation !== groupEpoch) return 'invalidated'
   return proposal.status === STATUS_READY ? 'ready' : 'pending'
 }
+
+/** Translation key for a failed approval. The contract rejects one when transactions were added after the page loaded. */
+export const approveErrorKey = (error: unknown) =>
+  String(error).includes('payload changed since review') ? 'detail.toasts.payloadChanged' : 'detail.toasts.approveFailed'

@@ -80,6 +80,11 @@ export async function convertSessionRequestToSafePayload(
     if (!spendable) {
       return fail('walletconnect:convert.notSpendable', { sender })
     }
+
+    // The payload of these types has no sender: the safe would act as itself, not as the requested account.
+    if (sender !== safe.address && ['appl', 'keyreg', 'acfg'].includes(txn.type)) {
+      return fail('walletconnect:convert.senderMustBeSafe', { sender })
+    }
   }
 
   try {

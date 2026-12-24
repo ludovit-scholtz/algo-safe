@@ -8,6 +8,8 @@ export type AssetMetadata = {
   name: string
   decimals: number
   isNative: boolean
+  /** The asset could not be read, so `decimals` is a placeholder. */
+  decimalsUnknown?: boolean
 }
 
 const getNativeAlgoMetadata = (): AssetMetadata => ({
@@ -72,6 +74,7 @@ export async function resolveAssetMetadata(algodClient: algosdk.Algodv2, assetId
         symbol: i18n.t('proposals:asset.unknownSymbol', { id: assetId }),
         name: i18n.t('proposals:asset.unknownName', { id: assetId }),
         decimals: 0,
+        decimalsUnknown: true,
         isNative: false,
       }
     )

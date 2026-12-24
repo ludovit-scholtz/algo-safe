@@ -48,6 +48,8 @@ export interface Policy {
 
 export type ProposalStatus = 'draft' | 'pending' | 'ready' | 'executed' | 'rejected' | 'expired' | 'blocked' | 'cancelled' | 'invalidated'
 export interface TxLine {
+  /** Amount for display, when the transfer has a single fixed one. */
+  value?: { amount: number; asset: AssetSymbol }
   type: 'pay' | 'axfer' | 'appl' | 'keyreg' | 'acfg' | 'rekey'
   summary: string
   detail: string
@@ -81,6 +83,10 @@ export interface Proposal {
   proposer?: string
   groupId?: string
   userHasApproved?: boolean
+  /** The contents could not be read, so the proposal must not be approved. */
+  unreadable?: boolean
+  /** Version of the payload shown here; an approval is only valid for this version. */
+  payloadVersion?: number
 }
 
 export interface QuantozTransaction {

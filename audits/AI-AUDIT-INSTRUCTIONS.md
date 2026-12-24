@@ -84,7 +84,7 @@ Record in the audit report:
 - The exact command(s) executed.
 - The final Vitest summary (test files / tests passed / failed, total) and the suite pass/fail status.
 - Any failing test names, with a short analysis of whether each failure is a test-harness issue (e.g. LocalNet not running, stale build artifacts) or a real contract defect.
-- The **compiled approval-program size** against the 8192-byte AVM ceiling (see `/check-program-size` — POST `smart_contracts/artifacts/algo_safe/AlgoSafe.approval.teal` to LocalNet's algod `/v2/teal/compile` and measure the base64-decoded `result` length). Report the number and the margin. A contract change that erodes this margin significantly (e.g. by enumerating per-length branches instead of using the `op.ITxnCreate` append-setter loop pattern) is worth flagging even if it still fits.
+- The **compiled approval-program size** against the 7,800-byte CI gate and the 8,192 bytes above which consensus v43 charges a surcharge (see `/check-program-size` — POST `smart_contracts/artifacts/algo_safe/AlgoSafe.approval.teal` to LocalNet's algod `/v2/teal/compile` and measure the base64-decoded `result` length). Report the number and the margin. A contract change that erodes this margin significantly (e.g. by enumerating per-length branches instead of using the `op.ITxnCreate` append-setter loop pattern) is worth flagging even if it still fits.
 
 If the suite cannot be run (for example, no LocalNet is available), this MUST be stated explicitly in the report's "Verification Notes / Limitations" section, together with the reason. An audit that silently skips the tests is considered incomplete.
 

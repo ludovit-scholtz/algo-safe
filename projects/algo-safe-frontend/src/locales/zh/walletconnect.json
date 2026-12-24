@@ -42,16 +42,6 @@
     "reject": "拒绝",
     "signReturnNote": "“签名并返回”会送回已签名的<em>提案</em>交易，而不是 dapp 的原始交易 — 仅适用于接受这种方式的 dapp。建议改为提交到链上，并让 dapp 轮询保险库中的提案状态。"
   },
-  "preview": {
-    "sendAlgo": "向 {{receiver}} 发送 {{amount}} ALGO",
-    "transferAsa": "向 {{receiver}} 转移 {{amount}}（ASA {{asset}}）",
-    "callApp": "调用应用 {{app}}",
-    "keyreg": "参与密钥注册",
-    "configureAsset": "配置资产 {{asset}}",
-    "newAsset": "新资产",
-    "txType": "交易类型 {{type}}",
-    "fromSender": "发送方 {{sender}}"
-  },
   "service": {
     "noAlgorandNamespace": "此 dapp 的会话提案未请求 Algorand 命名空间，因此该保险库无法为其提供服务。",
     "sessionRejected": "用户拒绝了会话提案。",
@@ -69,6 +59,7 @@
     "noTransactions": "请求中不包含任何交易。",
     "unsignedByOthers": "此请求包含一笔必须由其他方授权的交易（其 “signers” 列表为空）— 例如由 LogicSig 控制的账户或其他 multisig 成员。保险库只能为从自身地址或已 rekey 到它的地址发出的交易共同签名，因此该批次无法转换为保险库提案。请拒绝它，并请 dapp 将这部分请求直接交由原始签名者处理。",
     "decodeFailed": "此请求中的某笔交易无法解码 — 它可能已经签名（例如 LogicSig blob），而不是普通的未签名交易。",
+    "senderMustBeSafe": "此请求是来自 {{sender}} 的应用调用、密钥注册或资产配置。保险库只能从其自身地址执行这些操作。",
     "notSpendable": "交易发送方 {{sender}} 既不是保险库自身的地址，也不是当前已 rekey 到它的地址。保险库无权从该账户转出资金，因此此请求无法转换为保险库提案。",
     "cannotRepresent": "保险库无法表示此交易：{{message}}",
     "cannotRepresentGeneric": "保险库无法表示此请求中的某笔交易。"
