@@ -110,7 +110,7 @@ const MAX_PROPOSAL_LIFETIME_ROUNDS: uint64 = Uint64(20_000_000)
 // App-call resource limits enforced by _validateApp (AVM consensus params).
 const MAX_APP_ARGS: uint64 = Uint64(16)
 const MAX_APP_TOTAL_ARG_LEN: uint64 = Uint64(2048)
-const MAX_APP_ACCOUNTS: uint64 = Uint64(4)
+const MAX_APP_ACCOUNTS: uint64 = Uint64(8)
 const MAX_APP_FOREIGN_APPS: uint64 = Uint64(8)
 const MAX_APP_FOREIGN_ASSETS: uint64 = Uint64(8)
 const MAX_APP_TOTAL_REFS: uint64 = Uint64(8)
@@ -151,7 +151,7 @@ const ADM_REMOVE_GUARD: uint64 = Uint64(14) // delete guard; decrements group.gu
 
 const DAY_SECONDS: uint64 = Uint64(86400)
 const MONTH_SECONDS: uint64 = Uint64(2592000)
-const CONTRACT_VERSION = 'BIATEC-ALGO-SAFE-v3.6.1'
+const CONTRACT_VERSION = 'BIATEC-ALGO-SAFE-v3.7.0'
 
 // ---------------------------------------------------------------------------
 // Stored record types

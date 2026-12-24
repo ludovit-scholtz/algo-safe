@@ -24,7 +24,7 @@ export const TX_REKEY = 6n
 // Application-call resource limits (Algorand consensus parameters).
 export const MAX_APP_ARGS = 16n
 export const MAX_APP_TOTAL_ARG_LEN = 2048n
-export const MAX_APP_ACCOUNTS = 4n
+export const MAX_APP_ACCOUNTS = 8n
 export const MAX_APP_FOREIGN_APPS = 8n
 export const MAX_APP_FOREIGN_ASSETS = 8n
 export const MAX_APP_TOTAL_REFS = 8n

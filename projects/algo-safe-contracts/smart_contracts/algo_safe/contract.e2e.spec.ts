@@ -1358,6 +1358,50 @@ describe('AlgoSafe contract', () => {
     expect(krInner).toBeDefined()
   })
 
+  test('executes an app call with 8 accounts (2026-12-23 audit, I-01)', async () => {
+    const { client, deployer } = await deployAndBootstrap()
+    const targetAppId = await createBareNoOpApp(deployer)
+    const accounts = await Promise.all(
+      Array.from({ length: 8 }, async () => (await localnet.context.generateAccount({ initialFunds: (0).algo() })).toString()),
+    )
+    const { return: pid } = await client.send.proposeTransactionGroup({
+      args: {
+        groupId: 1n,
+        payload: toSafeTxnGroup([createAppCallSafeTxn(createAppCallPayload(targetAppId, [], { accounts }))]),
+        expiryRound: FAR_EXPIRY,
+        execute: false,
+        ensureBudgetValue: 10000n,
+      },
+      suppressLog: true,
+      staticFee: (0.2).algo(),
+    })
+
+    // The safe's own call has room for eight references in total, so a second app call
+    // in the same group makes the other four accounts available.
+    const appId = BigInt(client.appId)
+    const execute = await client.params.executeProposal({
+      args: { proposalId: pid!, ensureBudgetValue: 6000n },
+      staticFee: (0.05).algo(),
+      boxReferences: [
+        { appId, name: boxKeyU64('p', pid!) },
+        { appId, name: boxKeyU64('g', 1n) },
+        { appId, name: boxKeyU64('txg', pid! * 7n + 1n) },
+      ],
+      appReferences: [targetAppId],
+      accountReferences: accounts.slice(0, 4),
+    })
+    const { txIds } = await localnet.algorand
+      .newGroup()
+      .addAppCallMethodCall(execute)
+      .addAppCall({ sender: deployer, appId: targetAppId, accountReferences: accounts.slice(4) })
+      .send({ suppressLog: true, populateAppCallResources: false })
+
+    const info = await localnet.algorand.client.algod.pendingTransactionInformation(txIds[0]).do()
+    const calls = (info.innerTxns ?? []).map(({ txn }) => txn.txn.applicationCall)
+    const inner = calls.find((call) => call?.appIndex === targetAppId)
+    expect(inner?.accounts.map(String)).toEqual(accounts)
+  })
+
   test('rejects an app call that exceeds the foreign-reference limit', async () => {
     const { client, deployer } = await deployAndBootstrap()
     const targetAppId = await createBareNoOpApp(deployer)

@@ -2,7 +2,7 @@
 description: Measure the compiled approval-program size against the AVM limit
 ---
 
-The AVM caps the approval program at **8192 bytes** (`MaxExtraAppProgramPages = 3` → 4 pages × 2048). Going over makes deploy fail with `tx.ExtraProgramPages exceeds MaxExtraAppProgramPages = 3` — and every e2e test fails at the deploy step, not at the assertion you were expecting.
+Keep the approval program within **8192 bytes** (4 pages × 2048). Consensus v43 allows up to 16,384, but charges a surcharge above 8192.
 
 After `pnpm build`, measure the **compiled bytecode** size (the `.teal` line count is not the limit — bytecode bytes are). LocalNet must be running (`algokit localnet start`).
 
