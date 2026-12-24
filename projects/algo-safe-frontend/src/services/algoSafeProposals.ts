@@ -139,6 +139,11 @@ function formatAssetAmount(amount: bigint, asset: AssetMetadata) {
   return `${fmtUnits(amount, asset.decimals)} ${asset.symbol}`
 }
 
+/** The contract treats a limit of 0 as no limit, so never show approvers a plain 0. */
+function formatLimit(limit: bigint, asset: AssetMetadata) {
+  return limit === 0n ? `∞ ${asset.symbol}` : formatAssetAmount(limit, asset)
+}
+
 function formatAssetLabel(asset: AssetMetadata) {
   return asset.isNative ? asset.symbol : `${asset.symbol} (ASA ${asset.assetId})`
 }
@@ -466,6 +471,7 @@ async function deriveAmount(txns: TxTuple[], isLatest: boolean, resolveAsset: (a
   return undefined
 }
 
+// Descriptions show full addresses: approvers cannot check a shortened one.
 export async function deriveAdminChangePresentation(
   change: AdminChange,
   contractProposal: ContractProposal,
@@ -485,11 +491,12 @@ export async function deriveAdminChangePresentation(
     const description = tr('service.admin.createDescription', {
       name: change.groupName || tr('service.admin.untitledGroup'),
       threshold: change.threshold.toString(),
-      member: ellipseAddress(change.memberAddr),
+      member: change.memberAddr,
       actions: describeAllowedActions(change.allowedActions),
+      privileges: describePrivileges(change.adminPrivileges),
       asset: formatAssetLabel(asset),
-      daily: formatAssetAmount(change.dailyLimit, asset),
-      monthly: formatAssetAmount(change.monthlyLimit, asset),
+      daily: formatLimit(change.dailyLimit, asset),
+      monthly: formatLimit(change.monthlyLimit, asset),
     })
     return entry(title, description)
   }
@@ -499,7 +506,7 @@ export async function deriveAdminChangePresentation(
       tr('service.admin.addMemberTitle', { id }),
       tr('service.admin.addMemberDescription', {
         label: change.memberLabel || tr('service.admin.memberFallback'),
-        address: ellipseAddress(change.memberAddr),
+        address: change.memberAddr,
         id,
         type: describeMemberType(change.memberType),
       }),
@@ -509,7 +516,7 @@ export async function deriveAdminChangePresentation(
   if (change.changeType === ADM_REMOVE_MEMBER) {
     return entry(
       tr('service.admin.removeMemberTitle', { id }),
-      tr('service.admin.removeMemberDescription', { address: ellipseAddress(change.memberAddr), id }),
+      tr('service.admin.removeMemberDescription', { address: change.memberAddr, id }),
     )
   }
 
@@ -528,8 +535,8 @@ export async function deriveAdminChangePresentation(
         id,
         asset: formatAssetLabel(asset),
         actions: describeAllowedActions(change.allowedActions),
-        daily: formatAssetAmount(change.dailyLimit, asset),
-        monthly: formatAssetAmount(change.monthlyLimit, asset),
+        daily: formatLimit(change.dailyLimit, asset),
+        monthly: formatLimit(change.monthlyLimit, asset),
         cooldown: describeCooldown(change.cooldownRounds),
       }),
     )
@@ -557,9 +564,9 @@ export async function deriveAdminChangePresentation(
       return entry(tr('service.admin.removeGuardTitle', { id, asset }), tr('service.admin.removeGuardDescription', { id, asset }))
     }
     const amount = units
-      ? `${fmtUnits(change.guardAmount, units.decimals)} ${units.symbol}`
-      : tr('service.admin.baseUnits', { amount: fmtUnits(change.guardAmount, 0) })
-    return entry(tr('service.admin.setGuardTitle', { id, asset }), tr('service.admin.setGuardDescription', { id, asset, amount }))
+      ? `${fmtUnits(change.guardAmount, units.decimals)} ${asset}`
+      : tr('service.admin.baseUnits', { amount: fmtUnits(change.guardAmount, 0), asset })
+    return entry(tr('service.admin.setGuardTitle', { id, amount }), tr('service.admin.setGuardDescription', { id, amount }))
   }
 
   if (change.changeType === ADM_CREATE_CUSTODIAN) {
@@ -568,17 +575,14 @@ export async function deriveAdminChangePresentation(
       tr('service.admin.createCustodianTitle', { name }),
       tr('service.admin.createCustodianDescription', {
         name,
-        member: ellipseAddress(change.memberAddr),
+        member: change.memberAddr,
         actions: describeAllowedActions(change.allowedActions),
       }),
     )
   }
 
   if (change.changeType === ADM_DISSOLVE_CUSTODIAN) {
-    return entry(
-      tr('service.admin.dissolveTitle', { id }),
-      tr('service.admin.dissolveDescription', { id, member: ellipseAddress(change.memberAddr) }),
-    )
+    return entry(tr('service.admin.dissolveTitle', { id }), tr('service.admin.dissolveDescription', { id, member: change.memberAddr }))
   }
 
   if (change.changeType === ADM_ADD_REKEYED_ADDR || change.changeType === ADM_REMOVE_REKEYED_ADDR) {

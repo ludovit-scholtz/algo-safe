@@ -26,8 +26,8 @@ beforeAll(() => i18n.init({ lng: 'en', resources: { en: { proposals: en } }, int
 
 it('shows the custodian, asset and whole-token amount of a guard', async () => {
   const usdc = await present({ changeType: algoSafe.ADM_SET_GUARD, limitAssetId: 5n, guardAmount: 1_000_500_000n })
-  expect(usdc.title).toBe('Set USDC (ASA 5) guard for custodian group #3')
-  expect(usdc.description).toContain('custodian group #3 to spend 1,000.5 USDC in total')
+  expect(usdc.title).toBe('Set custodian group #3 guard to 1,000.5 USDC (ASA 5)')
+  expect(usdc.description).toContain('custodian group #3 to spend 1,000.5 USDC (ASA 5) in total')
 
   const algo = await present({ changeType: algoSafe.ADM_SET_GUARD, guardAmount: 2_000_000n })
   expect(algo.description).toContain('spend 2 ALGO in total')
@@ -38,8 +38,21 @@ it('shows the custodian, asset and whole-token amount of a guard', async () => {
 
 it('shows base units when the asset cannot be read', async () => {
   const { description } = await present({ changeType: algoSafe.ADM_SET_GUARD, limitAssetId: 9n, guardAmount: 1_000_000n })
-  expect(description).toContain('1,000,000 base units (decimals could not be read)')
-  expect(description).toContain('ASA 9')
+  expect(description).toContain('1,000,000 base units of ASA 9 (decimals could not be read)')
+})
+
+it('shows the full member address and the admin privileges of a new group', async () => {
+  const group = await present({ changeType: algoSafe.ADM_CREATE_GROUP, adminPrivileges: algoSafe.PRIV_GROUP })
+  expect(group.description).toContain(MEMBER)
+  expect(group.description).toContain('Admin privileges: group administration.')
+
+  const custodian = await present({ changeType: algoSafe.ADM_CREATE_CUSTODIAN })
+  expect(custodian.description).toContain(MEMBER)
+})
+
+it.each([algoSafe.ADM_CREATE_GROUP, algoSafe.ADM_SET_POLICY])('shows a limit of 0 as no limit (change type %s)', async (changeType) => {
+  const { description } = await present({ changeType, dailyLimit: 5_000_000n, monthlyLimit: 0n })
+  expect(description).toMatch(/5 ALGO.*∞ ALGO/)
 })
 
 it('tells pausing from unpausing', async () => {
