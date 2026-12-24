@@ -17,7 +17,9 @@
     "avgConsensus": "Śr. konsensus",
     "awaitingOtherSigners": "Oczekują na innych sygnatariuszy",
     "completed": "Zakończone",
-    "empty": "Nie znaleziono wniosków."
+    "empty": "Nie znaleziono wniosków.",
+    "loadFailed": "Nie udało się wczytać wniosków. Sprawdź połączenie i odśwież stronę.",
+    "missing": "Nie znaleziono: {{ids}}. Zakończone wnioski można usunąć. Jeśli oczekujesz nowego, odśwież stronę."
   },
   "row": {
     "consensus": "Konsensus {{approvals}}/{{threshold}}",
@@ -149,7 +151,7 @@
     "signatures_other": "{{count}} podpisu",
     "toasts": {
       "approved": "Wniosek został zatwierdzony",
-      "payloadChanged": "Ten wniosek zmienił się po załadowaniu strony. Sprawdź go ponownie przed zatwierdzeniem.",
+      "payloadChanged": "Ten wniosek zmienił się po wczytaniu strony. Sprawdź go ponownie.",
       "approveFailed": "Nie udało się zatwierdzić",
       "cancelled": "Wniosek został anulowany",
       "cancelFailed": "Nie udało się anulować",
@@ -198,7 +200,9 @@
       "connectWallet": "Przed podpisaniem akcji wniosku połącz portfel.",
       "proposeExecuteRequiresLatest": "Złożenie i wykonanie wniosku jednym wywołaniem wymaga najnowszej wersji kontraktu sejfu.",
       "expiryOutOfRange": "Ważność musi wynosić od 1 do {{max}} rund.",
-      "txIdUnknown": "Nie udało się ustalić ID wysłanej transakcji wykonującej."
+      "txIdUnknown": "Nie udało się ustalić ID wysłanej transakcji wykonującej.",
+      "senderUnsupported": "Wersja kontraktu tego sejfu może wysyłać tylko z samego sejfu.",
+      "versionUnsupported": "Wersja kontraktu tego sejfu nie obsługuje tej operacji."
     },
     "none": "brak",
     "actions": {

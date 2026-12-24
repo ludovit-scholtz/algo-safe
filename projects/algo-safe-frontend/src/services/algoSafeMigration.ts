@@ -23,6 +23,7 @@ import {
   type SafeCloneConfig,
   type SafeMigrationState,
   type SafeVersionStatus,
+  supportsRekey,
 } from 'algo-safe'
 import algosdk, { type TransactionSigner } from 'algosdk'
 import i18n from '../i18n/instance'
@@ -219,6 +220,10 @@ export async function upgradeSafeToLatest(
   options: { name?: string; fundMicroAlgo?: bigint } = {},
 ): Promise<UpgradeSafeResult> {
   assertWalletContext(context)
+
+  if (!supportsRekey(await getAlgoSafeContractVersion(context.algodClient, BigInt(context.safe.appId)))) {
+    throw new Error(i18n.t('upgrade:errors.tooOld'))
+  }
 
   // Read this again right before deploying: another admin may have started a migration meanwhile.
   const { custodian, movedAddresses } = await fetchMigrationState(context)

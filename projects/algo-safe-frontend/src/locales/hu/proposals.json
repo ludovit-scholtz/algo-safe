@@ -17,7 +17,9 @@
     "avgConsensus": "Átl. konszenzus",
     "awaitingOtherSigners": "Más aláírókra vár",
     "completed": "Befejezett",
-    "empty": "Nem található javaslat."
+    "empty": "Nem található javaslat.",
+    "loadFailed": "A javaslatokat nem sikerült betölteni. Ellenőrizze a kapcsolatot, és töltse újra az oldalt.",
+    "missing": "Nem található: {{ids}}. A lezárt javaslatok törölhetők. Ha újat vár, töltse újra az oldalt."
   },
   "row": {
     "consensus": "Konszenzus {{approvals}}/{{threshold}}",
@@ -145,7 +147,7 @@
     "signatures_other": "{{count}} aláírás",
     "toasts": {
       "approved": "A javaslat jóváhagyva",
-      "payloadChanged": "A javaslat az oldal betöltése után megváltozott. Jóváhagyás előtt tekintse át újra.",
+      "payloadChanged": "A javaslat az oldal betöltése után megváltozott. Nézze át újra.",
       "approveFailed": "A jóváhagyás sikertelen",
       "cancelled": "A javaslat visszavonva",
       "cancelFailed": "A visszavonás sikertelen",
@@ -192,7 +194,9 @@
       "connectWallet": "A javaslatműveletek aláírása előtt csatlakoztasson egy tárcát.",
       "proposeExecuteRequiresLatest": "A javaslat beküldése és végrehajtása egyetlen hívásban a széf szerződésének legújabb verzióját igényli.",
       "expiryOutOfRange": "A lejárat 1 és {{max}} kör között lehet.",
-      "txIdUnknown": "Nem állapítható meg a beküldött végrehajtási tranzakció azonosítója."
+      "txIdUnknown": "Nem állapítható meg a beküldött végrehajtási tranzakció azonosítója.",
+      "senderUnsupported": "A széf szerződésverziója csak magáról a széfről tud küldeni.",
+      "versionUnsupported": "A széf szerződésverziója nem támogatja ezt a műveletet."
     },
     "none": "nincs",
     "actions": {

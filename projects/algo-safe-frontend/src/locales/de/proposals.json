@@ -17,7 +17,9 @@
     "avgConsensus": "Ø Konsens",
     "awaitingOtherSigners": "Wartet auf andere Unterzeichner",
     "completed": "Abgeschlossen",
-    "empty": "Keine Vorschläge gefunden."
+    "empty": "Keine Vorschläge gefunden.",
+    "loadFailed": "Die Vorschläge konnten nicht geladen werden. Prüfen Sie die Verbindung und laden Sie die Seite neu.",
+    "missing": "Nicht gefunden: {{ids}}. Abgeschlossene Vorschläge können gelöscht werden. Wenn Sie einen neuen erwarten, laden Sie die Seite neu."
   },
   "row": {
     "consensus": "Konsens {{approvals}}/{{threshold}}",
@@ -145,7 +147,7 @@
     "signatures_other": "{{count}} Signaturen",
     "toasts": {
       "approved": "Vorschlag genehmigt",
-      "payloadChanged": "Dieser Vorschlag wurde nach dem Laden der Seite geändert. Prüfen Sie ihn erneut, bevor Sie ihn genehmigen.",
+      "payloadChanged": "Dieser Vorschlag wurde nach dem Laden der Seite geändert. Prüfen Sie ihn erneut.",
       "approveFailed": "Genehmigung fehlgeschlagen",
       "cancelled": "Vorschlag abgebrochen",
       "cancelFailed": "Abbruch fehlgeschlagen",
@@ -192,7 +194,9 @@
       "connectWallet": "Verbinden Sie eine Wallet, bevor Sie Vorschlagsaktionen signieren.",
       "proposeExecuteRequiresLatest": "Vorschlagen und Ausführen in einem Aufruf erfordert die neueste Version des Safe-Vertrags.",
       "expiryOutOfRange": "Die Ablaufzeit muss zwischen 1 und {{max}} Runden liegen.",
-      "txIdUnknown": "Die ID der gesendeten Ausführungstransaktion konnte nicht ermittelt werden."
+      "txIdUnknown": "Die ID der gesendeten Ausführungstransaktion konnte nicht ermittelt werden.",
+      "senderUnsupported": "Die Vertragsversion dieses Safes kann nur vom Safe selbst senden.",
+      "versionUnsupported": "Die Vertragsversion dieses Safes unterstützt diese Aktion nicht."
     },
     "none": "keine",
     "actions": {

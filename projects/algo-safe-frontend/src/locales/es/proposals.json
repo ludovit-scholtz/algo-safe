@@ -17,7 +17,9 @@
     "avgConsensus": "Consenso medio",
     "awaitingOtherSigners": "Pendientes de otros firmantes",
     "completed": "Completadas",
-    "empty": "No se encontraron propuestas."
+    "empty": "No se encontraron propuestas.",
+    "loadFailed": "No se pudieron cargar las propuestas. Compruebe la conexión y vuelva a cargar la página.",
+    "missing": "No encontradas: {{ids}}. Las propuestas finalizadas se pueden eliminar. Si espera una nueva, vuelva a cargar la página."
   },
   "row": {
     "consensus": "Consenso {{approvals}}/{{threshold}}",
@@ -147,7 +149,7 @@
     "signatures_other": "{{count}} firmas",
     "toasts": {
       "approved": "Propuesta aprobada",
-      "payloadChanged": "Esta propuesta cambió después de cargar la página. Revísela de nuevo antes de aprobarla.",
+      "payloadChanged": "Esta propuesta cambió después de cargar la página. Revísela de nuevo.",
       "approveFailed": "No se pudo aprobar",
       "cancelled": "Propuesta cancelada",
       "cancelFailed": "No se pudo cancelar",
@@ -195,7 +197,9 @@
       "connectWallet": "Conecte una cartera antes de firmar acciones de la propuesta.",
       "proposeExecuteRequiresLatest": "Proponer y ejecutar en una sola llamada requiere la última versión del contrato de la caja fuerte.",
       "expiryOutOfRange": "El vencimiento debe estar entre 1 y {{max}} rondas.",
-      "txIdUnknown": "No se pudo determinar el ID de la transacción de ejecución enviada."
+      "txIdUnknown": "No se pudo determinar el ID de la transacción de ejecución enviada.",
+      "senderUnsupported": "La versión del contrato de esta caja fuerte solo puede enviar desde la propia caja fuerte.",
+      "versionUnsupported": "La versión del contrato de esta caja fuerte no admite esta acción."
     },
     "none": "ninguna",
     "actions": {

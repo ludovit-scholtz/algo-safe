@@ -17,7 +17,9 @@
     "avgConsensus": "Priem. konsenzus",
     "awaitingOtherSigners": "Čaká na ostatných podpisovateľov",
     "completed": "Dokončené",
-    "empty": "Nenašli sa žiadne návrhy."
+    "empty": "Nenašli sa žiadne návrhy.",
+    "loadFailed": "Návrhy sa nepodarilo načítať. Skontrolujte pripojenie a obnovte stránku.",
+    "missing": "Nenájdené: {{ids}}. Dokončené návrhy možno odstrániť. Ak očakávate nový, obnovte stránku."
   },
   "row": {
     "consensus": "Konsenzus {{approvals}}/{{threshold}}",
@@ -149,7 +151,7 @@
     "signatures_other": "{{count}} podpisov",
     "toasts": {
       "approved": "Návrh bol schválený",
-      "payloadChanged": "Tento návrh sa po načítaní stránky zmenil. Pred schválením ho znova skontrolujte.",
+      "payloadChanged": "Tento návrh sa po načítaní stránky zmenil. Skontrolujte ho znova.",
       "approveFailed": "Schválenie zlyhalo",
       "cancelled": "Návrh bol zrušený",
       "cancelFailed": "Zrušenie zlyhalo",
@@ -198,7 +200,9 @@
       "connectWallet": "Pred podpisovaním akcií návrhu pripojte peňaženku.",
       "proposeExecuteRequiresLatest": "Navrhnutie a vykonanie jedným volaním vyžaduje najnovšiu verziu kontraktu sejfu.",
       "expiryOutOfRange": "Platnosť musí byť od 1 do {{max}} kôl.",
-      "txIdUnknown": "Nepodarilo sa zistiť ID odoslanej transakcie vykonania."
+      "txIdUnknown": "Nepodarilo sa zistiť ID odoslanej transakcie vykonania.",
+      "senderUnsupported": "Verzia kontraktu tohto trezora dokáže odosielať iba zo samotného trezora.",
+      "versionUnsupported": "Verzia kontraktu tohto trezora túto akciu nepodporuje."
     },
     "none": "žiadne",
     "actions": {

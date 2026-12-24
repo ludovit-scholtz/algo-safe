@@ -5,7 +5,7 @@ import { useParams, useNavigate } from 'react-router-dom'
 import { useSnackbar } from 'notistack'
 import { useWallet } from '@txnlab/use-wallet-react'
 import { useProposal, useSafe, useApproveProposal, useRejectProposal, useExecuteProposal } from '../hooks'
-import { approveErrorKey } from '../services/proposalStatus'
+import { reviewErrorKey } from '../services/proposalStatus'
 import { AppCallDetails } from '../components/AppCallDetails'
 import { Button } from '../components/ui/Button'
 import { Card } from '../components/ui/Card'
@@ -116,7 +116,7 @@ export const ProposalDetailPage = () => {
   const handleApprove = () => {
     approveProposal.mutate(proposal, {
       onSuccess: () => enqueueSnackbar(t('detail.toasts.approved'), { variant: 'success' }),
-      onError: (error) => enqueueSnackbar(t(approveErrorKey(error)), { variant: 'error' }),
+      onError: (error) => enqueueSnackbar(t(reviewErrorKey(error, 'approveFailed')), { variant: 'error' }),
     })
   }
 
@@ -131,7 +131,7 @@ export const ProposalDetailPage = () => {
     setExecutionStatus({ phase: 'submitting' })
     executeProposal.mutate(
       {
-        id: proposal.id,
+        proposal,
         onSubmitted: ({ txId }) => {
           setExecutionStatus({ phase: 'submitted', txId })
           enqueueSnackbar(t('detail.toasts.submitted', { txId }), { variant: 'info' })
@@ -154,9 +154,9 @@ export const ProposalDetailPage = () => {
             },
           })
         },
-        onError: () => {
+        onError: (error) => {
           setExecutionStatus({ phase: 'idle' })
-          enqueueSnackbar(t('detail.toasts.executionFailed'), { variant: 'error' })
+          enqueueSnackbar(t(reviewErrorKey(error, 'executionFailed')), { variant: 'error' })
         },
       },
     )

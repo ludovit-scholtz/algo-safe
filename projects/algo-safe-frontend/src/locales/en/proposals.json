@@ -17,7 +17,9 @@
     "avgConsensus": "Avg. Consensus",
     "awaitingOtherSigners": "Awaiting Other Signers",
     "completed": "Completed",
-    "empty": "No proposals found."
+    "empty": "No proposals found.",
+    "loadFailed": "Could not load the proposals. Check the connection and reload the page.",
+    "missing": "Not found: {{ids}}. Finished proposals can be deleted. If you expect a new one, reload the page."
   },
   "row": {
     "consensus": "Consensus {{approvals}}/{{threshold}}",
@@ -145,7 +147,7 @@
     "signatures_other": "{{count}} signatures",
     "toasts": {
       "approved": "Proposal approved",
-      "payloadChanged": "This proposal changed after the page loaded. Review it again before you approve.",
+      "payloadChanged": "This proposal changed after the page loaded. Review it again.",
       "approveFailed": "Failed to approve",
       "cancelled": "Proposal cancelled",
       "cancelFailed": "Failed to cancel",
@@ -192,7 +194,9 @@
       "connectWallet": "Connect a wallet before signing proposal actions.",
       "proposeExecuteRequiresLatest": "Propose-and-execute in one call requires the latest safe contract version.",
       "expiryOutOfRange": "Expiry must be between 1 and {{max}} rounds.",
-      "txIdUnknown": "Unable to determine the submitted execution transaction ID."
+      "txIdUnknown": "Unable to determine the submitted execution transaction ID.",
+      "senderUnsupported": "This safe's contract version can only send from the safe itself.",
+      "versionUnsupported": "This safe's contract version does not support this action."
     },
     "none": "none",
     "actions": {

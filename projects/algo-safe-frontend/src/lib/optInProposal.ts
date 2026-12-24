@@ -2,6 +2,7 @@ import { algo, AlgorandClient } from '@algorandfoundation/algokit-utils'
 import { createAssetSafeTxn, getAlgoSafeContractVersion, getClient, toSafeTxnGroup } from 'algo-safe'
 import algosdk from 'algosdk'
 import { getZeroAddress } from './onChainSafe'
+import { payloadForVersion } from './payloadLayout'
 
 // Mirrors CreateProposalPage's opt-in branch so the dashboard shortcut produces
 // an identical on-chain opt-in proposal (ASA transfer of amount 0 to the safe).
@@ -49,8 +50,8 @@ export async function proposeAssetOptIn(params: {
 
   // The versioned-client union types `payload` as the intersection of every
   // contract version's shape, which no single value satisfies. Our builders
-  // always emit the latest `(txType, data)` envelope, so cast to the param type.
-  const payload = toSafeTxnGroup([
+  // always emit the latest layout; convert it for older contracts and cast to the param type.
+  const latestPayload = toSafeTxnGroup([
     createAssetSafeTxn({
       sender: getZeroAddress(),
       xferAsset: BigInt(assetId),
@@ -60,7 +61,8 @@ export async function proposeAssetOptIn(params: {
       assetCloseTo: getZeroAddress(),
       note: params.note ?? 'Opt in to EURD',
     }),
-  ]) as unknown as never[]
+  ])
+  const payload = payloadForVersion(latestPayload, clientVersion, safeAddress) as unknown as never[]
 
   const result = await appClient.send.proposeTransactionGroup({
     // Same union-intersection issue as the payload cast above — narrow cast.

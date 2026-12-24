@@ -18,6 +18,7 @@
     "targetMigrated": "Ten sejf sam został już zmigrowany i nie może działać. Użyj jego następcy.",
     "guardsDiffer": "Nowy sejf ma limity powiernika, których ten sejf nie ma. Najpierw je obniż lub usuń.",
     "targetOutdated": "Tamten sejf działa na starszej wersji kontraktu niż ten.",
+    "tooOld": "Kontrakt tego sejfu jest zbyt stary, aby go bezpośrednio zaktualizować. Utwórz nowy sejf i przenieś środki zwykłymi płatnościami.",
     "migrationStarted": "Migracja tego sejfu już się rozpoczęła. Kontynuuj z tamtym nowym sejfem zamiast wdrażać kolejny.",
     "gapsFailed": "Nie udało się sprawdzić, które numery grup i limity różnią się w nowym sejfie. Porównaj oba sejfy samodzielnie."
   },

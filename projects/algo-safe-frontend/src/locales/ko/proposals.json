@@ -17,7 +17,9 @@
     "avgConsensus": "평균 합의율",
     "awaitingOtherSigners": "다른 서명자 대기 중",
     "completed": "완료됨",
-    "empty": "제안이 없습니다."
+    "empty": "제안이 없습니다.",
+    "loadFailed": "제안을 불러올 수 없습니다. 연결을 확인하고 페이지를 새로 고침하세요.",
+    "missing": "찾을 수 없음: {{ids}}. 완료된 제안은 삭제될 수 있습니다. 새 제안을 기다리고 있다면 페이지를 새로 고침하세요."
   },
   "row": {
     "consensus": "합의 {{approvals}}/{{threshold}}",
@@ -143,7 +145,7 @@
     "signatures_other": "서명 {{count}}개",
     "toasts": {
       "approved": "제안이 승인되었습니다",
-      "payloadChanged": "페이지를 불러온 후 이 제안이 변경되었습니다. 승인하기 전에 다시 검토하세요.",
+      "payloadChanged": "페이지를 불러온 후 이 제안이 변경되었습니다. 다시 검토하세요.",
       "approveFailed": "승인하지 못했습니다",
       "cancelled": "제안이 취소되었습니다",
       "cancelFailed": "취소하지 못했습니다",
@@ -189,7 +191,9 @@
       "connectWallet": "제안 작업에 서명하기 전에 지갑을 연결하세요.",
       "proposeExecuteRequiresLatest": "한 번의 호출로 제안과 실행을 함께 하려면 최신 버전의 세이프 컨트랙트가 필요합니다.",
       "expiryOutOfRange": "만료는 1에서 {{max}} 라운드 사이여야 합니다.",
-      "txIdUnknown": "제출된 실행 트랜잭션 ID를 확인할 수 없습니다."
+      "txIdUnknown": "제출된 실행 트랜잭션 ID를 확인할 수 없습니다.",
+      "senderUnsupported": "이 금고의 컨트랙트 버전은 금고 자체에서만 보낼 수 있습니다.",
+      "versionUnsupported": "이 금고의 컨트랙트 버전은 이 작업을 지원하지 않습니다."
     },
     "none": "없음",
     "actions": {

@@ -42,6 +42,42 @@ export function hasModernAbi(version: ContractVersion | undefined): boolean {
   return !version || version === 'latest' || MODERN_ABI_CONTRACT_HASHES.includes(version)
 }
 
+/**
+ * Contracts before v1.5.0 with `(txType, data)` payloads. Their payments and asset
+ * transfers have no `sender` field. The ABI does not show it, so the layout goes by hash.
+ */
+const SENDERLESS_PAYLOAD_CONTRACT_HASHES: readonly string[] = [
+  '210e1f9f1ab8f1d1fdd019441f2fe351f033e51176abd0bb329d3529652f34ba', // v1.4.2
+  'e3892f8ccd5dc96059f48bf6f5cfaa59b1f224701217279e634f690248156784', // v1.4.1
+  '562dab8a2d92d57665e928ceb3b1b4db350f74449c645f805f6e8227004140fc', // v1.4.0
+  '27bf717e5729c3e66009c526e92b8137c1773b6259f651c5fc69dcafa38f3e47', // v1.3.1
+  '7e9528e198e8827f7acbd54acdf41c3ed9ca41622936d449f4574580401c33cf', // v1.3.0
+  '5e990dc32389d1e858570d22be22b068b646dcd8823dcc154ce95c5042b2b50c', // v1.2.0
+  '1bf721b12654a8a63ccb8ea5040b79948c9dd0d34406032b84007fedf32ac727',
+]
+
+/** True when the contract stores payments and asset transfers without a `sender` field. */
+export function hasSenderlessPayloads(version: ContractVersion | undefined): boolean {
+  return SENDERLESS_PAYLOAD_CONTRACT_HASHES.includes(version ?? '')
+}
+
+/** The three oldest contracts. They store each transaction as one flat 24-field tuple. */
+const FLAT_PAYLOAD_CONTRACT_HASHES: readonly string[] = [
+  'f555578cc56c739b26fa53d4a2fdef26b9a0dca278b1ed93600c9ce5aa2301c1',
+  '1a77ba21f289ff35d2d54b732cc2e66e4bdba6ac820e7f25e381f58bea41b5fc',
+  'ebd1cf101b997b6a914caa195aa7d3eb050d557dc823edab438cc30cbf156b1e',
+]
+
+/** True when the contract takes flat tuples, which the payload builders of this package cannot write. */
+export function hasFlatPayloads(version: ContractVersion | undefined): boolean {
+  return FLAT_PAYLOAD_CONTRACT_HASHES.includes(version ?? '')
+}
+
+/** False before v1.5.0: such a safe cannot hand its address over to a new one. */
+export function supportsRekey(version: ContractVersion | undefined): boolean {
+  return !hasFlatPayloads(version) && !hasSenderlessPayloads(version)
+}
+
 type AlgodAppLookup = {
   getApplicationByID?: (appId: number) => {
     do(): Promise<unknown>

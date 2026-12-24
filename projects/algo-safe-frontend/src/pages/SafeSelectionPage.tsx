@@ -1,7 +1,7 @@
 import { AlgorandClient } from '@algorandfoundation/algokit-utils'
 import { useQueryClient } from '@tanstack/react-query'
 import { useNetwork, useWallet, type Wallet } from '@txnlab/use-wallet-react'
-import { getAlgoSafeContractVersion, getClient, hasModernAbi, readSafeConfig } from 'algo-safe'
+import { getAlgoSafeContractVersion, getClient, readSafeConfig } from 'algo-safe'
 import algosdk from 'algosdk'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
@@ -70,19 +70,13 @@ function AuthenticatedSafeSelection() {
       const senderAddress = algosdk.Address.fromString(activeAddress)
       const algorand = AlgorandClient.fromClients({ algod: algodClient })
       const clientVersion = await getAlgoSafeContractVersion(algodClient, BigInt(parsedAppId))
-      const isLatest = hasModernAbi(clientVersion)
       const appClient = algorand.client.getTypedAppClientById(getClient(clientVersion ?? 'latest'), {
         appId: BigInt(parsedAppId),
         defaultSender: senderAddress,
       })
 
-      // v3.0.0 removed the getConfig ABI getter — read global state directly on
-      // the latest contract; older deployed versions still expose the getter.
-      const configReturn = isLatest
-        ? // eslint-disable-next-line @typescript-eslint/no-explicit-any
-          await readSafeConfig(appClient as any)
-        : // eslint-disable-next-line @typescript-eslint/no-explicit-any
-          (await (appClient.send as any).getConfig({ args: {}, suppressLog: true })).return
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      const configReturn = await readSafeConfig(appClient as any)
       const safeName = extractRecoveredSafeName(configReturn)
       if (!safeName) {
         throw new Error(t('recover.invalidName'))

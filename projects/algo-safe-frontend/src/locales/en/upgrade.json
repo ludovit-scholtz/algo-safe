@@ -18,6 +18,7 @@
     "targetMigrated": "That safe has itself been migrated and can no longer act. Use its successor instead.",
     "guardsDiffer": "The new safe has custodian allowances that this safe does not. Lower or remove them first.",
     "targetOutdated": "That safe runs an older contract version than this one.",
+    "tooOld": "This safe's contract is too old to upgrade in place. Create a new safe and move the funds there with ordinary payments.",
     "migrationStarted": "A migration of this safe has already started. Continue with that new safe instead of deploying another.",
     "gapsFailed": "Could not check which group numbers and allowances differ on the new safe. Compare the two safes yourself."
   },

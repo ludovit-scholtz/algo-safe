@@ -18,6 +18,7 @@
     "targetMigrated": "Dieser Safe wurde selbst bereits migriert und kann nicht mehr handeln. Verwenden Sie stattdessen seinen Nachfolger.",
     "guardsDiffer": "Der neue Safe hat Verwahrer-Schutzlimits, die dieser Safe nicht hat. Senken oder entfernen Sie sie zuerst.",
     "targetOutdated": "Dieser Safe läuft mit einer älteren Vertragsversion als der aktuelle.",
+    "tooOld": "Der Vertrag dieses Safes ist zu alt für ein direktes Upgrade. Erstellen Sie einen neuen Safe und übertragen Sie das Guthaben mit normalen Zahlungen.",
     "migrationStarted": "Eine Migration dieses Safes wurde bereits begonnen. Fahren Sie mit jenem neuen Safe fort, statt einen weiteren bereitzustellen.",
     "gapsFailed": "Es konnte nicht geprüft werden, welche Gruppennummern und Limits im neuen Safe abweichen. Vergleichen Sie die beiden Safes selbst."
   },

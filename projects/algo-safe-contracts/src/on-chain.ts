@@ -161,7 +161,8 @@ async function tolerateMissingBox<T>(read: () => Promise<T>): Promise<T | undefi
     return await read()
   } catch (error) {
     const message = error instanceof Error ? error.message : String(error)
-    if (message.includes('box not found') || message.includes('404')) {
+    // Not just '404': that also occurs in app ids.
+    if (message.includes('box not found') || message.includes('status 404')) {
       return undefined
     }
     throw error
