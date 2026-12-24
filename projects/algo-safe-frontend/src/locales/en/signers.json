@@ -196,7 +196,10 @@
       "setCreated": "Asset guard proposal created",
       "removeCreated": "Guard removal proposal created",
       "count_one": "{{count}} guard",
-      "count_other": "{{count}} guards"
+      "count_other": "{{count}} guards",
+      "otherAsset": "Other asset…",
+      "otherAssetLabel": "Asset ID",
+      "otherAssetInvalid": "Enter the ID of an existing asset."
     },
     "dissolve": {
       "title": "Self-Dissolution",

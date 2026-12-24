@@ -199,7 +199,10 @@
       "removeCreated": "Proposta di rimozione della protezione creata",
       "count_one": "{{count}} protezione",
       "count_many": "{{count}} di protezioni",
-      "count_other": "{{count}} protezioni"
+      "count_other": "{{count}} protezioni",
+      "otherAsset": "Altro asset…",
+      "otherAssetLabel": "ID dell'asset",
+      "otherAssetInvalid": "Inserisci l'ID di un asset esistente."
     },
     "dissolve": {
       "title": "Auto-scioglimento",

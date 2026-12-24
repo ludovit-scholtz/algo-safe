@@ -77,3 +77,17 @@ export async function resolveAssetMetadata(algodClient: algosdk.Algodv2, assetId
     )
   }
 }
+
+/** Unit name and decimals straight from the chain, or undefined when unreadable, so that nobody works with guessed decimals. */
+export async function readAssetUnits(
+  algodClient: algosdk.Algodv2,
+  assetId: bigint,
+): Promise<{ symbol: string; decimals: number } | undefined> {
+  if (assetId === 0n) return { symbol: 'ALGO', decimals: 6 }
+  try {
+    const { params } = await algodClient.getAssetByID(assetId).do()
+    return params && { symbol: params.unitName || `ASA ${assetId}`, decimals: params.decimals }
+  } catch {
+    return undefined
+  }
+}

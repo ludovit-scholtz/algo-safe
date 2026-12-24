@@ -196,7 +196,10 @@
       "setCreated": "Az eszközvédelemre irányuló javaslat létrejött",
       "removeCreated": "A védelem eltávolítására irányuló javaslat létrejött",
       "count_one": "{{count}} védelem",
-      "count_other": "{{count}} védelem"
+      "count_other": "{{count}} védelem",
+      "otherAsset": "Más eszköz…",
+      "otherAssetLabel": "Eszközazonosító",
+      "otherAssetInvalid": "Adja meg egy létező eszköz azonosítóját."
     },
     "dissolve": {
       "title": "Önfeloszlatás",

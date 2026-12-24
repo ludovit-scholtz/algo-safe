@@ -26,6 +26,7 @@ import {
 } from 'algo-safe'
 import algosdk, { type TransactionSigner } from 'algosdk'
 import i18n from '../i18n/instance'
+import { readAssetUnits } from '../lib/assetMetadata'
 import { formatUnits } from '../lib/onChainSafe'
 import { adminChangeArgs } from './adminChange'
 import { proposeLiveTransactionGroup, type ProposeTransactionGroupResult } from './algoSafeProposals'
@@ -57,56 +58,51 @@ export function fetchSafeRekeyedAddresses(context: MigrationContext): Promise<Re
 }
 
 export type UpgradeGaps = {
-  /**
-   * Groups with another ID on the new safe, because an earlier group is disabled or dissolved.
-   * Undefined when the groups of the two safes no longer line up.
-   */
-  renumbered?: { name: string; oldId: bigint; newId: bigint }[]
-  /** Custodian allowances of this safe, in whole tokens. The contract cannot seed them on the new one. */
+  /** Groups with another ID on the new safe, because an earlier group is disabled or dissolved. */
+  renumbered: { name: string; oldId: bigint; newId: bigint }[]
+  /** Custodian allowances of this safe, in whole tokens, that the new safe does not have. The contract cannot seed them. */
   guards: { groupName: string; groupId: bigint; assetId: bigint; symbol: string; amount: string }[]
 }
 
-/** What an upgrade does not carry over: to `newSafeAppId`, or to a safe that is still to be deployed. */
-export async function fetchUpgradeGaps(context: MigrationContext, newSafeAppId?: bigint): Promise<UpgradeGaps> {
+/**
+ * What an upgrade does not carry over: to `newSafeAppId`, or to a safe that is still to be
+ * deployed. Returns null when the groups of the two safes do not line up, rather than guessing.
+ */
+export async function fetchUpgradeGaps(context: MigrationContext, newSafeAppId?: bigint): Promise<UpgradeGaps | null> {
   const { algodClient, safe } = context
   const cloneConfigOf = (appId: bigint) =>
     fetchSafeCloneConfig(algodClient, { appId, address: algosdk.getApplicationAddress(appId).toString() })
-  const [{ groups }, newConfig, guards] = await Promise.all([
+  const [{ groups }, newConfig, guards, newGuards] = await Promise.all([
     cloneConfigOf(BigInt(safe.appId)),
     newSafeAppId === undefined ? undefined : cloneConfigOf(newSafeAppId),
     listAssetGuards(algodClient, BigInt(safe.appId)),
+    newSafeAppId === undefined ? [] : listAssetGuards(algodClient, newSafeAppId),
   ])
 
   const isAligned = groups.every(({ seed }, index) => {
     const counterpart = newConfig?.groups[index]?.seed
     return !newConfig || (counterpart?.name === seed.name && counterpart.groupType === seed.groupType)
   })
+  if (!isAligned) return null
+
   const cloned = groups.map(({ seed, sourceGroupId }, index) => ({
     name: seed.name,
     oldId: sourceGroupId,
     // A fresh clone numbers its groups 1, 2, 3 in list order.
-    newId: newConfig?.groups[index]?.sourceGroupId ?? BigInt(index + 1),
+    newId: newConfig?.groups[index].sourceGroupId ?? BigInt(index + 1),
   }))
-
-  const cloneable = guards.flatMap((guard) => {
-    const group = groups.find(({ sourceGroupId }) => sourceGroupId === guard.custodianGroupId)
-    return group ? [{ ...guard, groupName: group.seed.name }] : []
+  const missing = guards.flatMap(({ custodianGroupId, assetId, lockedAmount }) => {
+    const group = cloned.find(({ oldId }) => oldId === custodianGroupId)
+    const isSet = newGuards.some((guard) => guard.custodianGroupId === group?.newId && guard.assetId === assetId)
+    return group && !isSet ? [{ groupName: group.name, groupId: custodianGroupId, assetId, lockedAmount }] : []
   })
   return {
-    renumbered: isAligned ? cloned.filter(({ oldId, newId }) => oldId !== newId) : undefined,
+    renumbered: cloned.filter(({ oldId, newId }) => oldId !== newId),
     guards: await Promise.all(
-      cloneable.map(async ({ groupName, custodianGroupId, assetId, lockedAmount }) => {
-        const asset =
-          assetId === 0n
-            ? { unitName: 'ALGO', decimals: 6 }
-            : await algodClient
-                .getAssetByID(assetId)
-                .do()
-                .then(({ params }) => params)
-                .catch(() => undefined)
-        // Without the decimals, any number would misstate the allowance.
-        const amount = asset ? formatUnits(lockedAmount, asset.decimals) : '?'
-        return { groupName, groupId: custodianGroupId, assetId, symbol: asset?.unitName || `ASA ${assetId}`, amount }
+      missing.map(async ({ lockedAmount, ...guard }) => {
+        const units = await readAssetUnits(algodClient, guard.assetId)
+        const amount = units ? formatUnits(lockedAmount, units.decimals) : '?'
+        return { ...guard, symbol: units?.symbol ?? `ASA ${guard.assetId}`, amount }
       }),
     ),
   }

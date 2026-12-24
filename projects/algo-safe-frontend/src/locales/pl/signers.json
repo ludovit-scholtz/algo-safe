@@ -202,7 +202,10 @@
       "count_one": "Zabezpieczeń: {{count}}",
       "count_few": "Zabezpieczeń: {{count}}",
       "count_many": "Zabezpieczeń: {{count}}",
-      "count_other": "Zabezpieczeń: {{count}}"
+      "count_other": "Zabezpieczeń: {{count}}",
+      "otherAsset": "Inne aktywo…",
+      "otherAssetLabel": "ID aktywa",
+      "otherAssetInvalid": "Podaj ID istniejącego aktywa."
     },
     "dissolve": {
       "title": "Samorozwiązanie",

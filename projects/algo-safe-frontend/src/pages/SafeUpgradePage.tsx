@@ -402,8 +402,8 @@ export function SafeUpgradePage() {
                 )}
               </div>
             )}
-            {(gapsFailed || (gaps && !gaps.renumbered)) && <p className="text-sm text-warn">{t('errors.gapsFailed')}</p>}
-            {gaps?.renumbered && gaps.renumbered.length > 0 && (
+            {(gapsFailed || gaps === null) && <p className="text-sm text-warn">{t('errors.gapsFailed')}</p>}
+            {gaps && gaps.renumbered.length > 0 && (
               <div className="text-sm text-warn" data-test-id="renumbered-groups">
                 <p>{t('gaps.renumbered')}</p>
                 <ul className="list-disc pl-5">

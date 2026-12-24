@@ -199,7 +199,10 @@
       "removeCreated": "Propuesta para eliminar la protección creada",
       "count_one": "{{count}} protección",
       "count_many": "{{count}} de protecciones",
-      "count_other": "{{count}} protecciones"
+      "count_other": "{{count}} protecciones",
+      "otherAsset": "Otro activo…",
+      "otherAssetLabel": "ID del activo",
+      "otherAssetInvalid": "Introduzca el ID de un activo existente."
     },
     "dissolve": {
       "title": "Autodisolución",

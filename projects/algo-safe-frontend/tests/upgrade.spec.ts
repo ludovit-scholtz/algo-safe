@@ -1,6 +1,6 @@
 import { AlgorandClient, microAlgo } from '@algorandfoundation/algokit-utils'
 import { expect, test } from '@playwright/test'
-import { ACT_ALL, ACT_PAY, ADM_SET_ACTIVE, ADM_SET_GUARD, AlgoSafeFactory, deployValidator, fetchAlgoSafeSignerGroupDetail, GT_CUSTODIAN, GT_STANDARD, PRIV_ALL } from 'algo-safe'
+import { ACT_ALL, ACT_PAY, ADM_SET_ACTIVE, ADM_SET_GUARD, AlgoSafeFactory, deployValidator, fetchAlgoSafeSignerGroupDetail, getClient, GT_CUSTODIAN, GT_STANDARD, PRIV_ALL } from 'algo-safe'
 import algosdk from 'algosdk'
 import { adminChangeArgs } from '../src/services/adminChange'
 import { approveLiveProposal, executeLiveProposal } from '../src/services/algoSafeProposals'
@@ -245,8 +245,17 @@ test.describe('Safe upgrade (LocalNet)', () => {
       activeAddress: admin.addr.toString(),
       transactionSigner: algosdk.makeBasicAccountTransactionSigner(admin),
     })
-    // An existing safe is read for its real group IDs.
-    expect((await fetchUpgradeGaps(secondContext(adminOne), oldSafeClient.appId)).renumbered).toEqual([{ name: 'Protocol', oldId: 2n, newId: 3n }])
+    // Once the new safe's admins set the guard, it is no longer listed.
+    const { lastRound } = await algodClient.status().do()
+    const newSafeClient = algorand.client.getTypedAppClientById(getClient('latest'), { appId: upgrade.appId, defaultSender: adminOne.addr })
+    const guardProposal = await newSafeClient.send.proposeAdminChange({
+      args: adminChangeArgs(1n, { changeType: ADM_SET_GUARD, targetGroupId: 2n, limitAssetId: 0n, guardAmount: 1_000n }, lastRound + 1000n),
+      populateAppCallResources: true,
+      suppressLog: true,
+    })
+    await approveLiveProposal(secondContext(adminTwo), guardProposal.return!.toString())
+    await executeLiveProposal(secondContext(adminOne), guardProposal.return!.toString())
+    expect(await fetchUpgradeGaps(adminOneContext, upgrade.appId)).toEqual({ ...expectedGaps, guards: [] })
 
     const secondUpgrade = await upgradeSafeToLatest(secondContext(adminOne))
     // Five addresses besides the second safe itself, so this takes two proposals.
