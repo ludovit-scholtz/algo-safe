@@ -23,7 +23,8 @@
     "comparisonFailed": "Could not compare the new safe with this one.",
     "guardBeforeMigration": "Allowances can be copied only after the migration is complete.",
     "guardExists": "The new safe already has this allowance.",
-    "adminGroupMissing": "The selected admin group was not found on the new safe."
+    "adminGroupMissing": "The selected admin group was not found on the new safe.",
+    "notSuccessor": "This safe is controlled by a different safe than the one you entered."
   },
   "version": {
     "title": "Contract Version",
@@ -60,7 +61,8 @@
     "migrated": "This safe has been migrated. It is now controlled by:",
     "changeTarget": "Use a different new safe",
     "started": "A migration has already started: these addresses are controlled by another account. Enter the App ID of the new safe above to continue. If they were released on purpose, remove them from the registry first.",
-    "cooldownHint": "This group's cooldown blocks execution until round {{round}}. The proposal stays valid until after that."
+    "cooldownHint": "This group's cooldown blocks execution until round {{round}}. The proposal stays valid until after that.",
+    "successorHint": "Enter the App ID of the new safe to see what still has to be set up there."
   },
   "registry": {
     "title": "Rekeyed Addresses",
@@ -85,12 +87,12 @@
   },
   "clone": {
     "renumbered": "Some groups have a new number on the new safe. Update agents and protocols that use the old one:",
-    "missingGuards": "These custodian allowances are not on the new safe, so the custodians cannot move these assets there yet.",
+    "missingGuards": "These custodian allowances are not on the new safe, so the custodians cannot move these assets there yet. They may also have been removed there on purpose.",
     "guard": "{{group}}: {{amount}} base units of {{asset}}",
     "proposeGuard": "Propose on new safe",
-    "openProposal": "Open proposal",
+    "openProposal": "Open proposal ({{amount}} base units)",
     "proposeEach": "Propose each one on the new safe:",
     "afterMigration": "You can propose them here once the migration is complete:",
-    "unmatched": "These groups were not found on the new safe, so check their settings and guards there: {{groups}}"
+    "unmatched": "These groups could not be matched with a group on the new safe, so check their settings and guards there: {{groups}}"
   }
 }

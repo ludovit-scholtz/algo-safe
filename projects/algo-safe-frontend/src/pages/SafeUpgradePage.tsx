@@ -72,7 +72,7 @@ export function SafeUpgradePage() {
   const [errorMessage, setErrorMessage] = useState<string | null>(null)
   // Read per safe on every render: the page stays mounted when switching safes, and a stale
   // target would propose rekeying one safe to another safe's successor.
-  const upgradeTarget = getUpgradeTarget(safeId)
+  const savedTarget = getUpgradeTarget(safeId)
 
   const context = { algodClient, safe: safe!, activeAddress, transactionSigner }
   const walletReady = Boolean(isReady && activeAddress && transactionSigner)
@@ -110,6 +110,8 @@ export function SafeUpgradePage() {
     queryFn: () => fetchMigrationState(context),
   })
   const isMigrated = Boolean(safe && migrationState && migrationState.custodian !== safe.address)
+  // The browser may have saved another clone than the one that took over.
+  const upgradeTarget = isMigrated && savedTarget?.address !== migrationState!.custodian ? null : savedTarget
   const {
     data: migrationPlan,
     isError: planFailed,
@@ -221,7 +223,11 @@ export function SafeUpgradePage() {
     }
     try {
       setBusy('existing')
-      await assertMigrationTarget(context, BigInt(appId))
+      if (!isMigrated) {
+        await assertMigrationTarget(context, BigInt(appId))
+      } else if (algosdk.getApplicationAddress(appId).toString() !== migrationState!.custodian) {
+        throw new Error(t('errors.notSuccessor'))
+      }
       saveUpgradeTarget(safeId, appId)
       const network = normalizeNetworkId(activeNetwork)
       if (!getSafeRegistryEntryByAppId(appId, network)) {
@@ -452,7 +458,7 @@ export function SafeUpgradePage() {
                 </p>
                 <ul className="space-y-1">
                   {comparison.missingGuards.map((guard) => {
-                    const proposalId = guard.openProposalId?.toString()
+                    const proposal = guard.openProposal
                     return (
                       <li key={guardKey(guard)} className="flex flex-wrap items-center gap-3">
                         <span>
@@ -462,15 +468,15 @@ export function SafeUpgradePage() {
                             amount: guard.lockedAmount.toString(),
                           })}
                         </span>
-                        {proposalId ? (
+                        {proposal ? (
                           <Button
                             type="button"
                             variant="ghost"
                             onClick={() =>
-                              navigate(`/safe/${normalizeNetworkId(activeNetwork)}-${upgradeTarget.appId}/proposals/${proposalId}`)
+                              navigate(`/safe/${normalizeNetworkId(activeNetwork)}-${upgradeTarget.appId}/proposals/${proposal.id}`)
                             }
                           >
-                            {t('clone.openProposal')}
+                            {t('clone.openProposal', { amount: proposal.amount.toString() })}
                           </Button>
                         ) : (
                           isMigrated && (
@@ -491,7 +497,7 @@ export function SafeUpgradePage() {
                 </ul>
               </div>
             )}
-            {!upgradeTarget && migrationState && !isMigrated && (
+            {!upgradeTarget && migrationState && (
               <form
                 className="flex flex-wrap items-end gap-3"
                 onSubmit={(event) => {
@@ -499,7 +505,7 @@ export function SafeUpgradePage() {
                   void handleUseExisting()
                 }}
               >
-                <FormField label={t('upgrade.existingLabel')} hint={t('upgrade.existingHint')}>
+                <FormField label={t('upgrade.existingLabel')} hint={t(isMigrated ? 'upgrade.successorHint' : 'upgrade.existingHint')}>
                   <input
                     className={inputCls}
                     inputMode="numeric"

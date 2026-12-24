@@ -23,7 +23,8 @@
     "comparisonFailed": "无法将新保险库与此保险库进行比较。",
     "guardBeforeMigration": "只有在迁移完成后才能复制额度。",
     "guardExists": "新保险库已有该额度。",
-    "adminGroupMissing": "在新保险库中找不到所选的管理组。"
+    "adminGroupMissing": "在新保险库中找不到所选的管理组。",
+    "notSuccessor": "此保险库由另一个保险库控制，而不是您输入的那个。"
   },
   "version": {
     "title": "合约版本",
@@ -60,7 +61,8 @@
     "migrated": "此保险库已迁移，现由以下地址控制：",
     "changeTarget": "使用其他新保险库",
     "started": "迁移已经开始：以下地址由其他账户控制。请在上方输入新保险库的 App ID 以继续。如果是有意释放的，请先将其从注册表中移除。",
-    "cooldownHint": "该组的冷却期使提案在第 {{round}} 轮之前无法执行。提案在此之后仍然有效。"
+    "cooldownHint": "该组的冷却期使提案在第 {{round}} 轮之前无法执行。提案在此之后仍然有效。",
+    "successorHint": "输入新保险库的 App ID，以查看那里还需要设置什么。"
   },
   "registry": {
     "title": "Rekey 地址",
@@ -85,12 +87,12 @@
   },
   "clone": {
     "renumbered": "部分组在新保险库中的编号已改变。请更新仍使用旧编号的代理和协议：",
-    "missingGuards": "新保险库中没有以下托管方额度，因此托管方尚无法在那里转移这些资产。",
+    "missingGuards": "新保险库中没有以下托管方额度，因此托管方尚无法在那里转移这些资产。它们也可能是在那里被有意移除的。",
     "guard": "{{group}}：{{asset}} 的 {{amount}} 个基本单位",
     "proposeGuard": "在新保险库中提案",
-    "openProposal": "打开提案",
+    "openProposal": "打开提案（{{amount}} 个基本单位）",
     "proposeEach": "请在新保险库中逐一提案：",
     "afterMigration": "迁移完成后，您可以在此处提案：",
-    "unmatched": "在新保险库中找不到以下组，请在那里检查其设置和额度：{{groups}}"
+    "unmatched": "以下组无法与新保险库中的组对应，请在那里检查其设置和额度：{{groups}}"
   }
 }

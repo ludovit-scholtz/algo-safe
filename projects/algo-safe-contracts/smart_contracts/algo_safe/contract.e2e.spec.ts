@@ -2911,14 +2911,14 @@ describe('AlgoSafe contract', () => {
     expect((await compare()).missingGuards).toEqual([{ ...guard, assetId: 77n, lockedAmount: 0n }])
 
     // A pending proposal for the guard is reported, until it is cancelled.
-    const change = mkAdminChange({ changeType: ADM_SET_GUARD, targetGroupId: 2n, limitAssetId: 77n, guardAmount: 0n })
+    const change = mkAdminChange({ changeType: ADM_SET_GUARD, targetGroupId: 2n, limitAssetId: 77n, guardAmount: 5n })
     const { return: openProposalId } = await newClient.send.proposeAdminChange({
       args: { groupId: 1n, change, expiryRound: FAR_EXPIRY, ensureBudgetValue: 0n },
       suppressLog: true,
     })
-    expect((await compare()).missingGuards).toEqual([{ ...guard, assetId: 77n, lockedAmount: 0n, openProposalId }])
+    expect((await compare()).missingGuards).toEqual([{ ...guard, assetId: 77n, lockedAmount: 0n, openProposal: { id: openProposalId, amount: 5n } }])
     await newClient.send.cancelProposal({ args: { proposalId: openProposalId!, ensureBudgetValue: 0n }, suppressLog: true })
-    expect((await compare()).missingGuards[0].openProposalId).toBeUndefined()
+    expect((await compare()).missingGuards[0].openProposal).toBeUndefined()
 
     // Later changes on the new safe do not hide what is still missing.
     await governAdminChange(newClient, 1n, mkAdminChange({ changeType: ADM_ADD_MEMBER, targetGroupId: 1n, memberAddr: member }))
@@ -2927,8 +2927,16 @@ describe('AlgoSafe contract', () => {
     await setGuard(newClient, 2n, 77n, 0n)
     expect((await compare()).missingGuards).toEqual([])
 
+    // A guard removed on purpose is not offered again.
+    await governAdminChange(newClient, 1n, mkAdminChange({ changeType: ADM_REMOVE_GUARD, targetGroupId: 2n, limitAssetId: 77n }))
+    expect((await compare()).missingGuards).toEqual([])
+
     await governAdminChange(client, 1n, mkAdminChange({ changeType: ADM_CREATE_GROUP, groupName: 'Later', threshold: 1n, memberAddr: member, allowedActions: ACT_PAY }))
     expect((await compare()).unmatchedGroups).toEqual(['Later'])
+
+    // With two custodians of the same name, neither is matched.
+    await governAdminChange(client, 1n, mkAdminChange({ changeType: ADM_CREATE_CUSTODIAN, groupName: 'Protocol', threshold: 1n, memberAddr: member, allowedActions: ACT_PAY }))
+    expect((await compare()).unmatchedGroups).toEqual(['Protocol', 'Later', 'Protocol'])
   }, 60_000)
 
   test('findUnregisteredRekeyedAddresses reports accounts a migration would strand (2026-12-23 audit, M-01)', async () => {

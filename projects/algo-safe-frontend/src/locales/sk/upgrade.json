@@ -23,7 +23,8 @@
     "comparisonFailed": "Nový trezor sa nepodarilo porovnať s týmto.",
     "guardBeforeMigration": "Limity sa dajú skopírovať až po dokončení migrácie.",
     "guardExists": "Nový trezor už tento limit má.",
-    "adminGroupMissing": "Vybraná správcovská skupina sa v novom trezore nenašla."
+    "adminGroupMissing": "Vybraná správcovská skupina sa v novom trezore nenašla.",
+    "notSuccessor": "Tento trezor ovláda iný trezor, než ste zadali."
   },
   "version": {
     "title": "Verzia kontraktu",
@@ -60,7 +61,8 @@
     "migrated": "Tento trezor bol migrovaný. Teraz ho ovláda:",
     "changeTarget": "Použiť iný nový trezor",
     "started": "Migrácia sa už začala: tieto adresy ovláda iný účet. Ak chcete pokračovať, zadajte vyššie App ID nového trezora. Ak boli uvoľnené zámerne, najprv ich odstráňte z registra.",
-    "cooldownHint": "Čakacia lehota tejto skupiny blokuje vykonanie do kola {{round}}. Návrh zostane platný aj potom."
+    "cooldownHint": "Čakacia lehota tejto skupiny blokuje vykonanie do kola {{round}}. Návrh zostane platný aj potom.",
+    "successorHint": "Zadajte App ID nového trezora, aby ste videli, čo tam ešte treba nastaviť."
   },
   "registry": {
     "title": "Adresy s rekey",
@@ -85,12 +87,12 @@
   },
   "clone": {
     "renumbered": "Niektoré skupiny majú v novom trezore nové číslo. Aktualizujte agentov a protokoly, ktoré používajú staré:",
-    "missingGuards": "Tieto limity správcu v novom trezore chýbajú, takže správcovia tam tieto aktíva zatiaľ nemôžu presúvať.",
+    "missingGuards": "Tieto limity správcu v novom trezore chýbajú, takže správcovia tam tieto aktíva zatiaľ nemôžu presúvať. Možno ich tam niekto odstránil zámerne.",
     "guard": "{{group}}: {{amount}} základných jednotiek {{asset}}",
     "proposeGuard": "Navrhnúť v novom trezore",
-    "openProposal": "Otvoriť návrh",
+    "openProposal": "Otvoriť návrh ({{amount}} základných jednotiek)",
     "proposeEach": "Navrhnite každý z nich v novom trezore:",
     "afterMigration": "Po dokončení migrácie ich môžete navrhnúť tu:",
-    "unmatched": "Tieto skupiny sa v novom trezore nenašli, preto tam skontrolujte ich nastavenia a limity: {{groups}}"
+    "unmatched": "Tieto skupiny sa nepodarilo priradiť ku skupinám v novom trezore, preto tam skontrolujte ich nastavenia a limity: {{groups}}"
   }
 }

@@ -145,7 +145,7 @@ export async function proposeGuardCopy(
   const { groups, missingGuards } = await fetchCloneComparison(context, newSafeAppId)
   const guard = missingGuards.find(({ newGroupId, assetId }) => newGroupId === params.guard.newGroupId && assetId === params.guard.assetId)
   if (!guard) throw new Error(i18n.t('upgrade:errors.guardExists'))
-  if (guard.openProposalId !== undefined) return { proposalId: guard.openProposalId.toString() }
+  if (guard.openProposal) return { proposalId: guard.openProposal.id.toString() }
   const adminGroup = groups.find(({ sourceGroupId }) => sourceGroupId === adminGroupId)
   if (!adminGroup) throw new Error(i18n.t('upgrade:errors.adminGroupMissing'))
 

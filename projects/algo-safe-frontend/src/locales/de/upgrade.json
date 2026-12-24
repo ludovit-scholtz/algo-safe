@@ -23,7 +23,8 @@
     "comparisonFailed": "Der neue Safe konnte nicht mit diesem verglichen werden.",
     "guardBeforeMigration": "Limits können erst nach Abschluss der Migration kopiert werden.",
     "guardExists": "Der neue Safe hat dieses Limit bereits.",
-    "adminGroupMissing": "Die ausgewählte Admin-Gruppe wurde im neuen Safe nicht gefunden."
+    "adminGroupMissing": "Die ausgewählte Admin-Gruppe wurde im neuen Safe nicht gefunden.",
+    "notSuccessor": "Dieser Safe wird von einem anderen Safe als dem eingegebenen kontrolliert."
   },
   "version": {
     "title": "Vertragsversion",
@@ -60,7 +61,8 @@
     "migrated": "Dieser Safe wurde migriert. Er wird jetzt kontrolliert von:",
     "changeTarget": "Anderen neuen Safe verwenden",
     "started": "Eine Migration wurde bereits begonnen: Diese Adressen werden von einem anderen Konto kontrolliert. Geben Sie oben die App-ID des neuen Safes ein, um fortzufahren. Wurden sie absichtlich freigegeben, entfernen Sie sie zuerst aus der Registry.",
-    "cooldownHint": "Die Wartezeit dieser Gruppe verhindert die Ausführung bis Runde {{round}}. Der Vorschlag bleibt darüber hinaus gültig."
+    "cooldownHint": "Die Wartezeit dieser Gruppe verhindert die Ausführung bis Runde {{round}}. Der Vorschlag bleibt darüber hinaus gültig.",
+    "successorHint": "Geben Sie die App-ID des neuen Safes ein, um zu sehen, was dort noch einzurichten ist."
   },
   "registry": {
     "title": "Rekey-Adressen",
@@ -85,12 +87,12 @@
   },
   "clone": {
     "renumbered": "Einige Gruppen haben im neuen Safe eine neue Nummer. Aktualisieren Sie Agenten und Protokolle, die die alte verwenden:",
-    "missingGuards": "Diese Verwahrer-Schutzlimits fehlen im neuen Safe, daher können die Verwahrer diese Assets dort noch nicht bewegen.",
+    "missingGuards": "Diese Verwahrer-Schutzlimits fehlen im neuen Safe, daher können die Verwahrer diese Assets dort noch nicht bewegen. Sie könnten dort auch absichtlich entfernt worden sein.",
     "guard": "{{group}}: {{amount}} Basiseinheiten von {{asset}}",
     "proposeGuard": "Im neuen Safe vorschlagen",
-    "openProposal": "Vorschlag öffnen",
+    "openProposal": "Vorschlag öffnen ({{amount}} Basiseinheiten)",
     "proposeEach": "Schlagen Sie jedes im neuen Safe vor:",
     "afterMigration": "Sobald die Migration abgeschlossen ist, können Sie sie hier vorschlagen:",
-    "unmatched": "Diese Gruppen wurden im neuen Safe nicht gefunden. Prüfen Sie dort ihre Einstellungen und Limits: {{groups}}"
+    "unmatched": "Diese Gruppen konnten keiner Gruppe im neuen Safe zugeordnet werden. Prüfen Sie dort ihre Einstellungen und Limits: {{groups}}"
   }
 }

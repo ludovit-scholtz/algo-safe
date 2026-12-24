@@ -23,7 +23,8 @@
     "comparisonFailed": "Nie udało się porównać nowego sejfu z tym.",
     "guardBeforeMigration": "Limity można skopiować dopiero po zakończeniu migracji.",
     "guardExists": "Nowy sejf ma już ten limit.",
-    "adminGroupMissing": "Wybranej grupy administratorów nie znaleziono w nowym sejfie."
+    "adminGroupMissing": "Wybranej grupy administratorów nie znaleziono w nowym sejfie.",
+    "notSuccessor": "Ten sejf jest kontrolowany przez inny sejf niż podany."
   },
   "version": {
     "title": "Wersja kontraktu",
@@ -60,7 +61,8 @@
     "migrated": "Ten sejf został zmigrowany. Teraz kontroluje go:",
     "changeTarget": "Użyj innego nowego sejfu",
     "started": "Migracja już się rozpoczęła: te adresy kontroluje inne konto. Aby kontynuować, podaj powyżej App ID nowego sejfu. Jeśli zwolniono je celowo, najpierw usuń je z rejestru.",
-    "cooldownHint": "Okres oczekiwania tej grupy blokuje wykonanie do rundy {{round}}. Propozycja pozostanie ważna także później."
+    "cooldownHint": "Okres oczekiwania tej grupy blokuje wykonanie do rundy {{round}}. Propozycja pozostanie ważna także później.",
+    "successorHint": "Podaj App ID nowego sejfu, aby zobaczyć, co trzeba tam jeszcze skonfigurować."
   },
   "registry": {
     "title": "Adresy z rekey",
@@ -85,12 +87,12 @@
   },
   "clone": {
     "renumbered": "Niektóre grupy mają w nowym sejfie nowy numer. Zaktualizuj agentów i protokoły używające starego:",
-    "missingGuards": "Tych limitów powiernika nie ma w nowym sejfie, więc powiernicy nie mogą tam jeszcze przenosić tych aktywów.",
+    "missingGuards": "Tych limitów powiernika nie ma w nowym sejfie, więc powiernicy nie mogą tam jeszcze przenosić tych aktywów. Mogły też zostać tam usunięte celowo.",
     "guard": "{{group}}: {{amount}} jednostek bazowych {{asset}}",
     "proposeGuard": "Zaproponuj w nowym sejfie",
-    "openProposal": "Otwórz propozycję",
+    "openProposal": "Otwórz propozycję ({{amount}} jednostek bazowych)",
     "proposeEach": "Zaproponuj każdy z nich w nowym sejfie:",
     "afterMigration": "Po zakończeniu migracji będzie można je tutaj zaproponować:",
-    "unmatched": "Tych grup nie znaleziono w nowym sejfie, więc sprawdź tam ich ustawienia i limity: {{groups}}"
+    "unmatched": "Tych grup nie udało się dopasować do grup w nowym sejfie, więc sprawdź tam ich ustawienia i limity: {{groups}}"
   }
 }

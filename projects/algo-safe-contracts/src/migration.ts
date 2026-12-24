@@ -29,6 +29,7 @@ const REKEYED_BOX_PREFIX = 'r'.charCodeAt(0)
 const ADMIN_PAYLOAD_BOX_PREFIX = new TextEncoder().encode('dp')
 // Proposal statuses: 1 active, 2 ready, 3 executed, 4 cancelled.
 const STATUS_READY = 2n
+const STATUS_EXECUTED = 3n
 const MEMBER_BOX_PREFIX = 'm'.charCodeAt(0)
 const BOX_PAGE_SIZE = 10_000
 // ARC4 encoding of the RekeyedAddress struct: (label, addedRound).
@@ -519,22 +520,27 @@ function describeGroups({ groups }: SafeCloneConfig): string {
 export type ClonedSafeComparison = {
   /** Every cloned group with its ID on both safes. The IDs differ after a disabled or dissolved group. */
   groups: { name: string; sourceGroupId: bigint; newGroupId: bigint }[]
-  /** Names of the source's groups that could not be found on the new safe, for example because they were dissolved there. */
+  /**
+   * Names of the source's groups that have no counterpart on the new safe, for example because
+   * they were dissolved there, or that share their name, so that the counterpart is uncertain.
+   */
   unmatchedGroups: string[]
   /**
    * Allowances the new safe has no guard for. Until an admin sets them, those
    * custodians cannot move the asset. A guard that exists with a lower amount is
-   * left out: it may simply have been used. `openProposalId` is a pending proposal
-   * on the new safe that already sets the guard; a second one would refill it.
+   * left out: it may simply have been used. So is one that an executed proposal set
+   * on the new safe and that was removed again, unless that proposal was pruned.
+   * `openProposal` is a pending proposal on the new safe for the same guard, which
+   * may set another amount. Do not add a second one: it would refill the guard.
    */
-  missingGuards: (SafeGuardCloneRecord & { openProposalId?: bigint })[]
+  missingGuards: (SafeGuardCloneRecord & { openProposal?: { id: bigint; amount: bigint } })[]
 }
 
 /**
  * List what an upgrade could not carry over: changed group IDs, which agents and
  * protocols have to be told about, and missing custodian guards. Groups are
- * matched by order, name and type, so changes made on the new safe since the
- * upgrade do not matter. This is not a security check; see `checkMigrationTarget`.
+ * matched by name and type, so most changes made on the new safe since the upgrade
+ * do not matter. This is not a security check; see `checkMigrationTarget`.
  *
  * Copy a guard only after the migration. Until then the custodian can still use
  * its allowance on the source safe, and a copy made earlier would give it back.
@@ -555,25 +561,18 @@ export async function compareClonedSafe(
       Array.from({ length: Number(nextGroupId - 1n) }, async (_value, index) => {
         const id = BigInt(index + 1)
         const group = await readSignerGroup(newClient, id)
-        return group && { id, name: String(group.name), groupType: BigInt(group.groupType ?? 0n), active: group.active !== 0n }
+        return group && { id, name: String(group.name), groupType: BigInt(group.groupType ?? 0n) }
       }),
     )
   ).filter((group) => group !== undefined)
 
-  const matchIn = (candidates: typeof newGroups) => {
-    let next = 0
-    return source.groups.map(({ seed }) => {
-      const index = candidates.findIndex(
-        (group, position) => position >= next && group.name === seed.name && group.groupType === seed.groupType,
-      )
-      if (index === -1) return undefined
-      next = index + 1
-      return candidates[index].id
-    })
-  }
-  // Disabled groups only count when the active ones do not explain everything.
-  const activeIds = matchIn(newGroups.filter((group) => group.active))
-  const newIds = activeIds.includes(undefined) ? matchIn(newGroups) : activeIds
+  // A guard offered for the wrong custodian would give its funds away, so never guess between namesakes.
+  const newIds = source.groups.map(({ seed }) => {
+    const isNamesake = (group: { name: string; groupType: bigint }) => group.name === seed.name && group.groupType === seed.groupType
+    const candidates = newGroups.filter(isNamesake)
+    const isUnique = candidates.length === 1 && source.groups.filter((group) => isNamesake(group.seed)).length === 1
+    return isUnique ? candidates[0].id : undefined
+  })
 
   const missing = source.guards.flatMap((guard) => {
     const newGroupId = newIds[Number(guard.newGroupId) - 1]
@@ -581,26 +580,27 @@ export async function compareClonedSafe(
     const exists = newGuards.some((entry) => entry.custodianGroupId === newGroupId && entry.assetId === guard.assetId)
     return exists ? [] : [{ ...guard, newGroupId }]
   })
-  const open = missing.length > 0 ? await listOpenGuardProposals(algodClient, newClient, newRef.appId) : []
+  const proposals = missing.length > 0 ? await listGuardProposals(algodClient, newClient, newRef.appId) : []
   return {
     groups: source.groups.flatMap(({ seed, sourceGroupId }, index) => {
       const newGroupId = newIds[index]
       return newGroupId === undefined ? [] : [{ name: seed.name, sourceGroupId, newGroupId }]
     }),
     unmatchedGroups: source.groups.filter((_group, index) => newIds[index] === undefined).map(({ seed }) => seed.name),
-    missingGuards: missing.map((guard) => {
-      const proposal = open.find((entry) => entry.groupId === guard.newGroupId && entry.assetId === guard.assetId)
-      return { ...guard, ...(proposal && { openProposalId: proposal.proposalId }) }
+    missingGuards: missing.flatMap((guard) => {
+      const own = proposals.filter((entry) => entry.groupId === guard.newGroupId && entry.assetId === guard.assetId)
+      if (own.some((entry) => entry.executed)) return []
+      return [{ ...guard, ...(own[0] && { openProposal: { id: own[0].proposalId, amount: own[0].amount } }) }]
     }),
   }
 }
 
-/** Pending `ADM_SET_GUARD` proposals that can still be executed. */
-async function listOpenGuardProposals(
+/** `ADM_SET_GUARD` proposals that were executed or still can be. */
+async function listGuardProposals(
   algodClient: algosdk.Algodv2,
   client: Awaited<ReturnType<typeof buildAlgoSafeAppClient>>,
   appId: bigint,
-): Promise<{ proposalId: bigint; groupId: bigint; assetId: bigint }[]> {
+): Promise<{ proposalId: bigint; groupId: bigint; assetId: bigint; amount: bigint; executed: boolean }[]> {
   const [names, { lastRound }] = await Promise.all([listBoxNames(algodClient, appId), algodClient.status().do()])
   const proposalIds = names
     .filter((name) => name.length === 10 && name[0] === ADMIN_PAYLOAD_BOX_PREFIX[0] && name[1] === ADMIN_PAYLOAD_BOX_PREFIX[1])
@@ -610,11 +610,14 @@ async function listOpenGuardProposals(
       const change = await client.state.box.adminPayloads.value(proposalId)
       if (!change || change.changeType !== ADM_SET_GUARD) return []
       const proposal = await readProposal(client, proposalId)
-      if (!proposal || proposal.status > STATUS_READY || proposal.expiryRound < lastRound) return []
+      if (!proposal) return []
+      const { targetGroupId: groupId, limitAssetId: assetId, guardAmount: amount } = change
+      if (proposal.status === STATUS_EXECUTED) return [{ proposalId, groupId, assetId, amount, executed: true }]
+      if (proposal.status > STATUS_READY || proposal.expiryRound < lastRound) return []
       // Removing a member or disabling the group strands its proposals for good.
       const group = await readSignerGroup(client, proposal.groupId)
       if (group?.membershipEpoch !== proposal.epochAtCreation) return []
-      return [{ proposalId, groupId: change.targetGroupId, assetId: change.limitAssetId }]
+      return [{ proposalId, groupId, assetId, amount, executed: false }]
     }),
   )
   return found.flat()

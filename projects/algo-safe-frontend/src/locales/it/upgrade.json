@@ -23,7 +23,8 @@
     "comparisonFailed": "Impossibile confrontare la nuova cassaforte con questa.",
     "guardBeforeMigration": "I limiti si possono copiare solo al termine della migrazione.",
     "guardExists": "La nuova cassaforte ha già questo limite.",
-    "adminGroupMissing": "Il gruppo di amministrazione selezionato non è stato trovato nella nuova cassaforte."
+    "adminGroupMissing": "Il gruppo di amministrazione selezionato non è stato trovato nella nuova cassaforte.",
+    "notSuccessor": "Questa cassaforte è controllata da una cassaforte diversa da quella inserita."
   },
   "version": {
     "title": "Versione del contratto",
@@ -60,7 +61,8 @@
     "migrated": "Questa cassaforte è stata migrata. Ora è controllata da:",
     "changeTarget": "Usa un'altra nuova cassaforte",
     "started": "Una migrazione è già iniziata: questi indirizzi sono controllati da un altro account. Inserisci sopra l'App ID della nuova cassaforte per continuare. Se sono stati rilasciati di proposito, rimuovili prima dal registro.",
-    "cooldownHint": "Il periodo di attesa di questo gruppo blocca l'esecuzione fino al round {{round}}. La proposta resterà valida anche dopo."
+    "cooldownHint": "Il periodo di attesa di questo gruppo blocca l'esecuzione fino al round {{round}}. La proposta resterà valida anche dopo.",
+    "successorHint": "Inserisci l'App ID della nuova cassaforte per vedere cosa resta da configurare lì."
   },
   "registry": {
     "title": "Indirizzi con rekey",
@@ -85,12 +87,12 @@
   },
   "clone": {
     "renumbered": "Alcuni gruppi hanno un nuovo numero nella nuova cassaforte. Aggiorna gli agenti e i protocolli che usano quello vecchio:",
-    "missingGuards": "Questi limiti di custodia non sono nella nuova cassaforte, quindi i custodi non possono ancora spostare lì questi asset.",
+    "missingGuards": "Questi limiti di custodia non sono nella nuova cassaforte, quindi i custodi non possono ancora spostare lì questi asset. Potrebbero anche essere stati rimossi lì di proposito.",
     "guard": "{{group}}: {{amount}} unità base di {{asset}}",
     "proposeGuard": "Proponi nella nuova cassaforte",
-    "openProposal": "Apri proposta",
+    "openProposal": "Apri proposta ({{amount}} unità base)",
     "proposeEach": "Proponi ciascuno nella nuova cassaforte:",
     "afterMigration": "Potrai proporli qui al termine della migrazione:",
-    "unmatched": "Questi gruppi non sono stati trovati nella nuova cassaforte: controlla lì le impostazioni e i limiti: {{groups}}"
+    "unmatched": "Non è stato possibile abbinare questi gruppi a un gruppo della nuova cassaforte: controlla lì le impostazioni e i limiti: {{groups}}"
   }
 }

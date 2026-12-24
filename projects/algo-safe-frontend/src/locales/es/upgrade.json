@@ -23,7 +23,8 @@
     "comparisonFailed": "No se pudo comparar la nueva caja fuerte con esta.",
     "guardBeforeMigration": "Los límites solo se pueden copiar cuando la migración haya terminado.",
     "guardExists": "La nueva caja fuerte ya tiene este límite.",
-    "adminGroupMissing": "El grupo de administración seleccionado no se encontró en la nueva caja fuerte."
+    "adminGroupMissing": "El grupo de administración seleccionado no se encontró en la nueva caja fuerte.",
+    "notSuccessor": "Esta caja fuerte está controlada por otra distinta de la que ha introducido."
   },
   "version": {
     "title": "Versión del contrato",
@@ -60,7 +61,8 @@
     "migrated": "Esta caja fuerte se ha migrado. Ahora la controla:",
     "changeTarget": "Usar otra caja fuerte nueva",
     "started": "Ya se inició una migración: otra cuenta controla estas direcciones. Introduzca arriba el App ID de la nueva caja fuerte para continuar. Si se liberaron a propósito, elimínelas primero del registro.",
-    "cooldownHint": "El período de espera de este grupo impide la ejecución hasta la ronda {{round}}. La propuesta seguirá siendo válida después."
+    "cooldownHint": "El período de espera de este grupo impide la ejecución hasta la ronda {{round}}. La propuesta seguirá siendo válida después.",
+    "successorHint": "Introduzca el App ID de la nueva caja fuerte para ver qué falta por configurar allí."
   },
   "registry": {
     "title": "Direcciones con rekey",
@@ -85,12 +87,12 @@
   },
   "clone": {
     "renumbered": "Algunos grupos tienen un número nuevo en la nueva caja fuerte. Actualice los agentes y protocolos que usan el anterior:",
-    "missingGuards": "Estos límites de custodio no están en la nueva caja fuerte, por lo que los custodios aún no pueden mover allí estos activos.",
+    "missingGuards": "Estos límites de custodio no están en la nueva caja fuerte, por lo que los custodios aún no pueden mover allí estos activos. También es posible que se hayan eliminado allí a propósito.",
     "guard": "{{group}}: {{amount}} unidades base de {{asset}}",
     "proposeGuard": "Proponer en la nueva caja fuerte",
-    "openProposal": "Abrir propuesta",
+    "openProposal": "Abrir propuesta ({{amount}} unidades base)",
     "proposeEach": "Proponga cada uno en la nueva caja fuerte:",
     "afterMigration": "Podrá proponerlos aquí cuando la migración haya terminado:",
-    "unmatched": "Estos grupos no se encontraron en la nueva caja fuerte; revise allí su configuración y sus límites: {{groups}}"
+    "unmatched": "No se pudo encontrar el equivalente de estos grupos en la nueva caja fuerte; revise allí su configuración y sus límites: {{groups}}"
   }
 }
