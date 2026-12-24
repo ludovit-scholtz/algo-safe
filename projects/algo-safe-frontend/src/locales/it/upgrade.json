@@ -20,7 +20,10 @@
     "targetOutdated": "Quella cassaforte usa una versione del contratto più vecchia di questa.",
     "migrationStarted": "Una migrazione di questa cassaforte è già iniziata. Continua con quella nuova cassaforte invece di distribuirne un'altra.",
     "guardProposalFailed": "Impossibile proporre il limite nella nuova cassaforte.",
-    "comparisonFailed": "Impossibile confrontare la nuova cassaforte con questa."
+    "comparisonFailed": "Impossibile confrontare la nuova cassaforte con questa.",
+    "guardBeforeMigration": "I limiti si possono copiare solo al termine della migrazione.",
+    "guardExists": "La nuova cassaforte ha già questo limite.",
+    "adminGroupMissing": "Il gruppo di amministrazione selezionato non è stato trovato nella nuova cassaforte."
   },
   "version": {
     "title": "Versione del contratto",
@@ -82,9 +85,12 @@
   },
   "clone": {
     "renumbered": "Alcuni gruppi hanno un nuovo numero nella nuova cassaforte. Aggiorna gli agenti e i protocolli che usano quello vecchio:",
-    "missingGuards": "Questi limiti di custodia non sono nella nuova cassaforte, quindi i custodi non possono ancora spostare lì questi asset. Proponi ciascuno nella nuova cassaforte:",
+    "missingGuards": "Questi limiti di custodia non sono nella nuova cassaforte, quindi i custodi non possono ancora spostare lì questi asset.",
     "guard": "{{group}}: {{amount}} unità base di {{asset}}",
     "proposeGuard": "Proponi nella nuova cassaforte",
-    "openProposal": "Apri proposta"
+    "openProposal": "Apri proposta",
+    "proposeEach": "Proponi ciascuno nella nuova cassaforte:",
+    "afterMigration": "Potrai proporli qui al termine della migrazione:",
+    "unmatched": "Questi gruppi non sono stati trovati nella nuova cassaforte: controlla lì le impostazioni e i limiti: {{groups}}"
   }
 }

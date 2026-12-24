@@ -20,7 +20,10 @@
     "targetOutdated": "该保险库运行的合约版本比此保险库旧。",
     "migrationStarted": "此保险库的迁移已经开始。请继续使用那个新保险库，而不要再部署一个。",
     "guardProposalFailed": "无法在新保险库中提案该额度。",
-    "comparisonFailed": "无法将新保险库与此保险库进行比较。"
+    "comparisonFailed": "无法将新保险库与此保险库进行比较。",
+    "guardBeforeMigration": "只有在迁移完成后才能复制额度。",
+    "guardExists": "新保险库已有该额度。",
+    "adminGroupMissing": "在新保险库中找不到所选的管理组。"
   },
   "version": {
     "title": "合约版本",
@@ -82,9 +85,12 @@
   },
   "clone": {
     "renumbered": "部分组在新保险库中的编号已改变。请更新仍使用旧编号的代理和协议：",
-    "missingGuards": "新保险库中没有以下托管方额度，因此托管方尚无法在那里转移这些资产。请在新保险库中逐一提案：",
+    "missingGuards": "新保险库中没有以下托管方额度，因此托管方尚无法在那里转移这些资产。",
     "guard": "{{group}}：{{asset}} 的 {{amount}} 个基本单位",
     "proposeGuard": "在新保险库中提案",
-    "openProposal": "打开提案"
+    "openProposal": "打开提案",
+    "proposeEach": "请在新保险库中逐一提案：",
+    "afterMigration": "迁移完成后，您可以在此处提案：",
+    "unmatched": "在新保险库中找不到以下组，请在那里检查其设置和额度：{{groups}}"
   }
 }

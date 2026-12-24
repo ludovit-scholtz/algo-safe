@@ -20,7 +20,10 @@
     "targetOutdated": "Tamten trezor používa staršiu verziu kontraktu ako tento.",
     "migrationStarted": "Migrácia tohto trezora sa už začala. Pokračujte s tamtým novým trezorom namiesto nasadenia ďalšieho.",
     "guardProposalFailed": "Limit sa v novom trezore nepodarilo navrhnúť.",
-    "comparisonFailed": "Nový trezor sa nepodarilo porovnať s týmto."
+    "comparisonFailed": "Nový trezor sa nepodarilo porovnať s týmto.",
+    "guardBeforeMigration": "Limity sa dajú skopírovať až po dokončení migrácie.",
+    "guardExists": "Nový trezor už tento limit má.",
+    "adminGroupMissing": "Vybraná správcovská skupina sa v novom trezore nenašla."
   },
   "version": {
     "title": "Verzia kontraktu",
@@ -82,9 +85,12 @@
   },
   "clone": {
     "renumbered": "Niektoré skupiny majú v novom trezore nové číslo. Aktualizujte agentov a protokoly, ktoré používajú staré:",
-    "missingGuards": "Tieto limity správcu v novom trezore chýbajú, takže správcovia tam tieto aktíva zatiaľ nemôžu presúvať. Navrhnite každý z nich v novom trezore:",
+    "missingGuards": "Tieto limity správcu v novom trezore chýbajú, takže správcovia tam tieto aktíva zatiaľ nemôžu presúvať.",
     "guard": "{{group}}: {{amount}} základných jednotiek {{asset}}",
     "proposeGuard": "Navrhnúť v novom trezore",
-    "openProposal": "Otvoriť návrh"
+    "openProposal": "Otvoriť návrh",
+    "proposeEach": "Navrhnite každý z nich v novom trezore:",
+    "afterMigration": "Po dokončení migrácie ich môžete navrhnúť tu:",
+    "unmatched": "Tieto skupiny sa v novom trezore nenašli, preto tam skontrolujte ich nastavenia a limity: {{groups}}"
   }
 }

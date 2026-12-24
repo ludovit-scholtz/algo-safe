@@ -20,7 +20,10 @@
     "targetOutdated": "That safe runs an older contract version than this one.",
     "migrationStarted": "A migration of this safe has already started. Continue with that new safe instead of deploying another.",
     "guardProposalFailed": "Failed to propose the allowance on the new safe.",
-    "comparisonFailed": "Could not compare the new safe with this one."
+    "comparisonFailed": "Could not compare the new safe with this one.",
+    "guardBeforeMigration": "Allowances can be copied only after the migration is complete.",
+    "guardExists": "The new safe already has this allowance.",
+    "adminGroupMissing": "The selected admin group was not found on the new safe."
   },
   "version": {
     "title": "Contract Version",
@@ -82,9 +85,12 @@
   },
   "clone": {
     "renumbered": "Some groups have a new number on the new safe. Update agents and protocols that use the old one:",
-    "missingGuards": "These custodian allowances are not on the new safe, so the custodians cannot move these assets there yet. Propose each one on the new safe:",
+    "missingGuards": "These custodian allowances are not on the new safe, so the custodians cannot move these assets there yet.",
     "guard": "{{group}}: {{amount}} base units of {{asset}}",
     "proposeGuard": "Propose on new safe",
-    "openProposal": "Open proposal"
+    "openProposal": "Open proposal",
+    "proposeEach": "Propose each one on the new safe:",
+    "afterMigration": "You can propose them here once the migration is complete:",
+    "unmatched": "These groups were not found on the new safe, so check their settings and guards there: {{groups}}"
   }
 }

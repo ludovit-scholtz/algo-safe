@@ -20,7 +20,10 @@
     "targetOutdated": "Dieser Safe läuft mit einer älteren Vertragsversion als der aktuelle.",
     "migrationStarted": "Eine Migration dieses Safes wurde bereits begonnen. Fahren Sie mit jenem neuen Safe fort, statt einen weiteren bereitzustellen.",
     "guardProposalFailed": "Das Limit konnte im neuen Safe nicht vorgeschlagen werden.",
-    "comparisonFailed": "Der neue Safe konnte nicht mit diesem verglichen werden."
+    "comparisonFailed": "Der neue Safe konnte nicht mit diesem verglichen werden.",
+    "guardBeforeMigration": "Limits können erst nach Abschluss der Migration kopiert werden.",
+    "guardExists": "Der neue Safe hat dieses Limit bereits.",
+    "adminGroupMissing": "Die ausgewählte Admin-Gruppe wurde im neuen Safe nicht gefunden."
   },
   "version": {
     "title": "Vertragsversion",
@@ -82,9 +85,12 @@
   },
   "clone": {
     "renumbered": "Einige Gruppen haben im neuen Safe eine neue Nummer. Aktualisieren Sie Agenten und Protokolle, die die alte verwenden:",
-    "missingGuards": "Diese Verwahrer-Schutzlimits fehlen im neuen Safe, daher können die Verwahrer diese Assets dort noch nicht bewegen. Schlagen Sie jedes im neuen Safe vor:",
+    "missingGuards": "Diese Verwahrer-Schutzlimits fehlen im neuen Safe, daher können die Verwahrer diese Assets dort noch nicht bewegen.",
     "guard": "{{group}}: {{amount}} Basiseinheiten von {{asset}}",
     "proposeGuard": "Im neuen Safe vorschlagen",
-    "openProposal": "Vorschlag öffnen"
+    "openProposal": "Vorschlag öffnen",
+    "proposeEach": "Schlagen Sie jedes im neuen Safe vor:",
+    "afterMigration": "Sobald die Migration abgeschlossen ist, können Sie sie hier vorschlagen:",
+    "unmatched": "Diese Gruppen wurden im neuen Safe nicht gefunden. Prüfen Sie dort ihre Einstellungen und Limits: {{groups}}"
   }
 }

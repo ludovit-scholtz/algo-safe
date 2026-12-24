@@ -20,7 +20,10 @@
     "targetOutdated": "Az a széf régebbi szerződésverziót futtat, mint ez.",
     "migrationStarted": "Ennek a széfnek a migrációja már elkezdődött. Folytassa azzal az új széffel ahelyett, hogy egy másikat telepítene.",
     "guardProposalFailed": "A keretet nem sikerült javasolni az új széfben.",
-    "comparisonFailed": "Az új széfet nem sikerült összehasonlítani ezzel."
+    "comparisonFailed": "Az új széfet nem sikerült összehasonlítani ezzel.",
+    "guardBeforeMigration": "A keretek csak a migráció befejezése után másolhatók.",
+    "guardExists": "Az új széfben már van ilyen keret.",
+    "adminGroupMissing": "A kiválasztott adminisztrátori csoport nem található az új széfben."
   },
   "version": {
     "title": "Szerződésverzió",
@@ -82,9 +85,12 @@
   },
   "clone": {
     "renumbered": "Néhány csoport új számot kapott az új széfben. Frissítse a régi számot használó ügynököket és protokollokat:",
-    "missingGuards": "Ezek a letétkezelői keretek hiányoznak az új széfből, ezért a letétkezelők ott még nem mozgathatják ezeket az eszközöket. Javasolja mindegyiket az új széfben:",
+    "missingGuards": "Ezek a letétkezelői keretek hiányoznak az új széfből, ezért a letétkezelők ott még nem mozgathatják ezeket az eszközöket.",
     "guard": "{{group}}: {{amount}} {{asset}} alapegység",
     "proposeGuard": "Javaslat az új széfben",
-    "openProposal": "Javaslat megnyitása"
+    "openProposal": "Javaslat megnyitása",
+    "proposeEach": "Javasolja mindegyiket az új széfben:",
+    "afterMigration": "A migráció befejezése után itt javasolhatja őket:",
+    "unmatched": "Ezek a csoportok nem találhatók az új széfben, ezért ellenőrizze ott a beállításaikat és kereteiket: {{groups}}"
   }
 }

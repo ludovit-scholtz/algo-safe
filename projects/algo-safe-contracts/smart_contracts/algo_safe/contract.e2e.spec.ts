@@ -2893,12 +2893,12 @@ describe('AlgoSafe contract', () => {
 
     const guard = { sourceGroupId: 3n, newGroupId: 2n, groupName: 'Protocol' }
     const before = await compare()
-    expect(before?.groups.map((group) => [group.name, group.sourceGroupId, group.newGroupId])).toEqual([
+    expect(before.groups.map((group) => [group.name, group.sourceGroupId, group.newGroupId])).toEqual([
       [config.groups[0].seed.name, 1n, 1n],
       ['Protocol', 3n, 2n],
     ])
-    expect(before?.missingGuards).toHaveLength(2)
-    expect(before?.missingGuards).toEqual(
+    expect(before.missingGuards).toHaveLength(2)
+    expect(before.missingGuards).toEqual(
       expect.arrayContaining([
         { ...guard, assetId: 0n, lockedAmount: 100n },
         { ...guard, assetId: 77n, lockedAmount: 0n },
@@ -2908,12 +2908,27 @@ describe('AlgoSafe contract', () => {
     // A lower amount counts as present: it may have been used.
     const newClient = localnet.algorand.client.getTypedAppClientById(AlgoSafeClient, { appId: cloned.appId, defaultSender: deployer.addr })
     await setGuard(newClient, 2n, 0n, 40n)
-    expect((await compare())?.missingGuards.map((entry) => entry.assetId)).toEqual([77n])
-    await setGuard(newClient, 2n, 77n, 0n)
-    expect((await compare())?.missingGuards).toEqual([])
+    expect((await compare()).missingGuards).toEqual([{ ...guard, assetId: 77n, lockedAmount: 0n }])
 
+    // A pending proposal for the guard is reported, until it is cancelled.
+    const change = mkAdminChange({ changeType: ADM_SET_GUARD, targetGroupId: 2n, limitAssetId: 77n, guardAmount: 0n })
+    const { return: openProposalId } = await newClient.send.proposeAdminChange({
+      args: { groupId: 1n, change, expiryRound: FAR_EXPIRY, ensureBudgetValue: 0n },
+      suppressLog: true,
+    })
+    expect((await compare()).missingGuards).toEqual([{ ...guard, assetId: 77n, lockedAmount: 0n, openProposalId }])
+    await newClient.send.cancelProposal({ args: { proposalId: openProposalId!, ensureBudgetValue: 0n }, suppressLog: true })
+    expect((await compare()).missingGuards[0].openProposalId).toBeUndefined()
+
+    // Later changes on the new safe do not hide what is still missing.
     await governAdminChange(newClient, 1n, mkAdminChange({ changeType: ADM_ADD_MEMBER, targetGroupId: 1n, memberAddr: member }))
-    expect(await compare()).toBeUndefined()
+    await governAdminChange(newClient, 1n, mkAdminChange({ changeType: ADM_SET_ACTIVE, targetGroupId: 2n, activeFlag: 0n }))
+    expect(await compare()).toMatchObject({ unmatchedGroups: [], missingGuards: [{ newGroupId: 2n, assetId: 77n }] })
+    await setGuard(newClient, 2n, 77n, 0n)
+    expect((await compare()).missingGuards).toEqual([])
+
+    await governAdminChange(client, 1n, mkAdminChange({ changeType: ADM_CREATE_GROUP, groupName: 'Later', threshold: 1n, memberAddr: member, allowedActions: ACT_PAY }))
+    expect((await compare()).unmatchedGroups).toEqual(['Later'])
   }, 60_000)
 
   test('findUnregisteredRekeyedAddresses reports accounts a migration would strand (2026-12-23 audit, M-01)', async () => {

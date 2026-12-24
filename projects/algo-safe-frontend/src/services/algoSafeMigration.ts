@@ -122,21 +122,35 @@ export async function proposeRekeyedAddressChange(context: MigrationContext, par
 }
 
 /** What the upgrade could not carry over to the new safe: changed group IDs and custodian guards. */
-export function fetchCloneComparison(context: MigrationContext, newSafeAppId: bigint): Promise<ClonedSafeComparison | undefined> {
+export function fetchCloneComparison(context: MigrationContext, newSafeAppId: bigint): Promise<ClonedSafeComparison> {
   return compareClonedSafe(context.algodClient, { appId: BigInt(context.safe.appId), newSafeAppId })
 }
 
 /**
- * Propose one of the old safe's custodian guards on the new safe. `context` is that of the old
- * safe, and `adminGroupId` the ID the admin group has on the new one.
+ * Propose one of the old safe's custodian guards on the new safe. `context` and `adminGroupId`
+ * are those of the old safe. Works from fresh chain data: the migration must be complete, or the
+ * custodian could use its allowance on both safes, and an open proposal for the guard is returned
+ * instead of making a second one, which would refill the allowance.
  */
 export async function proposeGuardCopy(
   context: MigrationContext,
-  params: { newSafeAppId: bigint; adminGroupId: bigint; guard: SafeGuardCloneRecord },
-): Promise<AdminProposalResult> {
-  const { newSafeAppId, adminGroupId, guard } = params
-  const newSafe = { ...context.safe, appId: Number(newSafeAppId), address: algosdk.getApplicationAddress(newSafeAppId).toString() }
-  return proposeAdminChange({ ...context, safe: newSafe }, adminGroupId, {
+  params: { newSafeAppId: bigint; adminGroupId: bigint; guard: Pick<SafeGuardCloneRecord, 'newGroupId' | 'assetId'> },
+): Promise<{ proposalId: string }> {
+  const { newSafeAppId, adminGroupId } = params
+  const newSafeAddress = algosdk.getApplicationAddress(newSafeAppId).toString()
+  if ((await fetchMigrationState(context)).custodian !== newSafeAddress) {
+    throw new Error(i18n.t('upgrade:errors.guardBeforeMigration'))
+  }
+
+  const { groups, missingGuards } = await fetchCloneComparison(context, newSafeAppId)
+  const guard = missingGuards.find(({ newGroupId, assetId }) => newGroupId === params.guard.newGroupId && assetId === params.guard.assetId)
+  if (!guard) throw new Error(i18n.t('upgrade:errors.guardExists'))
+  if (guard.openProposalId !== undefined) return { proposalId: guard.openProposalId.toString() }
+  const adminGroup = groups.find(({ sourceGroupId }) => sourceGroupId === adminGroupId)
+  if (!adminGroup) throw new Error(i18n.t('upgrade:errors.adminGroupMissing'))
+
+  const newSafe = { ...context.safe, appId: Number(newSafeAppId), address: newSafeAddress }
+  return proposeAdminChange({ ...context, safe: newSafe }, adminGroup.newGroupId, {
     changeType: ADM_SET_GUARD,
     targetGroupId: guard.newGroupId,
     limitAssetId: guard.assetId,

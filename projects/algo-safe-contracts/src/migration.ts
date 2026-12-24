@@ -1,12 +1,12 @@
 import { AlgorandClient, microAlgo } from '@algorandfoundation/algokit-utils'
 import algosdk, { type TransactionSigner } from 'algosdk'
-import { buildAlgoSafeAppClient, listAssetGuards, readMember, readSafeConfig, readSignerGroup, type AlgoSafeOnChainRef } from './on-chain'
+import { buildAlgoSafeAppClient, listAssetGuards, readMember, readProposal, readSafeConfig, readSignerGroup, type AlgoSafeOnChainRef } from './on-chain'
 import { resolveValidatorAppId } from './validator'
 import { AlgoSafeFactory } from './latest-client'
 import { LATEST_CONTRACT_HASH } from './get-client'
 import { getAlgoSafeContractVersion, isOlderContractVersion, MODERN_ABI_CONTRACT_HASHES } from './version'
 import { createRekeySafeTxn, toSafeTxnGroup, ZERO_ADDR, type SafeTxnTuple } from './safe-tx'
-import { ACT_PAY, ACT_AXFER, GT_CUSTODIAN } from './constants'
+import { ACT_PAY, ACT_AXFER, ADM_SET_GUARD, GT_CUSTODIAN } from './constants'
 
 // ---------------------------------------------------------------------------
 // Safe migration / upgrade helpers.
@@ -26,6 +26,9 @@ import { ACT_PAY, ACT_AXFER, GT_CUSTODIAN } from './constants'
 // ---------------------------------------------------------------------------
 
 const REKEYED_BOX_PREFIX = 'r'.charCodeAt(0)
+const ADMIN_PAYLOAD_BOX_PREFIX = new TextEncoder().encode('dp')
+// Proposal statuses: 1 active, 2 ready, 3 executed, 4 cancelled.
+const STATUS_READY = 2n
 const MEMBER_BOX_PREFIX = 'm'.charCodeAt(0)
 const BOX_PAGE_SIZE = 10_000
 // ARC4 encoding of the RekeyedAddress struct: (label, addedRound).
@@ -90,6 +93,10 @@ function readUint64BigEndian(bytes: Uint8Array) {
     value = (value << 8n) | BigInt(byte)
   }
   return value
+}
+
+function safeRef(appId: bigint | number): AlgoSafeOnChainRef & { appId: bigint } {
+  return { appId: BigInt(appId), address: algosdk.getApplicationAddress(BigInt(appId)).toString() }
 }
 
 async function listBoxNames(algodClient: algosdk.Algodv2, appId: bigint | number) {
@@ -512,43 +519,105 @@ function describeGroups({ groups }: SafeCloneConfig): string {
 export type ClonedSafeComparison = {
   /** Every cloned group with its ID on both safes. The IDs differ after a disabled or dissolved group. */
   groups: { name: string; sourceGroupId: bigint; newGroupId: bigint }[]
+  /** Names of the source's groups that could not be found on the new safe, for example because they were dissolved there. */
+  unmatchedGroups: string[]
   /**
    * Allowances the new safe has no guard for. Until an admin sets them, those
    * custodians cannot move the asset. A guard that exists with a lower amount is
-   * left out: it may simply have been used.
+   * left out: it may simply have been used. `openProposalId` is a pending proposal
+   * on the new safe that already sets the guard; a second one would refill it.
    */
-  missingGuards: SafeGuardCloneRecord[]
+  missingGuards: (SafeGuardCloneRecord & { openProposalId?: bigint })[]
 }
 
 /**
  * List what an upgrade could not carry over: changed group IDs, which agents and
- * protocols have to be told about, and missing custodian guards. Returns
- * undefined when the groups differ, because they can then not be matched.
+ * protocols have to be told about, and missing custodian guards. Groups are
+ * matched by order, name and type, so changes made on the new safe since the
+ * upgrade do not matter. This is not a security check; see `checkMigrationTarget`.
+ *
+ * Copy a guard only after the migration. Until then the custodian can still use
+ * its allowance on the source safe, and a copy made earlier would give it back.
  */
 export async function compareClonedSafe(
   algodClient: algosdk.Algodv2,
   params: { appId: bigint | number; newSafeAppId: bigint | number },
-): Promise<ClonedSafeComparison | undefined> {
-  const [source, clone] = await Promise.all(
-    [params.appId, params.newSafeAppId].map((appId) =>
-      fetchSafeCloneConfig(algodClient, {
-        appId: BigInt(appId),
-        address: algosdk.getApplicationAddress(BigInt(appId)).toString(),
+): Promise<ClonedSafeComparison> {
+  const newRef = safeRef(params.newSafeAppId)
+  const newClient = await buildAlgoSafeAppClient(algodClient, newRef)
+  const [source, { nextGroupId }, newGuards] = await Promise.all([
+    fetchSafeCloneConfig(algodClient, safeRef(params.appId)),
+    readSafeConfig(newClient),
+    listAssetGuards(algodClient, newRef.appId),
+  ])
+  const newGroups = (
+    await Promise.all(
+      Array.from({ length: Number(nextGroupId - 1n) }, async (_value, index) => {
+        const id = BigInt(index + 1)
+        const group = await readSignerGroup(newClient, id)
+        return group && { id, name: String(group.name), groupType: BigInt(group.groupType ?? 0n), active: group.active !== 0n }
       }),
-    ),
-  )
-  if (describeGroups(source) !== describeGroups(clone)) return undefined
+    )
+  ).filter((group) => group !== undefined)
 
-  // Take the IDs from the new safe itself, in case a group was disabled there too.
-  const newIdOf = (index: number) => clone.groups[index].sourceGroupId
-  return {
-    groups: source.groups.map(({ seed, sourceGroupId }, index) => ({ name: seed.name, sourceGroupId, newGroupId: newIdOf(index) })),
-    missingGuards: source.guards
-      .map((guard) => ({ ...guard, newGroupId: newIdOf(Number(guard.newGroupId) - 1) }))
-      .filter(
-        (guard) => !clone.guards.some((entry) => entry.sourceGroupId === guard.newGroupId && entry.assetId === guard.assetId),
-      ),
+  const matchIn = (candidates: typeof newGroups) => {
+    let next = 0
+    return source.groups.map(({ seed }) => {
+      const index = candidates.findIndex(
+        (group, position) => position >= next && group.name === seed.name && group.groupType === seed.groupType,
+      )
+      if (index === -1) return undefined
+      next = index + 1
+      return candidates[index].id
+    })
   }
+  // Disabled groups only count when the active ones do not explain everything.
+  const activeIds = matchIn(newGroups.filter((group) => group.active))
+  const newIds = activeIds.includes(undefined) ? matchIn(newGroups) : activeIds
+
+  const missing = source.guards.flatMap((guard) => {
+    const newGroupId = newIds[Number(guard.newGroupId) - 1]
+    if (newGroupId === undefined) return []
+    const exists = newGuards.some((entry) => entry.custodianGroupId === newGroupId && entry.assetId === guard.assetId)
+    return exists ? [] : [{ ...guard, newGroupId }]
+  })
+  const open = missing.length > 0 ? await listOpenGuardProposals(algodClient, newClient, newRef.appId) : []
+  return {
+    groups: source.groups.flatMap(({ seed, sourceGroupId }, index) => {
+      const newGroupId = newIds[index]
+      return newGroupId === undefined ? [] : [{ name: seed.name, sourceGroupId, newGroupId }]
+    }),
+    unmatchedGroups: source.groups.filter((_group, index) => newIds[index] === undefined).map(({ seed }) => seed.name),
+    missingGuards: missing.map((guard) => {
+      const proposal = open.find((entry) => entry.groupId === guard.newGroupId && entry.assetId === guard.assetId)
+      return { ...guard, ...(proposal && { openProposalId: proposal.proposalId }) }
+    }),
+  }
+}
+
+/** Pending `ADM_SET_GUARD` proposals that can still be executed. */
+async function listOpenGuardProposals(
+  algodClient: algosdk.Algodv2,
+  client: Awaited<ReturnType<typeof buildAlgoSafeAppClient>>,
+  appId: bigint,
+): Promise<{ proposalId: bigint; groupId: bigint; assetId: bigint }[]> {
+  const [names, { lastRound }] = await Promise.all([listBoxNames(algodClient, appId), algodClient.status().do()])
+  const proposalIds = names
+    .filter((name) => name.length === 10 && name[0] === ADMIN_PAYLOAD_BOX_PREFIX[0] && name[1] === ADMIN_PAYLOAD_BOX_PREFIX[1])
+    .map((name) => readUint64BigEndian(name.slice(2)))
+  const found = await Promise.all(
+    proposalIds.map(async (proposalId) => {
+      const change = await client.state.box.adminPayloads.value(proposalId)
+      if (!change || change.changeType !== ADM_SET_GUARD) return []
+      const proposal = await readProposal(client, proposalId)
+      if (!proposal || proposal.status > STATUS_READY || proposal.expiryRound < lastRound) return []
+      // Removing a member or disabling the group strands its proposals for good.
+      const group = await readSignerGroup(client, proposal.groupId)
+      if (group?.membershipEpoch !== proposal.epochAtCreation) return []
+      return [{ proposalId, groupId: change.targetGroupId, assetId: change.limitAssetId }]
+    }),
+  )
+  return found.flat()
 }
 
 /**
@@ -575,12 +644,8 @@ export async function checkMigrationTarget(
     return 'outdated'
   }
 
-  const refOf = (appId: bigint | number) => ({
-    appId: BigInt(appId),
-    address: algosdk.getApplicationAddress(BigInt(appId)).toString(),
-  })
-  const oldRef = refOf(params.appId)
-  const newRef = refOf(params.newSafeAppId)
+  const oldRef = safeRef(params.appId)
+  const newRef = safeRef(params.newSafeAppId)
   const newConfig = await readSafeConfig(await buildAlgoSafeAppClient(algodClient, newRef))
   if (!newConfig.bootstrapped) return 'not-finalized'
   if ((await readAuthAddress(algodClient, newRef.address)) !== newRef.address) return 'already-migrated'
