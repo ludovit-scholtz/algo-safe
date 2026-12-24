@@ -126,9 +126,9 @@ export function SafeUpgradePage() {
   })
 
   const { data: gaps, isError: gapsFailed } = useQuery({
-    queryKey: ['upgrade-gaps', safeId, safe?.appId],
+    queryKey: ['upgrade-gaps', safeId, safe?.appId, upgradeTarget?.appId],
     enabled: Boolean(safe),
-    queryFn: () => fetchUpgradeGaps(context),
+    queryFn: () => fetchUpgradeGaps(context, upgradeTarget ? BigInt(upgradeTarget.appId) : undefined),
   })
 
   // Never offer a second clone once anything has moved: custody would be split. This relies on
@@ -402,8 +402,8 @@ export function SafeUpgradePage() {
                 )}
               </div>
             )}
-            {gapsFailed && <p className="text-sm text-warn">{t('errors.gapsFailed')}</p>}
-            {gaps && gaps.renumbered.length > 0 && (
+            {(gapsFailed || (gaps && !gaps.renumbered)) && <p className="text-sm text-warn">{t('errors.gapsFailed')}</p>}
+            {gaps?.renumbered && gaps.renumbered.length > 0 && (
               <div className="text-sm text-warn" data-test-id="renumbered-groups">
                 <p>{t('gaps.renumbered')}</p>
                 <ul className="list-disc pl-5">
@@ -423,8 +423,8 @@ export function SafeUpgradePage() {
                     <li key={`${guard.groupId}-${guard.assetId}`}>
                       {t('gaps.guard', {
                         group: guard.groupName,
-                        asset: guard.assetId === 0n ? 'ALGO' : `ASA ${guard.assetId}`,
-                        amount: guard.lockedAmount.toString(),
+                        asset: guard.assetId === 0n ? guard.symbol : `${guard.symbol} (${guard.assetId})`,
+                        amount: guard.amount,
                       })}
                     </li>
                   ))}

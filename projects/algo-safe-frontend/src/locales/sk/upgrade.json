@@ -19,7 +19,7 @@
     "guardsDiffer": "Nový trezor má limity správcu, ktoré tento trezor nemá. Najprv ich znížte alebo odstráňte.",
     "targetOutdated": "Tamten trezor používa staršiu verziu kontraktu ako tento.",
     "migrationStarted": "Migrácia tohto trezora sa už začala. Pokračujte s tamtým novým trezorom namiesto nasadenia ďalšieho.",
-    "gapsFailed": "Nepodarilo sa zistiť, ktoré čísla skupín a limity aktualizácia zmení."
+    "gapsFailed": "Nepodarilo sa zistiť, ktoré čísla skupín a limity sú v novom trezore iné. Porovnajte oba trezory sami."
   },
   "version": {
     "title": "Verzia kontraktu",
@@ -82,6 +82,6 @@
   "gaps": {
     "renumbered": "Niektoré skupiny dostanú v novom trezore nové číslo. Aktualizujte agentov a protokoly, ktoré používajú staré:",
     "guards": "Aktualizácia nekopíruje limity správcov. Kým ich správcovia nového trezora nenastavia na stránke skupiny, títo správcovia aktív nemôžu tieto aktíva presúvať. Nastavte ich po migrácii. V tomto trezore teraz zostáva:",
-    "guard": "{{group}}: {{amount}} základných jednotiek {{asset}}"
+    "guard": "{{group}}: {{amount}} {{asset}}"
   }
 }

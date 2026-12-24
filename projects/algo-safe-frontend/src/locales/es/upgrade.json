@@ -19,7 +19,7 @@
     "guardsDiffer": "La nueva caja fuerte tiene límites de custodio que esta no tiene. Redúzcalos o elimínelos primero.",
     "targetOutdated": "Esa caja fuerte usa una versión del contrato más antigua que esta.",
     "migrationStarted": "Ya se inició una migración de esta caja fuerte. Continúe con esa nueva caja fuerte en lugar de desplegar otra.",
-    "gapsFailed": "No se pudo comprobar qué números de grupo y límites cambia una actualización."
+    "gapsFailed": "No se pudo comprobar qué números de grupo y límites difieren en la nueva caja fuerte. Compare usted mismo ambas cajas fuertes."
   },
   "version": {
     "title": "Versión del contrato",
@@ -82,6 +82,6 @@
   "gaps": {
     "renumbered": "Algunos grupos reciben un número nuevo en la nueva caja fuerte. Actualice los agentes y protocolos que usan el anterior:",
     "guards": "Una actualización no copia los límites de los custodios. Hasta que los administradores de la nueva caja fuerte los establezcan allí, en la página del grupo, los custodios no podrán mover estos activos. Establézcalos después de la migración. Lo que queda ahora en esta caja fuerte:",
-    "guard": "{{group}}: {{amount}} unidades base de {{asset}}"
+    "guard": "{{group}}: {{amount}} {{asset}}"
   }
 }

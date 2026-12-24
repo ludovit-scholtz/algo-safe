@@ -19,7 +19,7 @@
     "guardsDiffer": "La nuova cassaforte ha limiti di custodia che questa non ha. Riducili o rimuovili prima.",
     "targetOutdated": "Quella cassaforte usa una versione del contratto più vecchia di questa.",
     "migrationStarted": "Una migrazione di questa cassaforte è già iniziata. Continua con quella nuova cassaforte invece di distribuirne un'altra.",
-    "gapsFailed": "Impossibile verificare quali numeri di gruppo e limiti cambiano con un aggiornamento."
+    "gapsFailed": "Impossibile verificare quali numeri di gruppo e limiti sono diversi nella nuova cassaforte. Confronta tu stesso le due casseforti."
   },
   "version": {
     "title": "Versione del contratto",
@@ -82,6 +82,6 @@
   "gaps": {
     "renumbered": "Alcuni gruppi ricevono un nuovo numero nella nuova cassaforte. Aggiorna gli agenti e i protocolli che usano quello vecchio:",
     "guards": "Un aggiornamento non copia i limiti dei custodi. Finché gli amministratori della nuova cassaforte non li impostano lì, nella pagina del gruppo, i custodi non possono spostare questi asset. Impostali dopo la migrazione. Quanto resta ora in questa cassaforte:",
-    "guard": "{{group}}: {{amount}} unità base di {{asset}}"
+    "guard": "{{group}}: {{amount}} {{asset}}"
   }
 }

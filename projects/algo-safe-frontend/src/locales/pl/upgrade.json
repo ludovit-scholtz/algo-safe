@@ -19,7 +19,7 @@
     "guardsDiffer": "Nowy sejf ma limity powiernika, których ten sejf nie ma. Najpierw je obniż lub usuń.",
     "targetOutdated": "Tamten sejf działa na starszej wersji kontraktu niż ten.",
     "migrationStarted": "Migracja tego sejfu już się rozpoczęła. Kontynuuj z tamtym nowym sejfem zamiast wdrażać kolejny.",
-    "gapsFailed": "Nie udało się sprawdzić, które numery grup i limity zmieni aktualizacja."
+    "gapsFailed": "Nie udało się sprawdzić, które numery grup i limity różnią się w nowym sejfie. Porównaj oba sejfy samodzielnie."
   },
   "version": {
     "title": "Wersja kontraktu",
@@ -82,6 +82,6 @@
   "gaps": {
     "renumbered": "Niektóre grupy otrzymają w nowym sejfie nowy numer. Zaktualizuj agentów i protokoły używające starego:",
     "guards": "Aktualizacja nie kopiuje limitów powierników. Dopóki administratorzy nowego sejfu nie ustawią ich tam na stronie grupy, powiernicy nie mogą przenosić tych aktywów. Ustaw je po migracji. Obecnie w tym sejfie pozostało:",
-    "guard": "{{group}}: {{amount}} jednostek bazowych {{asset}}"
+    "guard": "{{group}}: {{amount}} {{asset}}"
   }
 }

@@ -186,10 +186,11 @@ test.describe('Safe upgrade (LocalNet)', () => {
       await approveLiveProposal(adminTwoContext, proposal.return!.toString())
       await executeLiveProposal(adminOneContext, proposal.return!.toString())
     }
-    expect(await fetchUpgradeGaps(adminOneContext)).toEqual({
+    const expectedGaps = {
       renumbered: [{ name: 'Protocol', oldId: 3n, newId: 2n }],
-      guards: [{ groupName: 'Protocol', groupId: 3n, assetId: 0n, lockedAmount: 5_000n }],
-    })
+      guards: [{ groupName: 'Protocol', groupId: 3n, assetId: 0n, symbol: 'ALGO', amount: '0.005' }],
+    }
+    expect(await fetchUpgradeGaps(adminOneContext)).toEqual(expectedGaps)
 
     // --- Step 1: deploy + clone via the frontend migration service. --------
     const upgrade = await upgradeSafeToLatest(adminOneContext)
@@ -197,6 +198,7 @@ test.describe('Safe upgrade (LocalNet)', () => {
     expect(upgrade.config.groups[0].seed.threshold).toBe(2n)
     expect(upgrade.config.groups[0].members).toHaveLength(2)
 
+    expect(await fetchUpgradeGaps(adminOneContext, upgrade.appId)).toEqual(expectedGaps)
     const custodian = await fetchAlgoSafeSignerGroupDetail(algodClient, { appId: upgrade.appId, address: upgrade.appAddress }, '2')
     expect(custodian!.group).toMatchObject({ name: 'Protocol', guardCount: 0 })
 
@@ -243,6 +245,9 @@ test.describe('Safe upgrade (LocalNet)', () => {
       activeAddress: admin.addr.toString(),
       transactionSigner: algosdk.makeBasicAccountTransactionSigner(admin),
     })
+    // An existing safe is read for its real group IDs.
+    expect((await fetchUpgradeGaps(secondContext(adminOne), oldSafeClient.appId)).renumbered).toEqual([{ name: 'Protocol', oldId: 2n, newId: 3n }])
+
     const secondUpgrade = await upgradeSafeToLatest(secondContext(adminOne))
     // Five addresses besides the second safe itself, so this takes two proposals.
     for (const isFinal of [false, true]) {
