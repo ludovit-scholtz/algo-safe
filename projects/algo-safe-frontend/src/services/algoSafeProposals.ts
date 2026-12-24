@@ -136,16 +136,40 @@ function formatAlgo(amount: bigint) {
 }
 
 function formatAssetAmount(amount: bigint, asset: AssetMetadata) {
-  return `${fmtUnits(amount, asset.decimals)} ${asset.symbol}`
+  // With the asset ID: anyone can create an ASA with a well-known symbol.
+  return `${fmtUnits(amount, asset.decimals)} ${formatAssetLabel(asset)}`
 }
 
 /** The contract treats a limit of 0 as no limit, so never show approvers a plain 0. */
 function formatLimit(limit: bigint, asset: AssetMetadata) {
-  return limit === 0n ? `∞ ${asset.symbol}` : formatAssetAmount(limit, asset)
+  return limit === 0n ? `∞ ${formatAssetLabel(asset)}` : formatAssetAmount(limit, asset)
 }
 
 function formatAssetLabel(asset: AssetMetadata) {
   return asset.isNative ? asset.symbol : `${asset.symbol} (ASA ${asset.assetId})`
+}
+
+/** Text written by the proposer: quoted, on one line and shortened, so that it cannot pass for our own description. */
+function quoteText(value: string, maxLength = 40) {
+  const text = [
+    ...value
+      .replace(/[\p{C}\p{Z}]+/gu, ' ')
+      .replace(/["“”„«»]/g, "'")
+      .trim(),
+  ]
+  return `“${text.length > maxLength ? `${text.slice(0, maxLength).join('')}…` : text.join('')}”`
+}
+
+const quoteNote = (note: string) => quoteText(note, 200)
+
+/** A close-out sends everything that is left, whatever amount the transfer names, so both lines must say so. */
+function withCloseOut(line: TxLine, closes: bigint, closeTo: string): TxLine {
+  if (closes === 0n) return line
+  return {
+    ...line,
+    summary: `${line.summary} + ${tr('service.tx.closeOut', { closeTo: ellipseAddress(closeTo) })}`,
+    detail: `${tr('service.tx.closeOut', { closeTo })} · ${line.detail}`,
+  }
 }
 
 function humanList(values: string[]) {
@@ -235,26 +259,27 @@ type LegacyTxTuple = [
   string, // note
 ]
 
-async function mapEnvelopeTxLine(
+export async function mapEnvelopeTxLine(
   [txType, data]: EnvelopeTxTuple,
   safeAddress: string,
   resolveAsset: (assetId: number) => Promise<AssetMetadata>,
 ): Promise<TxLine> {
   if (txType === TX_PAYMENT) {
-    const { sender, receiver, amount, note } = decodePaymentTxn(data)
+    const { sender, receiver, amount, hasClose, closeRemainderTo, note } = decodePaymentTxn(data)
     const summaryParams = { amount: formatAlgo(amount), receiver: ellipseAddress(receiver), sender: ellipseAddress(sender) }
-    return {
+    const line: TxLine = {
       type: 'pay',
       summary: sender !== ZERO_ADDR ? tr('service.tx.paySummaryRekeyed', summaryParams) : tr('service.tx.paySummary', summaryParams),
-      detail: note ? tr('service.withNote', { value: receiver, note }) : receiver,
+      detail: note ? tr('service.withNote', { value: receiver, note: quoteNote(note) }) : receiver,
     }
+    return withCloseOut(line, hasClose, closeRemainderTo)
   }
 
   if (txType === TX_ASSET) {
-    const { sender, xferAsset, assetReceiver, assetAmount, note } = decodeAssetTxn(data)
+    const { sender, xferAsset, assetReceiver, assetAmount, hasClose, assetCloseTo, note } = decodeAssetTxn(data)
     const asset = await resolveAsset(Number(xferAsset))
 
-    if (assetAmount === 0n && assetReceiver === safeAddress) {
+    if (assetAmount === 0n && assetReceiver === safeAddress && hasClose === 0n) {
       return {
         type: 'axfer',
         summary: tr('service.tx.optInSummary', { asset: formatAssetLabel(asset) }),
@@ -267,14 +292,15 @@ async function mapEnvelopeTxLine(
       receiver: ellipseAddress(assetReceiver),
       sender: ellipseAddress(sender),
     }
-    return {
+    const line: TxLine = {
       type: 'axfer',
       summary:
         sender !== ZERO_ADDR ? tr('service.tx.transferSummaryRekeyed', transferParams) : tr('service.tx.transferSummary', transferParams),
       detail: note
-        ? tr('service.tx.transferDetailNote', { name: asset.name, receiver: assetReceiver, note })
+        ? tr('service.tx.transferDetailNote', { name: asset.name, receiver: assetReceiver, note: quoteNote(note) })
         : tr('service.tx.transferDetail', { name: asset.name, receiver: assetReceiver }),
     }
+    return withCloseOut(line, hasClose, assetCloseTo)
   }
 
   if (txType === TX_REKEY) {
@@ -285,7 +311,7 @@ async function mapEnvelopeTxLine(
         sender === ZERO_ADDR
           ? tr('service.tx.rekeySafeSummary', { to: ellipseAddress(rekeyTo) })
           : tr('service.tx.rekeyAccountSummary', { account: ellipseAddress(sender), to: ellipseAddress(rekeyTo) }),
-      detail: note ? tr('service.withNote', { value: rekeyTo, note }) : rekeyTo,
+      detail: note ? tr('service.withNote', { value: rekeyTo, note: quoteNote(note) }) : rekeyTo,
     }
   }
 
@@ -295,7 +321,7 @@ async function mapEnvelopeTxLine(
       type: 'appl',
       summary: tr('service.tx.callApp', { appId: appId.toString() }),
       detail: note
-        ? tr('service.withNote', { value: tr('service.tx.arguments', { count: appArgs.length }), note })
+        ? tr('service.withNote', { value: tr('service.tx.arguments', { count: appArgs.length }), note: quoteNote(note) })
         : tr('service.tx.arguments', { count: appArgs.length }),
       appCall: { appId, sender: safeAddress, appArgs, accounts, foreignApps, foreignAssets },
     }
@@ -303,8 +329,12 @@ async function mapEnvelopeTxLine(
 
   if (txType === TX_ACFG) {
     const { configAsset, assetName, unitName, note, manager, reserve, freeze, clawback } = decodeAssetConfigTxn(data)
-    const label =
-      assetName || unitName || (configAsset === 0n ? tr('service.newAsset') : tr('service.assetNumber', { id: configAsset.toString() }))
+    const givenName = assetName || unitName
+    const label = givenName
+      ? quoteText(givenName)
+      : configAsset === 0n
+        ? tr('service.newAsset')
+        : tr('service.assetNumber', { id: configAsset.toString() })
     // Protocol rule: an asset-config on an existing asset whose four role addresses are all empty is a
     // DESTROY, not a reconfigure (2026-10-15 audit L-02) - never present it as a harmless role change.
     const isDestroy = configAsset !== 0n && [manager, reserve, freeze, clawback].every((role) => role === ZERO_ADDR)
@@ -317,7 +347,7 @@ async function mapEnvelopeTxLine(
     return {
       type: 'acfg',
       summary,
-      detail: note ? tr('service.withNote', { value: label, note }) : label,
+      detail: note ? tr('service.withNote', { value: label, note: quoteNote(note) }) : label,
     }
   }
 
@@ -342,13 +372,13 @@ async function mapLegacyTxLine(
     txType,
     receiver,
     amount,
-    ,
-    ,
+    hasClose,
+    closeRemainderTo,
     xferAsset,
     assetReceiver,
     assetAmount,
-    ,
-    ,
+    hasAssetClose,
+    assetCloseTo,
     appId,
     numArgs,
     arg0,
@@ -366,17 +396,18 @@ async function mapLegacyTxLine(
   ] = tx
 
   if (txType === TX_PAYMENT) {
-    return {
+    const line: TxLine = {
       type: 'pay',
       summary: tr('service.tx.paySummary', { amount: formatAlgo(amount), receiver: ellipseAddress(receiver) }),
-      detail: note ? tr('service.withNote', { value: receiver, note }) : receiver,
+      detail: note ? tr('service.withNote', { value: receiver, note: quoteNote(note) }) : receiver,
     }
+    return withCloseOut(line, hasClose, closeRemainderTo)
   }
 
   if (txType === TX_ASSET) {
     const asset = await resolveAsset(Number(xferAsset))
 
-    if (assetAmount === 0n && assetReceiver === safeAddress) {
+    if (assetAmount === 0n && assetReceiver === safeAddress && hasAssetClose === 0n) {
       return {
         type: 'axfer',
         summary: tr('service.tx.optInSummary', { asset: formatAssetLabel(asset) }),
@@ -384,13 +415,14 @@ async function mapLegacyTxLine(
       }
     }
 
-    return {
+    const line: TxLine = {
       type: 'axfer',
       summary: tr('service.tx.transferSummary', { amount: formatAssetAmount(assetAmount, asset), receiver: ellipseAddress(assetReceiver) }),
       detail: note
-        ? tr('service.tx.transferDetailNote', { name: asset.name, receiver: assetReceiver, note })
+        ? tr('service.tx.transferDetailNote', { name: asset.name, receiver: assetReceiver, note: quoteNote(note) })
         : tr('service.tx.transferDetail', { name: asset.name, receiver: assetReceiver }),
     }
+    return withCloseOut(line, hasAssetClose, assetCloseTo)
   }
 
   if (txType === TX_APP) {
@@ -434,7 +466,10 @@ function deriveHeadline(txPreview: TxLine[], payloadType: bigint) {
 }
 
 function deriveDescription(contractProposal: ContractProposal, txPreview: TxLine[]) {
-  const actionSummary = txPreview.length === 1 ? txPreview[0].detail : tr('service.queued', { count: txPreview.length })
+  const actionSummary =
+    txPreview.length === 1
+      ? txPreview[0].detail
+      : [tr('service.queued', { count: txPreview.length }), ...txPreview.map((tx, index) => `${index + 1}. ${tx.summary} (${tx.detail})`)].join(' ')
   return tr('service.description', {
     groupId: contractProposal.groupId.toString(),
     proposer: ellipseAddress(contractProposal.proposer),
@@ -448,12 +483,13 @@ async function deriveAmount(txns: TxTuple[], isLatest: boolean, resolveAsset: (a
   if (isLatest) {
     const [txType, data] = txns[0] as unknown as EnvelopeTxTuple
     if (txType === TX_PAYMENT) {
-      const { amount } = decodePaymentTxn(data)
+      const { amount, hasClose } = decodePaymentTxn(data)
+      if (hasClose !== 0n) return undefined
       return { amount: Number(amount) / 1_000_000, asset: 'ALGO' }
     }
     if (txType === TX_ASSET) {
-      const { xferAsset, assetAmount } = decodeAssetTxn(data)
-      if (assetAmount > 0n) {
+      const { xferAsset, assetAmount, hasClose } = decodeAssetTxn(data)
+      if (assetAmount > 0n && hasClose === 0n) {
         const asset = await resolveAsset(Number(xferAsset))
         return { amount: Number(formatUnits(assetAmount, asset.decimals)), asset: asset.symbol }
       }
@@ -461,7 +497,8 @@ async function deriveAmount(txns: TxTuple[], isLatest: boolean, resolveAsset: (a
     return undefined
   }
 
-  const [txType, , amount, , , xferAsset, , assetAmount] = txns[0] as unknown as LegacyTxTuple
+  const [txType, , amount, hasClose, , xferAsset, , assetAmount, hasAssetClose] = txns[0] as unknown as LegacyTxTuple
+  if (hasClose !== 0n || hasAssetClose !== 0n) return undefined
 
   if (txType === TX_PAYMENT) return { amount: Number(amount) / 1_000_000, asset: 'ALGO' }
   if (txType === TX_ASSET && assetAmount > 0n) {
@@ -487,9 +524,11 @@ export async function deriveAdminChangePresentation(
 
   if (change.changeType === ADM_CREATE_GROUP) {
     const asset = await resolveAsset(Number(change.limitAssetId ?? 0n))
-    const title = tr('service.admin.createTitle', { name: change.groupName || `#${contractProposal.groupId.toString()}` })
+    const title = tr('service.admin.createTitle', {
+      name: change.groupName ? quoteText(change.groupName) : `#${contractProposal.groupId.toString()}`,
+    })
     const description = tr('service.admin.createDescription', {
-      name: change.groupName || tr('service.admin.untitledGroup'),
+      name: change.groupName ? quoteText(change.groupName) : tr('service.admin.untitledGroup'),
       threshold: change.threshold.toString(),
       member: change.memberAddr,
       actions: describeAllowedActions(change.allowedActions),
@@ -505,7 +544,7 @@ export async function deriveAdminChangePresentation(
     return entry(
       tr('service.admin.addMemberTitle', { id }),
       tr('service.admin.addMemberDescription', {
-        label: change.memberLabel || tr('service.admin.memberFallback'),
+        label: change.memberLabel ? quoteText(change.memberLabel) : tr('service.admin.memberFallback'),
         address: change.memberAddr,
         id,
         type: describeMemberType(change.memberType),
@@ -570,7 +609,7 @@ export async function deriveAdminChangePresentation(
   }
 
   if (change.changeType === ADM_CREATE_CUSTODIAN) {
-    const name = change.groupName || tr('service.admin.untitledGroup')
+    const name = change.groupName ? quoteText(change.groupName) : tr('service.admin.untitledGroup')
     return entry(
       tr('service.admin.createCustodianTitle', { name }),
       tr('service.admin.createCustodianDescription', {
@@ -589,7 +628,10 @@ export async function deriveAdminChangePresentation(
     const key = change.changeType === ADM_ADD_REKEYED_ADDR ? 'addRekeyed' : 'removeRekeyed'
     return entry(
       tr(`service.admin.${key}Title`, { address: ellipseAddress(change.memberAddr) }),
-      tr(`service.admin.${key}Description`, { address: change.memberAddr, label: change.memberLabel || tr('service.none') }),
+      tr(`service.admin.${key}Description`, {
+        address: change.memberAddr,
+        label: change.memberLabel ? quoteText(change.memberLabel) : tr('service.none'),
+      }),
     )
   }
 
@@ -617,7 +659,7 @@ async function fetchTransactionGroupPayloads(
 ): Promise<TxTuple[]> {
   if (!isLatest) {
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    return (client as any).getTransactionGroup({ args: [proposalId] }).catch(() => [])
+    return (client as any).getTransactionGroup({ args: [proposalId] })
   }
 
   // Proposals created before numPayloads existed report 0; they still have slot 1.
@@ -626,11 +668,34 @@ async function fetchTransactionGroupPayloads(
   const chunks = await Promise.all(
     Array.from({ length: slots }, async (_value, index) => {
       // eslint-disable-next-line @typescript-eslint/no-explicit-any
-      const chunk = await readTransactionGroup(client as any, proposalId, BigInt(index + 1)).catch(() => undefined)
+      const chunk = await readTransactionGroup(client as any, proposalId, BigInt(index + 1))
       return (chunk ?? []) as TxTuple[]
     }),
   )
   return chunks.flat()
+}
+
+async function readProposalContents(
+  client: AlgoSafeClientInstance,
+  isLatest: boolean,
+  proposalId: bigint,
+  contractProposal: ContractProposal,
+  safe: Safe,
+  resolveAsset: (assetId: number) => Promise<AssetMetadata>,
+  algodClient: algosdk.Algodv2,
+): Promise<Pick<Proposal, 'title' | 'description' | 'txPreview' | 'amount' | 'asset'>> {
+  if (contractProposal.payloadType !== PAYLOAD_TRANSACTION_GROUP) {
+    const change = (await client.state.box.adminPayloads.value(proposalId)) as AdminChange
+    return deriveAdminChangePresentation(change, contractProposal, resolveAsset, algodClient)
+  }
+  const txns = await fetchTransactionGroupPayloads(client, isLatest, proposalId, contractProposal.numPayloads ?? 0n)
+  const txPreview = await mapTxPreview(txns, isLatest, safe.address, resolveAsset)
+  return {
+    title: deriveHeadline(txPreview, contractProposal.payloadType),
+    description: deriveDescription(contractProposal, txPreview),
+    txPreview,
+    ...(await deriveAmount(txns, isLatest, resolveAsset)),
+  }
 }
 
 async function hydrateProposal(
@@ -672,32 +737,26 @@ async function hydrateProposal(
         await (client as any).hasApproved({ args: [proposalId, activeAddress] })
     : false
 
-  const txns =
-    contractProposal.payloadType === PAYLOAD_TRANSACTION_GROUP
-      ? await fetchTransactionGroupPayloads(client, isLatest, proposalId, contractProposal.numPayloads ?? 0n)
-      : []
-
-  const adminChange =
-    txns.length === 0
-      ? ((await client.state.box.adminPayloads.value(proposalId).catch(() => undefined)) as AdminChange | undefined)
-      : undefined
-  const txPreview = txns.length > 0 ? await mapTxPreview(txns, isLatest, safe.address, resolveAsset) : []
-  const amountDetails = txns.length > 0 ? await deriveAmount(txns, isLatest, resolveAsset) : undefined
-  const adminPresentation = adminChange
-    ? await deriveAdminChangePresentation(adminChange, contractProposal, resolveAsset, algodClient)
-    : undefined
+  // A payload that cannot be read or decoded must never look like a complete proposal.
+  const contents = await readProposalContents(client, isLatest, proposalId, contractProposal, safe, resolveAsset, algodClient).catch(
+    () => undefined,
+  )
+  const isOpen = contractProposal.status <= STATUS_READY
+  const unreadable = isOpen && !contents?.txPreview.length
 
   return {
     id: proposalId.toString(),
-    title: adminPresentation?.title ?? deriveHeadline(txPreview, contractProposal.payloadType),
-    description: adminPresentation?.description ?? deriveDescription(contractProposal, txPreview),
+    title: unreadable ? tr('service.unreadableTitle') : (contents?.title ?? deriveHeadline([], contractProposal.payloadType)),
+    description: unreadable ? tr('service.unreadable') : (contents?.description ?? deriveDescription(contractProposal, [])),
+    unreadable,
+    payloadVersion: Number(contractProposal.payloadVersion ?? 1n),
     status: mapStatus({ ...contractProposal, epochAtCreation }, currentRound, groupEpoch),
     approvals: Number(contractProposal.approvalsCount),
     threshold: Number(contractProposal.threshold),
-    amount: amountDetails?.amount,
-    asset: amountDetails?.asset,
+    amount: contents?.amount,
+    asset: contents?.asset,
     date: tr('service.expires', { round: contractProposal.expiryRound.toString() }),
-    txPreview: adminPresentation?.txPreview ?? txPreview,
+    txPreview: contents?.txPreview ?? [],
     policyChecks: [] as PolicyCheck[],
     proposer: contractProposal.proposer,
     groupId: contractProposal.groupId.toString(),
@@ -770,23 +829,15 @@ async function waitForTransactionConfirmation(algodClient: algosdk.Algodv2, txId
   }
 }
 
-export async function approveLiveProposal(context: ProposalContext, proposalId: string) {
+/**
+ * `reviewedPayloadVersion` is the version of the payload shown to the signer. Never re-read it here: the contract
+ * compares it with the live version, which is what rejects an approval if the proposer added transactions since.
+ */
+export async function approveLiveProposal(context: ProposalContext, proposalId: string, reviewedPayloadVersion: number) {
   assertWalletContext(context)
   const { client, isLatest } = await buildAppClient(context)
-  let args: bigint[]
-  if (isLatest) {
-    // approveProposal (v1.7+) binds the approval to the payload the signer
-    // reviewed: it takes (proposalId, expectedPayloadVersion, ensureBudgetValue)
-    // and the middle value must equal the proposal's live payloadVersion.
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    const live = await readProposal(client as any, BigInt(proposalId))
-    if (!live) {
-      throw new Error(tr('service.errors.proposalNotFound', { id: proposalId }))
-    }
-    args = [BigInt(proposalId), live.payloadVersion ?? 1n, 0n]
-  } else {
-    args = [BigInt(proposalId)]
-  }
+  // approveProposal (v1.7+) takes (proposalId, expectedPayloadVersion, ensureBudgetValue).
+  const args = isLatest ? [BigInt(proposalId), BigInt(reviewedPayloadVersion), 0n] : [BigInt(proposalId)]
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   await (client.send as any).approveProposal({ args, suppressLog: true })
   return fetchLiveProposal(context, proposalId)

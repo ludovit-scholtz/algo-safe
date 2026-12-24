@@ -13,7 +13,7 @@ import {
   fetchLiveProposals,
   type ExecuteProposalLifecycle,
 } from '../services/algoSafeProposals'
-import type { CreateSafeInput, PolicyChangeInput, RegisterAgentInput } from '../services/types'
+import type { CreateSafeInput, PolicyChangeInput, Proposal, RegisterAgentInput } from '../services/types'
 
 type ExecuteProposalInput = { id: string } & ExecuteProposalLifecycle
 
@@ -150,8 +150,10 @@ export function useApproveProposal() {
   const { algodClient, activeAddress, transactionSigner } = useWallet()
   const qc = useQueryClient()
   return useMutation({
-    mutationFn: (id: string) => approveLiveProposal({ algodClient, safe: safe!, activeAddress, transactionSigner }, id),
-    onSuccess: (_d, id) => {
+    mutationFn: ({ id, payloadVersion }: Proposal) =>
+      approveLiveProposal({ algodClient, safe: safe!, activeAddress, transactionSigner }, id, payloadVersion ?? 1),
+    // Also after a failure: the approval is rejected when the payload changed, and the signer must then see the new one.
+    onSettled: (_d, _e, { id }) => {
       qc.invalidateQueries({ queryKey: ['proposals', safeId] })
       qc.invalidateQueries({ queryKey: ['proposal', safeId, id] })
     },

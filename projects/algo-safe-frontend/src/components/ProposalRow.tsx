@@ -12,12 +12,12 @@ export function ProposalRow({
 }: {
   p: Proposal
   safeId: string
-  onApprove?: (id: string) => void
+  onApprove?: (p: Proposal) => void
   onExecute?: (id: string) => void
 }) {
   const { t } = useTranslation('proposals')
   const nav = useNavigate()
-  const canApprove = p.status === 'pending' && !p.userHasApproved
+  const canApprove = p.status === 'pending' && !p.userHasApproved && !p.unreadable
   const canExecute = p.status === 'ready' || (p.status === 'pending' && p.approvals >= p.threshold)
   return (
     <div className="flex items-center justify-between gap-4 border-b border-outline-variant py-4 last:border-0">
@@ -35,7 +35,7 @@ export function ProposalRow({
       <div className="flex shrink-0 items-center gap-3">
         <StatusBadge status={p.status}>{t(`status.${p.status}`, { defaultValue: p.status })}</StatusBadge>
         {canApprove && onApprove && (
-          <Button variant="secondary" onClick={() => onApprove(p.id)}>
+          <Button variant="secondary" onClick={() => onApprove(p)}>
             {t('row.approve')}
           </Button>
         )}

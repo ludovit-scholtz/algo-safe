@@ -229,6 +229,7 @@
       "transferDetailNote": "{{name}} · {{receiver}} · Note: {{note}}",
       "rekeySafeSummary": "Rekey the safe account to {{to}}",
       "rekeyAccountSummary": "Rekey rekeyed account {{account}} to {{to}}",
+      "closeOut": "entire remaining balance to {{closeTo}}",
       "callApp": "Call app {{appId}}",
       "arguments_one": "{{count}} argument(s)",
       "arguments_other": "{{count}} argument(s)",
@@ -248,6 +249,8 @@
     "description": "Signer group {{groupId}} proposal from {{proposer}}. {{summary}}",
     "queued_one": "{{count}} transaction queued for execution.",
     "queued_other": "{{count}} transactions queued for execution.",
+    "unreadableTitle": "Unreadable proposal",
+    "unreadable": "The contents of this proposal could not be read, so it cannot be approved here. Reload the page to try again.",
     "expires": "Expires at round {{round}}",
     "admin": {
       "createTitle": "Create signer group {{name}}",

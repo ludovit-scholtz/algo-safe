@@ -237,6 +237,7 @@
       "transferDetailNote": "{{name}} · {{receiver}} · Poznámka: {{note}}",
       "rekeySafeSummary": "Rekey účtu sejfu na {{to}}",
       "rekeyAccountSummary": "Rekey účtu s rekey {{account}} na {{to}}",
+      "closeOut": "celý zostatok na {{closeTo}}",
       "callApp": "Volanie aplikácie {{appId}}",
       "arguments_one": "{{count}} argument",
       "arguments_few": "{{count}} argumenty",
@@ -260,6 +261,8 @@
     "queued_few": "{{count}} transakcie čakajú na vykonanie.",
     "queued_many": "{{count}} transakcie čaká na vykonanie.",
     "queued_other": "{{count}} transakcií čaká na vykonanie.",
+    "unreadableTitle": "Nečitateľný návrh",
+    "unreadable": "Obsah tohto návrhu sa nepodarilo načítať, preto ho tu nemožno schváliť. Obnovte stránku a skúste to znova.",
     "expires": "Platnosť vyprší v kole {{round}}",
     "admin": {
       "createTitle": "Vytvoriť skupinu podpisovateľov {{name}}",

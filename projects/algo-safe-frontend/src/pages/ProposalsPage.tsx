@@ -26,7 +26,13 @@ export function ProposalsPage() {
         <h2 className="mb-2 font-mono text-xs uppercase tracking-wide text-on-surface-variant">{title}</h2>
         <Card>
           {list.map((p) => (
-            <ProposalRow key={p.id} p={p} safeId={safeId} onApprove={approve.mutate} onExecute={(id) => execute.mutate({ id })} />
+            <ProposalRow
+              key={p.id}
+              p={p}
+              safeId={safeId}
+              onApprove={(proposal) => approve.mutate(proposal)}
+              onExecute={(id) => execute.mutate({ id })}
+            />
           ))}
         </Card>
       </section>

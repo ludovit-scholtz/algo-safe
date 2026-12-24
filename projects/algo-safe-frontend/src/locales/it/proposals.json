@@ -233,6 +233,7 @@
       "transferDetailNote": "{{name}} · {{receiver}} · Nota: {{note}}",
       "rekeySafeSummary": "Rekey dell'account della cassaforte a {{to}}",
       "rekeyAccountSummary": "Rekey dell'account con rekey {{account}} a {{to}}",
+      "closeOut": "intero saldo residuo a {{closeTo}}",
       "callApp": "Chiama l'app {{appId}}",
       "arguments_one": "{{count}} argomento",
       "arguments_many": "{{count}} argomenti",
@@ -254,6 +255,8 @@
     "queued_one": "{{count}} transazione in coda per l'esecuzione.",
     "queued_many": "{{count}} transazioni in coda per l'esecuzione.",
     "queued_other": "{{count}} transazioni in coda per l'esecuzione.",
+    "unreadableTitle": "Proposta illeggibile",
+    "unreadable": "Impossibile leggere il contenuto di questa proposta, quindi non può essere approvata qui. Ricarica la pagina per riprovare.",
     "expires": "Scade al round {{round}}",
     "admin": {
       "createTitle": "Crea il gruppo di firmatari {{name}}",

@@ -113,7 +113,7 @@ export const ProposalDetailPage = () => {
   const progressPct = Math.min(100, Math.round((proposal.approvals / proposal.threshold) * 100))
 
   const handleApprove = () => {
-    approveProposal.mutate(proposal.id, {
+    approveProposal.mutate(proposal, {
       onSuccess: () => enqueueSnackbar(t('detail.toasts.approved'), { variant: 'success' }),
       onError: () => enqueueSnackbar(t('detail.toasts.approveFailed'), { variant: 'error' }),
     })
@@ -342,7 +342,13 @@ export const ProposalDetailPage = () => {
                 <Button
                   variant="primary"
                   className="w-full justify-center"
-                  disabled={isTerminal || proposal.userHasApproved || proposal.status === 'ready' || approveProposal.isPending}
+                  disabled={
+                    isTerminal ||
+                    proposal.unreadable ||
+                    proposal.userHasApproved ||
+                    proposal.status === 'ready' ||
+                    approveProposal.isPending
+                  }
                   onClick={handleApprove}
                 >
                   <Icon name="thumb_up" className="text-[16px]" />

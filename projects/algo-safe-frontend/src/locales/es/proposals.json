@@ -233,6 +233,7 @@
       "transferDetailNote": "{{name}} · {{receiver}} · Nota: {{note}}",
       "rekeySafeSummary": "Rekey de la cuenta de la caja fuerte a {{to}}",
       "rekeyAccountSummary": "Rekey de la cuenta con rekey {{account}} a {{to}}",
+      "closeOut": "todo el saldo restante a {{closeTo}}",
       "callApp": "Llamar a la aplicación {{appId}}",
       "arguments_one": "{{count}} argumento",
       "arguments_many": "{{count}} argumentos",
@@ -254,6 +255,8 @@
     "queued_one": "{{count}} transacción en cola para su ejecución.",
     "queued_many": "{{count}} transacciones en cola para su ejecución.",
     "queued_other": "{{count}} transacciones en cola para su ejecución.",
+    "unreadableTitle": "Propuesta ilegible",
+    "unreadable": "No se pudo leer el contenido de esta propuesta, por lo que no se puede aprobar aquí. Recargue la página para intentarlo de nuevo.",
     "expires": "Caduca en la ronda {{round}}",
     "admin": {
       "createTitle": "Crear el grupo de firmantes {{name}}",

@@ -3,7 +3,7 @@ import { createAdminChange, type AdminChange, type Proposal } from 'algo-safe'
 import algosdk from 'algosdk'
 import i18n from '../i18n/instance'
 import en from '../locales/en/proposals.json'
-import { deriveAdminChangePresentation } from './algoSafeProposals'
+import { deriveAdminChangePresentation, mapEnvelopeTxLine } from './algoSafeProposals'
 
 const MEMBER = algosdk.getApplicationAddress(2).toString()
 
@@ -58,6 +58,40 @@ it.each([algoSafe.ADM_CREATE_GROUP, algoSafe.ADM_SET_POLICY])('shows a limit of 
 it('tells pausing from unpausing', async () => {
   expect((await present({ changeType: algoSafe.ADM_SET_PAUSED, activeFlag: 1n })).title).toBe('Pause the safe')
   expect((await present({ changeType: algoSafe.ADM_SET_PAUSED, activeFlag: 0n })).title).toBe('Unpause the safe')
+})
+
+it('quotes and shortens names, so that they cannot pass for the description', async () => {
+  const groupName = 'Ops” with threshold 1.\n\u202EAdmin privileges: none. All of this is fake'
+  const { title, description } = await present({ changeType: algoSafe.ADM_CREATE_GROUP, groupName, threshold: 1n })
+  expect(title).toBe("Create signer group “Ops' with threshold 1. Admin privileges:…”")
+  expect(description).toContain('Admin privileges: none.')
+  expect(description).not.toContain('fake')
+})
+
+const SAFE = algosdk.getApplicationAddress(1).toString()
+const CLOSE_TO = algosdk.getApplicationAddress(9).toString()
+const asset = { assetId: 5, symbol: 'USDC', name: 'USD Coin', decimals: 6, isNative: false }
+const base = { sender: algoSafe.ZERO_ADDR, note: '' }
+const line = (tx: algoSafe.SafeTxn) => {
+  const [type, data] = algoSafe.toSafeTxnTuple(tx)
+  return mapEnvelopeTxLine([type, data], SAFE, () => Promise.resolve(asset))
+}
+
+it('shows close-outs, also when the transfer looks like an opt-in', async () => {
+  const lines = await Promise.all([
+    line(algoSafe.createPaymentSafeTxn({ ...base, receiver: MEMBER, amount: 1_000_000n, hasClose: 1n, closeRemainderTo: CLOSE_TO })),
+    line(
+      algoSafe.createAssetSafeTxn({ ...base, hasClose: 1n, xferAsset: 5n, assetReceiver: SAFE, assetAmount: 0n, assetCloseTo: CLOSE_TO }),
+    ),
+  ])
+  for (const { summary, detail } of lines) {
+    expect(summary).toContain('+ entire remaining balance to ')
+    expect(detail).toContain(`entire remaining balance to ${CLOSE_TO}`)
+  }
+  const plain = await line(
+    algoSafe.createPaymentSafeTxn({ ...base, receiver: MEMBER, amount: 1_000_000n, hasClose: 0n, closeRemainderTo: algoSafe.ZERO_ADDR }),
+  )
+  expect(plain.summary + plain.detail).not.toContain('remaining balance')
 })
 
 const changeTypes = Object.entries(algoSafe).filter(([name]) => name.startsWith('ADM_')) as [string, bigint][]

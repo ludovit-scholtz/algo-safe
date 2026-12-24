@@ -229,6 +229,7 @@
       "transferDetailNote": "{{name}} · {{receiver}} · Megjegyzés: {{note}}",
       "rekeySafeSummary": "A széf számlájának rekey-e ide: {{to}}",
       "rekeyAccountSummary": "A rekey-elt {{account}} számla rekey-e ide: {{to}}",
+      "closeOut": "a teljes fennmaradó egyenleg ide: {{closeTo}}",
       "callApp": "{{appId}} alkalmazás hívása",
       "arguments_one": "{{count}} argumentum",
       "arguments_other": "{{count}} argumentum",
@@ -248,6 +249,8 @@
     "description": "A(z) {{groupId}} aláírócsoport javaslata, beküldő: {{proposer}}. {{summary}}",
     "queued_one": "{{count}} tranzakció vár végrehajtásra.",
     "queued_other": "{{count}} tranzakció vár végrehajtásra.",
+    "unreadableTitle": "Nem olvasható javaslat",
+    "unreadable": "A javaslat tartalmát nem sikerült beolvasni, ezért itt nem hagyható jóvá. Töltse újra az oldalt, és próbálja meg ismét.",
     "expires": "Lejár a(z) {{round}}. körben",
     "admin": {
       "createTitle": "{{name}} aláírócsoport létrehozása",

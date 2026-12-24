@@ -166,7 +166,7 @@ test.describe('Safe upgrade (LocalNet)', () => {
     const external = algosdk.generateAccount().addr.toString()
     for (const action of ['add', 'remove'] as const) {
       const change = await proposeRekeyedAddressChange(adminOneContext, { adminGroupId: 1n, action, address: external, label: 'ops' })
-      await approveLiveProposal(adminTwoContext, change.proposalId)
+      await approveLiveProposal(adminTwoContext, change.proposalId, 1)
       await executeLiveProposal(adminOneContext, change.proposalId)
       const registered = (await fetchSafeRekeyedAddresses(adminOneContext)).map((record) => record.address)
       expect(registered.includes(external)).toBe(action === 'add')
@@ -183,7 +183,7 @@ test.describe('Safe upgrade (LocalNet)', () => {
         populateAppCallResources: true,
         suppressLog: true,
       })
-      await approveLiveProposal(adminTwoContext, proposal.return!.toString())
+      await approveLiveProposal(adminTwoContext, proposal.return!.toString(), 1)
       await executeLiveProposal(adminOneContext, proposal.return!.toString())
     }
     const expectedGaps = {
@@ -213,7 +213,7 @@ test.describe('Safe upgrade (LocalNet)', () => {
     // Not executable yet: only the proposer's auto-approval (1 of 2).
     await expect(executeLiveProposal(adminOneContext, proposalId)).rejects.toThrow()
 
-    await approveLiveProposal(adminTwoContext, proposalId)
+    await approveLiveProposal(adminTwoContext, proposalId, 1)
     const executed = await executeLiveProposal(adminOneContext, proposalId)
     expect(executed.proposal.status).toBe('executed')
 
@@ -253,7 +253,7 @@ test.describe('Safe upgrade (LocalNet)', () => {
       populateAppCallResources: true,
       suppressLog: true,
     })
-    await approveLiveProposal(secondContext(adminTwo), guardProposal.return!.toString())
+    await approveLiveProposal(secondContext(adminTwo), guardProposal.return!.toString(), 1)
     await executeLiveProposal(secondContext(adminOne), guardProposal.return!.toString())
     expect(await fetchUpgradeGaps(adminOneContext, upgrade.appId)).toEqual({ ...expectedGaps, guards: [] })
 
@@ -262,7 +262,7 @@ test.describe('Safe upgrade (LocalNet)', () => {
     for (const isFinal of [false, true]) {
       const migration = await proposeMigrationRekey(secondContext(adminOne), { groupId: 1n, newSafeAppId: secondUpgrade.appId, expiryRounds: 15n })
       expect(migration.isFinal).toBe(isFinal)
-      await approveLiveProposal(secondContext(adminTwo), migration.proposalId)
+      await approveLiveProposal(secondContext(adminTwo), migration.proposalId, 1)
       // The second batch waits for the group's cooldown and must still be valid afterwards.
       const cooldownEnd = await fetchCooldownEndRound(secondContext(adminOne), 1n)
       expect(cooldownEnd > 0n).toBe(isFinal)

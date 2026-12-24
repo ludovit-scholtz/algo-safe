@@ -237,6 +237,7 @@
       "transferDetailNote": "{{name}} · {{receiver}} · Notatka: {{note}}",
       "rekeySafeSummary": "Rekey konta sejfu na {{to}}",
       "rekeyAccountSummary": "Rekey konta z rekey {{account}} na {{to}}",
+      "closeOut": "całe pozostałe saldo do {{closeTo}}",
       "callApp": "Wywołaj aplikację {{appId}}",
       "arguments_one": "{{count}} argument",
       "arguments_few": "{{count}} argumenty",
@@ -260,6 +261,8 @@
     "queued_few": "{{count}} transakcje oczekują na wykonanie.",
     "queued_many": "{{count}} transakcji oczekuje na wykonanie.",
     "queued_other": "{{count}} transakcji oczekuje na wykonanie.",
+    "unreadableTitle": "Nieczytelny wniosek",
+    "unreadable": "Nie udało się odczytać treści tego wniosku, więc nie można go tutaj zatwierdzić. Odśwież stronę, aby spróbować ponownie.",
     "expires": "Wygasa w rundzie {{round}}",
     "admin": {
       "createTitle": "Utwórz grupę sygnatariuszy {{name}}",

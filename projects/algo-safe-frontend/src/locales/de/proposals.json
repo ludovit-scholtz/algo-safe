@@ -229,6 +229,7 @@
       "transferDetailNote": "{{name}} · {{receiver}} · Notiz: {{note}}",
       "rekeySafeSummary": "Safe-Konto auf {{to}} rekeyen",
       "rekeyAccountSummary": "Rekey-Konto {{account}} auf {{to}} rekeyen",
+      "closeOut": "gesamtes Restguthaben an {{closeTo}}",
       "callApp": "App {{appId}} aufrufen",
       "arguments_one": "{{count}} Argument",
       "arguments_other": "{{count}} Argumente",
@@ -248,6 +249,8 @@
     "description": "Vorschlag der Unterzeichnergruppe {{groupId}} von {{proposer}}. {{summary}}",
     "queued_one": "{{count}} Transaktion wartet auf die Ausführung.",
     "queued_other": "{{count}} Transaktionen warten auf die Ausführung.",
+    "unreadableTitle": "Nicht lesbarer Vorschlag",
+    "unreadable": "Der Inhalt dieses Vorschlags konnte nicht gelesen werden, daher kann er hier nicht genehmigt werden. Laden Sie die Seite neu, um es erneut zu versuchen.",
     "expires": "Läuft in Runde {{round}} ab",
     "admin": {
       "createTitle": "Unterzeichnergruppe {{name}} erstellen",

@@ -225,6 +225,7 @@
       "transferDetailNote": "{{name}} · {{receiver}} · 备注：{{note}}",
       "rekeySafeSummary": "将保险库账户 rekey 到 {{to}}",
       "rekeyAccountSummary": "将已 rekey 账户 {{account}} rekey 到 {{to}}",
+      "closeOut": "全部剩余余额转至 {{closeTo}}",
       "callApp": "调用应用 {{appId}}",
       "arguments_other": "{{count}} 个参数",
       "createAsset": "创建资产 {{label}}",
@@ -242,6 +243,8 @@
     },
     "description": "来自 {{proposer}} 的签名者组 {{groupId}} 提案。{{summary}}",
     "queued_other": "{{count}} 笔交易已排队等待执行。",
+    "unreadableTitle": "无法读取的提案",
+    "unreadable": "无法读取此提案的内容，因此无法在此批准。请刷新页面重试。",
     "expires": "将在第 {{round}} 轮过期",
     "admin": {
       "createTitle": "创建签名者组 {{name}}",

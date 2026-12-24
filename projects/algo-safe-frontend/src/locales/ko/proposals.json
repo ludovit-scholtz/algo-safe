@@ -225,6 +225,7 @@
       "transferDetailNote": "{{name}} · {{receiver}} · 메모: {{note}}",
       "rekeySafeSummary": "세이프 계정을 {{to}}(으)로 rekey",
       "rekeyAccountSummary": "rekey된 계정 {{account}}을(를) {{to}}(으)로 rekey",
+      "closeOut": "남은 잔액 전체를 {{closeTo}}(으)로 전송",
       "callApp": "앱 {{appId}} 호출",
       "arguments_other": "인자 {{count}}개",
       "createAsset": "자산 {{label}} 생성",
@@ -242,6 +243,8 @@
     },
     "description": "{{proposer}}의 서명자 그룹 {{groupId}} 제안입니다. {{summary}}",
     "queued_other": "트랜잭션 {{count}}건이 실행 대기 중입니다.",
+    "unreadableTitle": "읽을 수 없는 제안",
+    "unreadable": "이 제안의 내용을 읽을 수 없어 여기에서 승인할 수 없습니다. 페이지를 새로고침하여 다시 시도하세요.",
     "expires": "라운드 {{round}}에 만료",
     "admin": {
       "createTitle": "서명자 그룹 {{name}} 생성",
