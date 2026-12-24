@@ -256,8 +256,8 @@ importers:
   projects/algo-safe-x402-client:
     dependencies:
       '@algorandfoundation/algokit-utils':
-        specifier: 10.0.0-alpha.46
-        version: 10.0.0-alpha.46
+        specifier: ^9.2.3
+        version: 9.2.3(algosdk@3.9.0)
       '@x402/avm':
         specifier: ^2.35.0
         version: 2.35.0

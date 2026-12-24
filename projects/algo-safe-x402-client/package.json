@@ -6,7 +6,8 @@
   "scripts": {
     "dev": "tsx --env-file=.env src/index.ts",
     "build": "tsc --project tsconfig.json",
-    "start": "node dist/index.js"
+    "start": "node dist/index.js",
+    "test": "node --import tsx --test src/algo-safe-scheme.test.ts"
   },
   "keywords": [],
   "author": "",
@@ -18,7 +19,7 @@
     "typescript": "^6.0.3"
   },
   "dependencies": {
-    "@algorandfoundation/algokit-utils": "10.0.0-alpha.46",
+    "@algorandfoundation/algokit-utils": "^9.2.3",
     "@x402/avm": "^2.35.0",
     "@x402/core": "^2.35.0",
     "@x402/fetch": "^2.35.0",
