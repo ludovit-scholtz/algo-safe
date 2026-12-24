@@ -39,7 +39,7 @@ From `pnpm run compute-bytecode-hashes` after a fresh `pnpm build`:
 
 The commit under review is a dependency upgrade plus frontend and x402 client changes. The contract bytecode is identical to v3.4.0. This is the first audit of v3.4.0 as committed code, and its remediations hold.
 
-**Findings: 0 Critical, 1 High, 1 Medium, 4 Low, 4 Informational.** None was introduced by this commit; the High and Medium findings were missed by earlier audits.
+**Findings: 0 Critical, 1 High, 1 Medium, 4 Low, 4 Informational.** This commit introduced [I-04] and part of [I-02], where it raised the x402 requirements without updating every lockfile. No contract, High, Medium or Low finding is new in it; the High and Medium findings were missed by earlier audits.
 
 - **[H-01] Spending limits can be bypassed by pulling assets in and closing them out in one proposal.** A group holding both `ACT_APPL` and `ACT_AXFER` can withdraw an asset from an external app and sweep it to any address in the same proposal. The limit counts the balance from *before* the withdrawal. In the PoC, a group limited to 50 units a day moved 1,000 and its recorded usage stayed at 0.
 - **[M-01] A second safe upgrade leaves the treasury address behind, frozen.** Upgrading does not move funds: they stay at the first safe's address. That address is never registered in the successor, so the next upgrade skips it. Neither the old nor the new safe can then spend from it. **The PoC also confirmed a recovery procedure, so this is a freeze, not a loss.**
@@ -59,12 +59,12 @@ All ten findings have been worked through, each with its own issue and pull requ
 | Finding | Issue | Pull request | Result |
 |---|---|---|---|
 | [H-01] | [#24](https://github.com/ludovit-scholtz/algo-safe/issues/24) | [#25](https://github.com/ludovit-scholtz/algo-safe/pull/25) | **Fixed**, contract v3.5.0. A tracked close-out is rejected when an app call comes before it in the same proposal. |
-| [M-01] | [#13](https://github.com/ludovit-scholtz/algo-safe/issues/13) | [#22](https://github.com/ludovit-scholtz/algo-safe/pull/22) | **Fixed** off-chain. The new safe registers the old safe's address, and the upgrade page warns about addresses that a migration would leave behind. |
+| [M-01] | [#13](https://github.com/ludovit-scholtz/algo-safe/issues/13) | [#22](https://github.com/ludovit-scholtz/algo-safe/pull/22) | **Fixed** off-chain. The new safe registers the old safe's address, and the upgrade page warns about addresses that a migration would leave behind. One migration proposal can move 4 external addresses, not 15 as this report assumes; `planMigrationRekey` splits longer lists. |
 | [L-01] | [#14](https://github.com/ludovit-scholtz/algo-safe/issues/14) | [#23](https://github.com/ludovit-scholtz/algo-safe/pull/23) | **Fixed.** The registry form works on current safes. |
 | [L-02] | [#15](https://github.com/ludovit-scholtz/algo-safe/issues/15) | [#27](https://github.com/ludovit-scholtz/algo-safe/pull/27), [#29](https://github.com/ludovit-scholtz/algo-safe/pull/29) | **Fixed**, contract v3.6.0 and v3.6.1. Deactivating a group cancels its pending approvals for good. |
 | [L-03] | [#16](https://github.com/ludovit-scholtz/algo-safe/issues/16) | [#28](https://github.com/ludovit-scholtz/algo-safe/pull/28) | **Fixed.** The x402 client uses the current contract, an explicit safe configuration and a fee cap. |
 | [L-04] | [#17](https://github.com/ludovit-scholtz/algo-safe/issues/17) | [#31](https://github.com/ludovit-scholtz/algo-safe/pull/31) | **Partly fixed.** The upgrade page lists the custodian allowances that are not copied and the groups that get a new number. Admins still set the guards on the new safe themselves. Copying them automatically could restore allowances that were already spent or revoked. |
-| [I-01] | [#18](https://github.com/ludovit-scholtz/algo-safe/issues/18) | [#32](https://github.com/ludovit-scholtz/algo-safe/pull/32) | **Fixed**, contract v3.7.0. An app call can reference 8 accounts. Larger arguments and access lists remain unsupported. |
+| [I-01] | [#18](https://github.com/ludovit-scholtz/algo-safe/issues/18) | [#32](https://github.com/ludovit-scholtz/algo-safe/pull/32) | **Fixed**, contract v3.7.0. An app call can reference 8 accounts, but a payload with that many executes only in a group with another app call that makes some of them available. Larger arguments and access lists remain unsupported. |
 | [I-02] | [#19](https://github.com/ludovit-scholtz/algo-safe/issues/19) | [#30](https://github.com/ludovit-scholtz/algo-safe/pull/30) | **Partly fixed.** Three advisories remain. `decode-uri-component` (1 high, 1 moderate) is patched only in an ESM release that WalletConnect v1 cannot load. The fixed `elliptic` version (low) is not on npm. |
 | [I-03] | [#20](https://github.com/ludovit-scholtz/algo-safe/issues/20) | [#34](https://github.com/ludovit-scholtz/algo-safe/pull/34) | **Fixed.** |
 | [I-04] | [#21](https://github.com/ludovit-scholtz/algo-safe/issues/21) | [#26](https://github.com/ludovit-scholtz/algo-safe/pull/26) | **Fixed.** |
@@ -73,7 +73,7 @@ All ten findings have been worked through, each with its own issue and pull requ
 
 **What operators need to do**
 
-- Deployed safes cannot be changed. The fixes for [H-01] and [L-02] apply only after migrating to a new safe. Until then, do not combine app-call and transfer rights on a group that relies on its spending limit, and remove a suspect member before reactivating a disabled group.
+- Deployed safes cannot be changed. The fixes for [H-01] and [L-02] apply only after migrating to a new safe. Until then, do not combine app-call and transfer rights on a group that relies on its spending limit, and remove a suspect member before reactivating a disabled group. The contract refuses a removal that would leave fewer members than the threshold. In that case, add a replacement member first, or keep the group disabled until its old proposals expire.
 - A safe that was already upgraded once must register the first safe's address before its next upgrade. The upgrade page warns about it if the network has an indexer.
 
 **Known limitations**
@@ -81,7 +81,7 @@ All ten findings have been worked through, each with its own issue and pull requ
 - v3.6.0 was merged although its contracts CI had failed: the TEAL scan was killed on every run. v3.6.1 behaves the same and passes the scan.
 - The x402 client was tested on LocalNet with this repository's facilitator, before the final changes to its fee calculation. The hosted facilitator, TestNet and MainNet were not tested.
 - The buttons and forms of the upgrade and signer group pages have no automated test. The Playwright test calls the functions behind the upgrade page, opens the page only to check the address list, and does not run in CI.
-- Publishing the `algo-safe` npm package fails with E404 on every merge, so package users do not have these fixes yet.
+- Publishing the `algo-safe` npm package fails with E404 on every merge, so package users miss far more than these fixes. The `latest` tag (1.1.0-build.27, 2026-07-06) deploys contract v1.2.0, and `next` (1.1.0-build.39, 2026-07-19) deploys v3.2.0. Neither contains the remediations of the two October audits.
 - Follow-up [#33](https://github.com/ludovit-scholtz/algo-safe/issues/33): approvers of a guard proposal cannot see its custodian, asset or amount.
 
 ---
@@ -226,7 +226,7 @@ Each step needs an admin group with `ACT_REKEY` and `PRIV_GROUP` at its full thr
 
 **Impact**: an operator who suspends a group during an incident and later restores it may release the payment they meant to stop.
 
-**Recommendation**: increment `membershipEpoch` when a group goes from active to inactive. This invalidates pending proposals and also lets any member cancel them. Until then, remove the compromised member before reactivating, which has the same effect.
+**Recommendation**: increment `membershipEpoch` when a group goes from active to inactive. This invalidates pending proposals and also lets any member cancel them. Until then, remove the compromised member before reactivating, which has the same effect. If that would leave fewer members than the threshold, add a replacement first, or keep the group disabled until the proposals expire.
 
 ---
 

@@ -407,7 +407,7 @@ An under-funded safe attempting an operation that needs a new box. Algorand's bo
 
 **2026-12-23 update**: consensus v43 is live on MainNet and TestNet. It allows 8 accounts per app call (the contract allows 4), up to 16,384 argument bytes (contract: 2,048) and 7 extra program pages (documented ceiling: 3). All drift so far is in the safe direction. Raised because some safes will probably meet a legitimate app call they cannot make.
 
-**2026-12-24 update**: v3.7.0 allows 8 accounts per app call, as consensus v43 does. Larger app arguments and transaction access lists are still unsupported, and any further change again requires a migration, so the score stays.
+**2026-12-24 update**: v3.7.0 allows 8 accounts per app call, as consensus v43 does. A payload with that many executes only in a group with another app call that makes some of them available. Larger app arguments and transaction access lists are still unsupported, and any further change again requires a migration, so the score stays.
 
 ---
 
@@ -433,7 +433,7 @@ A bug in the PuyaTs compiler or the underlying `puya` toolchain producing AVM by
 
 **2026-12-23 update**: `pnpm audit` reports one high advisory (`decode-uri-component`, denial of service, through wallet connectors), five moderate and one low in the workspace root. None affects keys, signing or on-chain code, so the score is unchanged. Stale x402 lockfiles should be regenerated. See [I-02](./2026-12-23-audit-report-ai-claude-opus-5-6.md).
 
-**2026-12-24 update**: build and test tooling advisories were resolved and the x402 lockfiles refreshed. Three remain: `decode-uri-component` (1 high, 1 moderate; the patched release is ESM-only and WalletConnect v1 cannot load it) and `elliptic` (low; the fixed version is not on npm). Score unchanged.
+**2026-12-24 update**: build and test tooling advisories were resolved and the x402 lockfiles refreshed. Three remain: `decode-uri-component` (1 high, 1 moderate; the patched release is ESM-only and WalletConnect v1 cannot load it) and `elliptic` (low; the fixed version is not on npm). The `algo-safe` package on npm is outdated: its `latest` tag deploys contract v1.2.0 and `next` v3.2.0, because every publishing run since 2026-10-10 has failed. Score unchanged.
 
 ---
 
@@ -860,7 +860,7 @@ Deactivating a group blocks execution but leaves approvals valid. When the group
 
 **Why 3%**: it needs a contested, already-approved proposal, a deactivation, and a reactivation before expiry without removing the offending member. The frontend's default expiry of about 2,000 rounds makes that window short for ordinary proposals; an attacker can choose a longer one.
 
-**Mitigation path**: bump `membershipEpoch` on deactivation (v3.5.0). Until then, remove the member before reactivating.
+**Mitigation path**: bump `membershipEpoch` on deactivation (v3.5.0). Until then, remove the member before reactivating; if that would leave fewer members than the threshold, add a replacement first or keep the group disabled until its proposals expire.
 
 **2026-12-24 update**: fixed in v3.6.0 ([#27](https://github.com/ludovit-scholtz/algo-safe/pull/27)); v3.6.1 ([#29](https://github.com/ludovit-scholtz/algo-safe/pull/29)) behaves the same and passes the CI scan. Revoking and later restoring privileges, allowed actions or a threshold can still make an old proposal executable again. That is documented, not changed. Older safes need a migration.
 
