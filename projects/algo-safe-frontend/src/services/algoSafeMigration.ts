@@ -79,11 +79,15 @@ export async function fetchUpgradeGaps(context: MigrationContext, newSafeAppId?:
     newSafeAppId === undefined ? [] : listAssetGuards(algodClient, newSafeAppId),
   ])
 
-  const isAligned = groups.every(({ seed }, index) => {
-    const counterpart = newConfig?.groups[index]?.seed
-    return !newConfig || (counterpart?.name === seed.name && counterpart.groupType === seed.groupType)
-  })
-  if (!isAligned) return null
+  if (newConfig) {
+    const kindOf = ({ seed }: SafeCloneConfig['groups'][number]) => `${seed.groupType} ${seed.name}`
+    const kinds = groups.map(kindOf)
+    const newKinds = newConfig.groups.map(kindOf)
+    const isAligned = kinds.every((kind, index) => kind === newKinds[index])
+    // With two groups of the same name, one disabled since the upgrade would shift the match unnoticed.
+    const isUnique = new Set(kinds).size === kinds.length && new Set(newKinds).size === newKinds.length
+    if (!isAligned || !isUnique) return null
+  }
 
   const cloned = groups.map(({ seed, sourceGroupId }, index) => ({
     name: seed.name,

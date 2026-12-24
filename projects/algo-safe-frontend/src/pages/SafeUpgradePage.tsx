@@ -125,10 +125,13 @@ export function SafeUpgradePage() {
     },
   })
 
+  // After the migration only a comparison with the actual successor is meaningful, and this browser may not know it.
+  const gapsTarget = isMigrated && upgradeTarget?.address !== migrationState!.custodian ? null : upgradeTarget
+  const gapsUnknown = isMigrated && !gapsTarget
   const { data: gaps, isError: gapsFailed } = useQuery({
-    queryKey: ['upgrade-gaps', safeId, safe?.appId, upgradeTarget?.appId],
-    enabled: Boolean(safe),
-    queryFn: () => fetchUpgradeGaps(context, upgradeTarget ? BigInt(upgradeTarget.appId) : undefined),
+    queryKey: ['upgrade-gaps', safeId, safe?.appId, gapsTarget?.appId],
+    enabled: Boolean(safe && migrationState && !gapsUnknown),
+    queryFn: () => fetchUpgradeGaps(context, gapsTarget ? BigInt(gapsTarget.appId) : undefined),
   })
 
   // Never offer a second clone once anything has moved: custody would be split. This relies on
@@ -402,8 +405,8 @@ export function SafeUpgradePage() {
                 )}
               </div>
             )}
-            {(gapsFailed || gaps === null) && <p className="text-sm text-warn">{t('errors.gapsFailed')}</p>}
-            {gaps && gaps.renumbered.length > 0 && (
+            {(gapsFailed || gapsUnknown || gaps === null) && <p className="text-sm text-warn">{t('errors.gapsFailed')}</p>}
+            {!gapsUnknown && gaps && gaps.renumbered.length > 0 && (
               <div className="text-sm text-warn" data-test-id="renumbered-groups">
                 <p>{t('gaps.renumbered')}</p>
                 <ul className="list-disc pl-5">
@@ -415,7 +418,7 @@ export function SafeUpgradePage() {
                 </ul>
               </div>
             )}
-            {gaps && gaps.guards.length > 0 && (
+            {!gapsUnknown && gaps && gaps.guards.length > 0 && (
               <div className="text-sm text-warn" data-test-id="guards-not-copied">
                 <p>{t('gaps.guards')}</p>
                 <ul className="list-disc pl-5">
