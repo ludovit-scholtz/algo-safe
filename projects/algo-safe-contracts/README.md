@@ -288,7 +288,7 @@ const send = createAssetSafeTxn({
 
 ### Application call
 
-Supports the full Algorand app-call shape: up to **16 app args**, **4 accounts**, **8 foreign apps**, **8 foreign assets** (with the combined references ≤ 8), plus the on-completion action. Creating or updating an app (which requires program bytes) is **not** supported via the safe — `appId` must be non-zero and `onCompletion` may not be `UpdateApplication (4)`.
+Supports the full Algorand app-call shape: up to **16 app args**, **8 accounts**, **8 foreign apps**, **8 foreign assets** (with the combined references ≤ 8), plus the on-completion action. Creating or updating an app (which requires program bytes) is **not** supported via the safe — `appId` must be non-zero and `onCompletion` may not be `UpdateApplication (4)`.
 
 ```ts
 import { createAppCallSafeTxn, createAppCallPayload } from 'algo-safe'
@@ -732,7 +732,7 @@ Always import these from `algo-safe` — never redefine them locally; they must 
 
 **Admin change types:** `ADM_CREATE_GROUP` (1), `ADM_ADD_MEMBER` (2), `ADM_REMOVE_MEMBER` (3), `ADM_CHANGE_THRESHOLD` (4), `ADM_SET_POLICY` (5), `ADM_SET_PRIVILEGES` (6), `ADM_SET_ACTIVE` (7), `ADM_ADD_REKEYED_ADDR` (8), `ADM_REMOVE_REKEYED_ADDR` (9) — these two manage the rekeyed-address registry and reuse `memberAddr`/`memberLabel` — and `ADM_SET_PAUSED` (10), which reuses `activeFlag` as the desired paused state.
 
-**App-call limits** (Algorand consensus parameters, enforced at execution): `MAX_APP_ARGS` (16), `MAX_APP_TOTAL_ARG_LEN` (2048), `MAX_APP_ACCOUNTS` (4), `MAX_APP_FOREIGN_APPS` (8), `MAX_APP_FOREIGN_ASSETS` (8), `MAX_APP_TOTAL_REFS` (8 — accounts + apps + assets combined).
+**App-call limits** (Algorand consensus parameters, enforced at execution): `MAX_APP_ARGS` (16), `MAX_APP_TOTAL_ARG_LEN` (2048), `MAX_APP_ACCOUNTS` (8; 4 before v3.7.0), `MAX_APP_FOREIGN_APPS` (8), `MAX_APP_FOREIGN_ASSETS` (8), `MAX_APP_TOTAL_REFS` (8 — accounts + apps + assets combined).
 
 **Misc:** `ZERO_ADDR` (the all-zero Algorand address), `EMPTY_BYTES`, `FAR_EXPIRY` (a far-future round for proposal expiry — **fresh-LocalNet test convenience only**; see "Approve, execute, cancel"), `MAX_PROPOSAL_LIFETIME_ROUNDS` (the contract's expiry cap).
 
