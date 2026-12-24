@@ -194,7 +194,8 @@
       "proposeExecuteRequiresLatest": "Vorschlagen und Ausführen in einem Aufruf erfordert die neueste Version des Safe-Vertrags.",
       "expiryOutOfRange": "Die Ablaufzeit muss zwischen 1 und {{max}} Runden liegen.",
       "txIdUnknown": "Die ID der gesendeten Ausführungstransaktion konnte nicht ermittelt werden.",
-      "senderUnsupported": "Die Vertragsversion dieses Safes kann nur vom Safe selbst senden."
+      "senderUnsupported": "Die Vertragsversion dieses Safes kann nur vom Safe selbst senden.",
+      "versionUnsupported": "Die Vertragsversion dieses Safes unterstützt diese Aktion nicht."
     },
     "none": "keine",
     "actions": {

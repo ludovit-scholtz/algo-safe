@@ -18,6 +18,7 @@
     "targetMigrated": "Quella cassaforte è già stata migrata e non può più agire. Usa quella che l'ha sostituita.",
     "guardsDiffer": "La nuova cassaforte ha limiti di custodia che questa non ha. Riducili o rimuovili prima.",
     "targetOutdated": "Quella cassaforte usa una versione del contratto più vecchia di questa.",
+    "tooOld": "Il contratto di questa cassaforte è troppo vecchio per un aggiornamento diretto. Crea una nuova cassaforte e trasferisci i fondi con normali pagamenti.",
     "migrationStarted": "Una migrazione di questa cassaforte è già iniziata. Continua con quella nuova cassaforte invece di distribuirne un'altra.",
     "gapsFailed": "Impossibile verificare quali numeri di gruppo e limiti sono diversi nella nuova cassaforte. Confronta tu stesso le due casseforti."
   },

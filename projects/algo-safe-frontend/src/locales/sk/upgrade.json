@@ -18,6 +18,7 @@
     "targetMigrated": "Tento trezor bol sám už migrovaný a nemôže konať. Použite jeho nástupcu.",
     "guardsDiffer": "Nový trezor má limity správcu, ktoré tento trezor nemá. Najprv ich znížte alebo odstráňte.",
     "targetOutdated": "Tamten trezor používa staršiu verziu kontraktu ako tento.",
+    "tooOld": "Kontrakt tohto trezora je príliš starý na priamu aktualizáciu. Vytvorte nový trezor a presuňte prostriedky bežnými platbami.",
     "migrationStarted": "Migrácia tohto trezora sa už začala. Pokračujte s tamtým novým trezorom namiesto nasadenia ďalšieho.",
     "gapsFailed": "Nepodarilo sa zistiť, ktoré čísla skupín a limity sú v novom trezore iné. Porovnajte oba trezory sami."
   },

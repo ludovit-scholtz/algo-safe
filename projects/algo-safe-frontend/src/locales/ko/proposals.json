@@ -191,7 +191,8 @@
       "proposeExecuteRequiresLatest": "한 번의 호출로 제안과 실행을 함께 하려면 최신 버전의 세이프 컨트랙트가 필요합니다.",
       "expiryOutOfRange": "만료는 1에서 {{max}} 라운드 사이여야 합니다.",
       "txIdUnknown": "제출된 실행 트랜잭션 ID를 확인할 수 없습니다.",
-      "senderUnsupported": "이 금고의 컨트랙트 버전은 금고 자체에서만 보낼 수 있습니다."
+      "senderUnsupported": "이 금고의 컨트랙트 버전은 금고 자체에서만 보낼 수 있습니다.",
+      "versionUnsupported": "이 금고의 컨트랙트 버전은 이 작업을 지원하지 않습니다."
     },
     "none": "없음",
     "actions": {

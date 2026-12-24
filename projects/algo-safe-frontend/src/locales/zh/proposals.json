@@ -191,7 +191,8 @@
       "proposeExecuteRequiresLatest": "一次调用完成提议并执行需要最新版本的保险库合约。",
       "expiryOutOfRange": "有效期必须介于 1 和 {{max}} 轮之间。",
       "txIdUnknown": "无法确定已提交的执行交易 ID。",
-      "senderUnsupported": "此保险库的合约版本只能从保险库自身发送。"
+      "senderUnsupported": "此保险库的合约版本只能从保险库自身发送。",
+      "versionUnsupported": "此保险库的合约版本不支持此操作。"
     },
     "none": "无",
     "actions": {

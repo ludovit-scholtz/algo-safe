@@ -197,7 +197,8 @@
       "proposeExecuteRequiresLatest": "Proporre ed eseguire in una sola chiamata richiede l'ultima versione del contratto della cassaforte.",
       "expiryOutOfRange": "La scadenza deve essere tra 1 e {{max}} round.",
       "txIdUnknown": "Impossibile determinare l'ID della transazione di esecuzione inviata.",
-      "senderUnsupported": "La versione del contratto di questa cassaforte può inviare solo dalla cassaforte stessa."
+      "senderUnsupported": "La versione del contratto di questa cassaforte può inviare solo dalla cassaforte stessa.",
+      "versionUnsupported": "La versione del contratto di questa cassaforte non supporta questa azione."
     },
     "none": "nessuna",
     "actions": {

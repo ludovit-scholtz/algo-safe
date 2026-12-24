@@ -200,7 +200,8 @@
       "proposeExecuteRequiresLatest": "Navrhnutie a vykonanie jedným volaním vyžaduje najnovšiu verziu kontraktu sejfu.",
       "expiryOutOfRange": "Platnosť musí byť od 1 do {{max}} kôl.",
       "txIdUnknown": "Nepodarilo sa zistiť ID odoslanej transakcie vykonania.",
-      "senderUnsupported": "Verzia kontraktu tohto trezora dokáže odosielať iba zo samotného trezora."
+      "senderUnsupported": "Verzia kontraktu tohto trezora dokáže odosielať iba zo samotného trezora.",
+      "versionUnsupported": "Verzia kontraktu tohto trezora túto akciu nepodporuje."
     },
     "none": "žiadne",
     "actions": {

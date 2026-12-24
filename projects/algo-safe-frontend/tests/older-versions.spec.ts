@@ -2,6 +2,8 @@ import { readdirSync } from 'node:fs'
 import { AlgorandClient, algo } from '@algorandfoundation/algokit-utils'
 import { expect, test } from '@playwright/test'
 import {
+  ADM_ADD_MEMBER,
+  ADM_CHANGE_THRESHOLD,
   createPaymentSafeTxn,
   deployValidator,
   getClient,
@@ -65,6 +67,35 @@ async function deploySafe(hash: string) {
   return { owner, client, context }
 }
 
+type Deployed = Awaited<ReturnType<typeof deploySafe>>
+
+/** Adds a second member and raises the threshold to 2, so that the proposer's own approval is not enough. */
+async function addSecondSigner({ client, context }: Deployed) {
+  const second = await newAccount()
+  const none = {
+    ...{ targetGroupId: 1n, groupName: '', memberAddr: ZERO_ADDRESS, memberType: 1n, memberLabel: '', threshold: 0n },
+    ...{ adminPrivileges: 0n, allowedActions: 0n, limitAssetId: 0n, dailyLimit: 0n, monthlyLimit: 0n, cooldownRounds: 0n },
+    ...{ activeFlag: 1n, guardAmount: 0n },
+  }
+  const expiryRound = (await algodClient.status().do()).lastRound + 1000n
+  const argNames = client.appClient.getABIMethod('proposeAdminChange').args.map((arg: { name: string }) => arg.name)
+  for (const change of [
+    { ...none, changeType: ADM_ADD_MEMBER, memberAddr: second.addr.toString(), memberLabel: 'second' },
+    { ...none, changeType: ADM_CHANGE_THRESHOLD, threshold: 2n },
+  ]) {
+    const values: Record<string, unknown> = { groupId: 1n, change, expiryRound, ensureBudgetValue: 0n }
+    const { return: id } = await client.send.proposeAdminChange({
+      args: argNames.map((name: string) => values[name]),
+      maxFee: algo(0.1),
+      coverAppCallInnerTransactionFees: true,
+      populateAppCallResources: true,
+      suppressLog: true,
+    })
+    await executeLiveProposal(context, await fetchLiveProposal(context, id.toString()))
+  }
+  return { ...context, activeAddress: second.addr.toString(), transactionSigner: algosdk.makeBasicAccountTransactionSigner(second) }
+}
+
 test.beforeAll(async () => {
   const running = await algodClient.status().do().then(() => true, () => false)
   test.skip(!running, 'AlgoKit LocalNet is not running (algokit localnet start)')
@@ -72,7 +103,9 @@ test.beforeAll(async () => {
 
 for (const hash of CONTRACT_HASHES) {
   test(`proposals on contract ${hash.slice(0, 8)}`, async () => {
-    const { client, context } = await deploySafe(hash)
+    const deployed = await deploySafe(hash)
+    const { client, context } = deployed
+    const secondContext = await addSecondSigner(deployed)
     const receiver = (await newAccount()).addr.toString()
     const expiryRound = (await algodClient.status().do()).lastRound + 1000n
     const none = new Uint8Array()
@@ -100,21 +133,25 @@ for (const hash of CONTRACT_HASHES) {
     await pay(200_000n)
     await pay(300_000n)
 
-    const listed = await fetchLiveProposals(context)
+    // Proposals 1 and 2 added the second signer.
+    const listed = (await fetchLiveProposals(context)).slice(0, 3)
     expect(listed.map((p) => [p.id, p.unreadable, p.amount])).toEqual([
-      ['3', false, 0.3],
-      ['2', false, 0.2],
-      ['1', false, 0.1],
+      ['5', false, 0.3],
+      ['4', false, 0.2],
+      ['3', false, 0.1],
     ])
     expect(listed[2].txPreview[0].detail).toContain(receiver)
 
-    if (!(await fetchLiveProposal(context, '1')).userHasApproved) await approveLiveProposal(context, await fetchLiveProposal(context, '1'))
+    expect(listed[2]).toMatchObject({ status: 'pending', approvals: 1, threshold: 2 })
+    const toApprove = await fetchLiveProposal(secondContext, '3')
+    expect(toApprove.userHasApproved).toBe(false)
+    expect(await approveLiveProposal(secondContext, toApprove)).toMatchObject({ status: 'ready', approvals: 2, userHasApproved: true })
     const before = await algodClient.accountInformation(receiver).do()
     await expect(executeLiveProposal(context, { ...listed[2], description: 'something else' })).rejects.toThrow('changed since review')
-    await executeLiveProposal(context, await fetchLiveProposal(context, '1'))
+    await executeLiveProposal(context, await fetchLiveProposal(context, '3'))
     expect((await algodClient.accountInformation(receiver).do()).amount - before.amount).toBe(100_000n)
-    expect((await cancelLiveProposal(context, '2')).status).toBe('cancelled')
-    expect((await fetchLiveProposals(context)).map((p) => p.status)).toEqual([listed[0].status, 'cancelled', 'executed'])
+    expect((await cancelLiveProposal(context, '4')).status).toBe('cancelled')
+    expect((await fetchLiveProposals(context)).slice(0, 3).map((p) => p.status)).toEqual(['pending', 'cancelled', 'executed'])
   })
 }
 

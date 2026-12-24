@@ -194,7 +194,8 @@
       "proposeExecuteRequiresLatest": "A javaslat beküldése és végrehajtása egyetlen hívásban a széf szerződésének legújabb verzióját igényli.",
       "expiryOutOfRange": "A lejárat 1 és {{max}} kör között lehet.",
       "txIdUnknown": "Nem állapítható meg a beküldött végrehajtási tranzakció azonosítója.",
-      "senderUnsupported": "A széf szerződésverziója csak magáról a széfről tud küldeni."
+      "senderUnsupported": "A széf szerződésverziója csak magáról a széfről tud küldeni.",
+      "versionUnsupported": "A széf szerződésverziója nem támogatja ezt a műveletet."
     },
     "none": "nincs",
     "actions": {

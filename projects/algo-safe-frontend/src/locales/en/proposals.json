@@ -194,7 +194,8 @@
       "proposeExecuteRequiresLatest": "Propose-and-execute in one call requires the latest safe contract version.",
       "expiryOutOfRange": "Expiry must be between 1 and {{max}} rounds.",
       "txIdUnknown": "Unable to determine the submitted execution transaction ID.",
-      "senderUnsupported": "This safe's contract version can only send from the safe itself."
+      "senderUnsupported": "This safe's contract version can only send from the safe itself.",
+      "versionUnsupported": "This safe's contract version does not support this action."
     },
     "none": "none",
     "actions": {

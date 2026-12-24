@@ -208,6 +208,13 @@ describe('payloadForVersion', () => {
     expect(payloadForVersion([payment(SAFE)], SENDERLESS, SAFE)).toEqual([converted])
   })
 
+  it('refuses a rekey, and any payload for the flat-tuple contracts', () => {
+    const rekey = algoSafe.toSafeTxnTuple(algoSafe.createRekeySafeTxn({ sender: algoSafe.ZERO_ADDR, rekeyTo: other, note: '' }))
+    expect(() => payloadForVersion([rekey], SENDERLESS, SAFE)).toThrow()
+    const flat = 'ebd1cf101b997b6a914caa195aa7d3eb050d557dc823edab438cc30cbf156b1e'
+    expect(() => payloadForVersion([payment(algoSafe.ZERO_ADDR)], flat, SAFE)).toThrow()
+  })
+
   it('refuses another sender, which those contracts would ignore', () => {
     expect(() => payloadForVersion([payment(other)], SENDERLESS, SAFE)).toThrow()
   })

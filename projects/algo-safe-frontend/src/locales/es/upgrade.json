@@ -18,6 +18,7 @@
     "targetMigrated": "Esa caja fuerte ya se ha migrado y no puede actuar. Use su sucesora.",
     "guardsDiffer": "La nueva caja fuerte tiene límites de custodio que esta no tiene. Redúzcalos o elimínelos primero.",
     "targetOutdated": "Esa caja fuerte usa una versión del contrato más antigua que esta.",
+    "tooOld": "El contrato de esta caja fuerte es demasiado antiguo para actualizarlo directamente. Cree una nueva caja fuerte y traslade los fondos con pagos normales.",
     "migrationStarted": "Ya se inició una migración de esta caja fuerte. Continúe con esa nueva caja fuerte en lugar de desplegar otra.",
     "gapsFailed": "No se pudo comprobar qué números de grupo y límites difieren en la nueva caja fuerte. Compare usted mismo ambas cajas fuertes."
   },

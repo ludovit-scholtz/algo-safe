@@ -3,10 +3,12 @@ import {
   createPaymentSafeTxn,
   decodeAssetTxn,
   decodePaymentTxn,
+  hasFlatPayloads,
   hasSenderlessPayloads,
   toSafeTxnTuple,
   TX_ASSET,
   TX_PAYMENT,
+  TX_REKEY,
   ZERO_ADDR,
 } from 'algo-safe'
 import algosdk from 'algosdk'
@@ -37,6 +39,8 @@ export function addMissingSender([txType, rawData]: EnvelopeTuple): EnvelopeTupl
 }
 
 function removeSender([txType, data]: EnvelopeTuple, safeAddress: string): EnvelopeTuple {
+  // The contract accepts the proposal, but can never execute it.
+  if (txType === TX_REKEY) throw new Error(i18n.t('proposals:service.errors.versionUnsupported') as string)
   if (txType !== TX_PAYMENT && txType !== TX_ASSET) return [txType, data]
   const txn = txType === TX_PAYMENT ? decodePaymentTxn(data) : decodeAssetTxn(data)
   // The contract would spend from the safe instead.
@@ -49,5 +53,6 @@ function removeSender([txType, data]: EnvelopeTuple, safeAddress: string): Envel
 
 /** Our builders always write the current layout; contracts before v1.5.0 would misread it. */
 export function payloadForVersion(payload: readonly unknown[], version: string | undefined, safeAddress: string): readonly unknown[] {
+  if (hasFlatPayloads(version)) throw new Error(i18n.t('proposals:service.errors.versionUnsupported') as string)
   return hasSenderlessPayloads(version) ? payload.map((entry) => removeSender(entry as EnvelopeTuple, safeAddress)) : payload
 }

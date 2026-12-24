@@ -61,6 +61,23 @@ export function hasSenderlessPayloads(version: ContractVersion | undefined): boo
   return SENDERLESS_PAYLOAD_CONTRACT_HASHES.includes(version ?? '')
 }
 
+/** The three oldest contracts. They store each transaction as one flat 24-field tuple. */
+const FLAT_PAYLOAD_CONTRACT_HASHES: readonly string[] = [
+  'f555578cc56c739b26fa53d4a2fdef26b9a0dca278b1ed93600c9ce5aa2301c1',
+  '1a77ba21f289ff35d2d54b732cc2e66e4bdba6ac820e7f25e381f58bea41b5fc',
+  'ebd1cf101b997b6a914caa195aa7d3eb050d557dc823edab438cc30cbf156b1e',
+]
+
+/** True when the contract takes flat tuples, which the payload builders of this package cannot write. */
+export function hasFlatPayloads(version: ContractVersion | undefined): boolean {
+  return FLAT_PAYLOAD_CONTRACT_HASHES.includes(version ?? '')
+}
+
+/** False before v1.5.0: such a safe cannot hand its address over to a new one. */
+export function supportsRekey(version: ContractVersion | undefined): boolean {
+  return !hasFlatPayloads(version) && !hasSenderlessPayloads(version)
+}
+
 type AlgodAppLookup = {
   getApplicationByID?: (appId: number) => {
     do(): Promise<unknown>
