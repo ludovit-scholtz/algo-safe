@@ -139,7 +139,7 @@ const submit = async ({ payload }: Awaited<ReturnType<typeof pay>>) => {
   const signed = paymentGroup.map((txn) => Buffer.from(txn, 'base64'));
   const { txid } = await algod.sendRawTransaction(signed).do();
   await algosdk.waitForConfirmation(algod, txid, 4);
-  return { txns: signed.map((bytes) => algosdk.decodeSignedTransaction(bytes).txn), paymentIndex };
+  return { txns: signed.map((bytes) => algosdk.decodeSignedTransaction(bytes).txn), sizes: signed.map((bytes) => bytes.length), paymentIndex };
 };
 
 test('pays within a spending limit for a small fee', async () => {
@@ -174,8 +174,13 @@ test('pays while the network charges congestion fees', async () => {
     return request;
   };
   try {
-    const { txns } = await submit(await pay('1'));
-    for (const { fee } of txns) assert.ok(fee > 1000n && fee <= 20_000n, `fee was ${fee}`);
+    const { txns, sizes } = await submit(await pay('1'));
+    // The payment call also covers its two inner transactions.
+    const innerFees = [2000n, 0n];
+    txns.forEach((txn, index) => {
+      const required = 5n * BigInt(sizes[index]) + innerFees[index];
+      assert.ok(txn.fee >= required, `fee ${txn.fee} is below ${required}`);
+    });
   } finally {
     algosdk.Algodv2.prototype.getTransactionParams = getTransactionParams;
   }

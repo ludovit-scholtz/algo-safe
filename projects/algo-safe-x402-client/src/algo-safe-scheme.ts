@@ -18,6 +18,8 @@ const SECONDS_PER_ROUND = 2.8;
 const MIN_VALIDITY_ROUNDS = 5;
 const MAX_VALIDITY_ROUNDS = 200;
 const DEFAULT_MAX_FEE = 20_000n;
+// Upper bound for what signing adds to an encoded transaction.
+const SIGNATURE_BYTES = 80;
 const VALIDATE_METHOD = algosdk.ABIMethod.fromSignature(
   'validateTxn(uint64,byte[],uint64,uint64,uint64)(uint64,uint64,uint64,address)',
 );
@@ -113,13 +115,25 @@ export class AlgoSafeExactAvmScheme implements SchemeNetworkClient {
 
     // Simulates the group to fill in its resources and the exact fee for its inner transactions.
     // Throws if the payment would fail.
+    const { atc } = await composer.build();
+    const baseFees = atc.buildGroup().map(({ txn }) => txn.fee);
     const prepared = await prepareGroupForSending(
-      (await composer.build()).atc,
+      atc,
       algod,
       { populateAppCallResources: true, coverAppCallInnerTransactionFees: true },
       { maxFees: new Map([0, 1].map((index) => [index, microAlgo(maxFee)])), suggestedParams },
     );
     const transactions = prepared.buildGroup().map(({ txn }) => txn);
+    // AlgoKit prices the bytes of a transaction before it adds the resources, so under per-byte
+    // pricing the fee is too low. Price the final size and keep what it added for inner transactions.
+    transactions.forEach((txn, index) => {
+      const innerFee = txn.fee - baseFees[index];
+      const byteFee = BigInt(suggestedParams.fee) * BigInt(txn.toByte().length + SIGNATURE_BYTES);
+      const ownFee = byteFee > suggestedParams.minFee ? byteFee : BigInt(suggestedParams.minFee);
+      txn.fee = ownFee + innerFee;
+      txn.group = undefined;
+    });
+    algosdk.assignGroupID(transactions);
     const totalFee = transactions.reduce((sum, txn) => sum + txn.fee, 0n);
     if (totalFee > maxFee) {
       throw new Error(`The payment needs ${totalFee} microAlgo in network fees, more than the maxFee of ${maxFee}.`);
