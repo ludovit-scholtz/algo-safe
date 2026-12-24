@@ -10,6 +10,10 @@ ignoredBuiltDependencies:
   - unrs-resolver
 minimumReleaseAgeExclude:
   - biatec-wallet-use-wallet-client@0.6.0
+# `pnpm audit` still reports two packages that cannot be fixed with an override:
+# - decode-uri-component 0.2.2: the patched 0.5.1 is ESM-only, and query-string 6 (Defly,
+#   WalletConnect v1) loads it with require(). The impact is a slow browser tab.
+# - elliptic 6.6.1: 6.6.2 has not been published.
 overrides:
   brace-expansion@<1.1.20: '>=1.1.20'
   brace-expansion@>=4.0.0 <5.0.11: '>=5.0.11'
@@ -21,3 +25,5 @@ overrides:
   bn.js@>=4.0.0 <4.12.3: ^4.12.3
   es-toolkit@<1.53.1: ^1.53.1
   '@walletconnect/socket-transport>ws': ^7.5.14
+  glob@>=9.0.0 <14.0.6: ^15.0.10
+  minimatch@>=7.0.0 <11.0.8: ^11.0.21
