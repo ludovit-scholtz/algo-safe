@@ -13,11 +13,12 @@ export function ProposalsPage() {
   const { t } = useTranslation('proposals')
   const { enqueueSnackbar } = useSnackbar()
   const safeId = useSafeId()
-  const { data: proposals, isError, isLoading } = useProposals()
+  const { data, isError, isLoading } = useProposals()
   const approve = useApproveProposal()
   const execute = useExecuteProposal()
 
-  const ps = proposals ?? []
+  const ps = data?.proposals ?? []
+  const missingIds = data?.missingIds ?? []
   const actionRequired = ps.filter((p) => p.status === 'ready')
   const awaiting = ps.filter((p) => p.status === 'pending' && !p.userHasApproved)
   const inProgress = ps.filter((p) => p.status === 'pending' && p.userHasApproved)
@@ -76,10 +77,13 @@ export function ProposalsPage() {
       {section(t('list.completed'), completed)}
 
       {/* Empty state */}
-      {proposals?.length === 0 && (
+      {data && ps.length === 0 && missingIds.length === 0 && (
         <div className="rounded-md border border-outline-variant bg-surface-container p-10 text-center text-sm text-on-surface-variant">
           {t('list.empty')}
         </div>
+      )}
+      {missingIds.length > 0 && (
+        <p className="text-sm text-on-surface-variant">{t('list.missing', { ids: missingIds.map((id) => `#${id}`).join(', ') })}</p>
       )}
       {isLoading && <Skeleton className="h-48 w-full" />}
     </div>

@@ -18,7 +18,8 @@
     "awaitingOtherSigners": "Wartet auf andere Unterzeichner",
     "completed": "Abgeschlossen",
     "empty": "Keine Vorschläge gefunden.",
-    "loadFailed": "Die Vorschläge konnten nicht geladen werden. Prüfen Sie die Verbindung und laden Sie die Seite neu."
+    "loadFailed": "Die Vorschläge konnten nicht geladen werden. Prüfen Sie die Verbindung und laden Sie die Seite neu.",
+    "missing": "Nicht gefunden: {{ids}}. Abgeschlossene Vorschläge können gelöscht werden. Wenn Sie einen neuen erwarten, laden Sie die Seite neu."
   },
   "row": {
     "consensus": "Konsens {{approvals}}/{{threshold}}",

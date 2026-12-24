@@ -18,7 +18,8 @@
     "awaitingOtherSigners": "In attesa di altri firmatari",
     "completed": "Completate",
     "empty": "Nessuna proposta trovata.",
-    "loadFailed": "Impossibile caricare le proposte. Controlla la connessione e ricarica la pagina."
+    "loadFailed": "Impossibile caricare le proposte. Controlla la connessione e ricarica la pagina.",
+    "missing": "Non trovate: {{ids}}. Le proposte concluse possono essere eliminate. Se ne aspetti una nuova, ricarica la pagina."
   },
   "row": {
     "consensus": "Consenso {{approvals}}/{{threshold}}",

@@ -18,7 +18,8 @@
     "awaitingOtherSigners": "等待其他签名者",
     "completed": "已完成",
     "empty": "未找到提案。",
-    "loadFailed": "无法加载提案。请检查连接并重新加载页面。"
+    "loadFailed": "无法加载提案。请检查连接并重新加载页面。",
+    "missing": "未找到：{{ids}}。已完成的提案可能已被删除。如果您在等待新提案，请重新加载页面。"
   },
   "row": {
     "consensus": "共识 {{approvals}}/{{threshold}}",

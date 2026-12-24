@@ -18,7 +18,8 @@
     "awaitingOtherSigners": "Awaiting Other Signers",
     "completed": "Completed",
     "empty": "No proposals found.",
-    "loadFailed": "Could not load the proposals. Check the connection and reload the page."
+    "loadFailed": "Could not load the proposals. Check the connection and reload the page.",
+    "missing": "Not found: {{ids}}. Finished proposals can be deleted. If you expect a new one, reload the page."
   },
   "row": {
     "consensus": "Consensus {{approvals}}/{{threshold}}",

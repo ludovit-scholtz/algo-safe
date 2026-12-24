@@ -759,6 +759,7 @@ async function hydrateProposal(
   } satisfies Proposal
 }
 
+/** `missingIds` were pruned after they finished, or the node does not have them yet. The two look the same. */
 export async function fetchLiveProposals(context: Omit<ProposalContext, 'transactionSigner'>) {
   const safeClient = await buildAppClient(context)
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -773,7 +774,10 @@ export async function fetchLiveProposals(context: Omit<ProposalContext, 'transac
       hydrateProposal(safeClient, proposalId, currentRound, context.safe, resolveAsset, context.algodClient, context.activeAddress),
     ),
   )
-  return proposals.filter((proposal) => proposal !== undefined)
+  return {
+    proposals: proposals.filter((proposal) => proposal !== undefined),
+    missingIds: proposalIds.filter((_id, index) => proposals[index] === undefined).map(String),
+  }
 }
 
 export async function fetchLiveProposal(context: Omit<ProposalContext, 'transactionSigner'>, proposalId: string) {

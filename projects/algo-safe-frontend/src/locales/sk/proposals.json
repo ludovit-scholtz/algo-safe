@@ -18,7 +18,8 @@
     "awaitingOtherSigners": "Čaká na ostatných podpisovateľov",
     "completed": "Dokončené",
     "empty": "Nenašli sa žiadne návrhy.",
-    "loadFailed": "Návrhy sa nepodarilo načítať. Skontrolujte pripojenie a obnovte stránku."
+    "loadFailed": "Návrhy sa nepodarilo načítať. Skontrolujte pripojenie a obnovte stránku.",
+    "missing": "Nenájdené: {{ids}}. Dokončené návrhy možno odstrániť. Ak očakávate nový, obnovte stránku."
   },
   "row": {
     "consensus": "Konsenzus {{approvals}}/{{threshold}}",

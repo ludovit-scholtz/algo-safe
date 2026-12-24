@@ -18,7 +18,8 @@
     "awaitingOtherSigners": "Oczekują na innych sygnatariuszy",
     "completed": "Zakończone",
     "empty": "Nie znaleziono wniosków.",
-    "loadFailed": "Nie udało się wczytać wniosków. Sprawdź połączenie i odśwież stronę."
+    "loadFailed": "Nie udało się wczytać wniosków. Sprawdź połączenie i odśwież stronę.",
+    "missing": "Nie znaleziono: {{ids}}. Zakończone wnioski można usunąć. Jeśli oczekujesz nowego, odśwież stronę."
   },
   "row": {
     "consensus": "Konsensus {{approvals}}/{{threshold}}",

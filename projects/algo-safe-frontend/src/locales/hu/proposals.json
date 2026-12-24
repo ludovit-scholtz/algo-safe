@@ -18,7 +18,8 @@
     "awaitingOtherSigners": "Más aláírókra vár",
     "completed": "Befejezett",
     "empty": "Nem található javaslat.",
-    "loadFailed": "A javaslatokat nem sikerült betölteni. Ellenőrizze a kapcsolatot, és töltse újra az oldalt."
+    "loadFailed": "A javaslatokat nem sikerült betölteni. Ellenőrizze a kapcsolatot, és töltse újra az oldalt.",
+    "missing": "Nem található: {{ids}}. A lezárt javaslatok törölhetők. Ha újat vár, töltse újra az oldalt."
   },
   "row": {
     "consensus": "Konszenzus {{approvals}}/{{threshold}}",

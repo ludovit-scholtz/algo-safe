@@ -134,7 +134,7 @@ for (const hash of CONTRACT_HASHES) {
     await pay(300_000n)
 
     // Proposals 1 and 2 added the second signer.
-    const listed = (await fetchLiveProposals(context)).slice(0, 3)
+    const listed = (await fetchLiveProposals(context)).proposals.slice(0, 3)
     expect(listed.map((p) => [p.id, p.unreadable, p.amount])).toEqual([
       ['5', false, 0.3],
       ['4', false, 0.2],
@@ -151,7 +151,7 @@ for (const hash of CONTRACT_HASHES) {
     await executeLiveProposal(context, await fetchLiveProposal(context, '3'))
     expect((await algodClient.accountInformation(receiver).do()).amount - before.amount).toBe(100_000n)
     expect((await cancelLiveProposal(context, '4')).status).toBe('cancelled')
-    expect((await fetchLiveProposals(context)).slice(0, 3).map((p) => p.status)).toEqual(['pending', 'cancelled', 'executed'])
+    expect((await fetchLiveProposals(context)).proposals.slice(0, 3).map((p) => p.status)).toEqual(['pending', 'cancelled', 'executed'])
   })
 }
 
@@ -167,5 +167,7 @@ test('a pruned proposal does not hide the others', async () => {
     })
   }
   await client.send.pruneProposal({ args: [1n, 0n], populateAppCallResources: true, coverAppCallInnerTransactionFees: true, maxFee: algo(0.1), suppressLog: true })
-  expect((await fetchLiveProposals(context)).map((p) => p.id)).toEqual(['2'])
+  const { proposals, missingIds } = await fetchLiveProposals(context)
+  expect(proposals.map((p) => p.id)).toEqual(['2'])
+  expect(missingIds).toEqual(['1'])
 })

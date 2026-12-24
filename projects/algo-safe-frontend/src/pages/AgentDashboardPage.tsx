@@ -37,7 +37,7 @@ export function AgentDashboardPage() {
     isFetching: signerGroupsFetching,
     error: signerGroupsError,
   } = useSignerGroups()
-  const { data: proposals } = useProposals()
+  const { data: { proposals } = {} } = useProposals()
   const fireworksRef = useRef<FireworksHandlers | null>(null)
   const [showCelebration, setShowCelebration] = useState(false)
   const [openingEurd, setOpeningEurd] = useState(false)
