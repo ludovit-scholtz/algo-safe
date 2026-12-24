@@ -391,11 +391,17 @@ export function SignerGroupManagementPage() {
 
   async function handleSetGuard(e: React.FormEvent) {
     e.preventDefault()
-    // After an upgrade the assets stay at the old safe's address, so the list of held assets lacks them.
-    const listedAsset = spendingLimitAssets.find((asset) => asset.key === guardAssetKey)
-    const otherAssetId = /^\d+$/.test(guardOtherAssetId) ? BigInt(guardOtherAssetId) : 0n
-    const guardAssetId = listedAsset ? BigInt(listedAsset.assetId ?? 0) : otherAssetId
-    const guardAsset = listedAsset || otherAssetId > 0n ? await readAssetUnits(algodClient, guardAssetId) : undefined
+    // An asset that has left the list is shown as the first one, so submit that one.
+    let guardAsset: { symbol: string; decimals: number } | undefined =
+      spendingLimitAssets.find((asset) => asset.key === guardAssetKey) ?? spendingLimitAssets[0]
+    let guardAssetId = BigInt(spendingLimitAssets.find((asset) => asset === guardAsset)?.assetId ?? 0)
+    if (guardAssetKey === 'other') {
+      // After an upgrade the assets stay at the old safe's address, so the list of held assets lacks them.
+      guardAssetId = /^\d+$/.test(guardOtherAssetId) ? BigInt(guardOtherAssetId) : 0n
+      setSubmittingSection('set-guard')
+      guardAsset = guardAssetId > 0n ? await readAssetUnits(algodClient, guardAssetId) : undefined
+      setSubmittingSection(null)
+    }
     if (!guardAsset) {
       reportError(t('manage.guards.otherAssetInvalid'))
       return

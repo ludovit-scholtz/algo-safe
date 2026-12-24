@@ -84,9 +84,11 @@ export async function fetchUpgradeGaps(context: MigrationContext, newSafeAppId?:
     const kinds = groups.map(kindOf)
     const newKinds = newConfig.groups.map(kindOf)
     const isAligned = kinds.every((kind, index) => kind === newKinds[index])
-    // With two groups of the same name, one disabled since the upgrade would shift the match unnoticed.
+    // With two groups of the same name, one disabled since the upgrade would shift the match unnoticed,
+    // unless both safes still have the same number of groups with the same members.
     const isUnique = new Set(kinds).size === kinds.length && new Set(newKinds).size === newKinds.length
-    if (!isAligned || !isUnique) return null
+    const describe = (config: SafeCloneConfig['groups']) => JSON.stringify(config.map(({ members }) => members.map(({ addr }) => addr)))
+    if (!isAligned || !(isUnique || describe(groups) === describe(newConfig.groups))) return null
   }
 
   const cloned = groups.map(({ seed, sourceGroupId }, index) => ({

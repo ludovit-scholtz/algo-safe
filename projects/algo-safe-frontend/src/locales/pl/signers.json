@@ -205,7 +205,7 @@
       "count_other": "Zabezpieczeń: {{count}}",
       "otherAsset": "Inne aktywo…",
       "otherAssetLabel": "ID aktywa",
-      "otherAssetInvalid": "Podaj ID istniejącego aktywa."
+      "otherAssetInvalid": "Nie udało się odczytać tego aktywa. Sprawdź ID i spróbuj ponownie."
     },
     "dissolve": {
       "title": "Samorozwiązanie",

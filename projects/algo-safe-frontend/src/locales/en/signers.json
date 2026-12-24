@@ -199,7 +199,7 @@
       "count_other": "{{count}} guards",
       "otherAsset": "Other asset…",
       "otherAssetLabel": "Asset ID",
-      "otherAssetInvalid": "Enter the ID of an existing asset."
+      "otherAssetInvalid": "Could not read this asset. Check the ID and try again."
     },
     "dissolve": {
       "title": "Self-Dissolution",

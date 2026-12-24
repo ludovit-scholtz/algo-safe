@@ -199,7 +199,7 @@
       "count_other": "{{count}} védelem",
       "otherAsset": "Más eszköz…",
       "otherAssetLabel": "Eszközazonosító",
-      "otherAssetInvalid": "Adja meg egy létező eszköz azonosítóját."
+      "otherAssetInvalid": "Az eszközt nem sikerült beolvasni. Ellenőrizze az azonosítót, és próbálja újra."
     },
     "dissolve": {
       "title": "Önfeloszlatás",

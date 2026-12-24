@@ -196,7 +196,7 @@
       "count_other": "가드 {{count}}개",
       "otherAsset": "다른 자산…",
       "otherAssetLabel": "자산 ID",
-      "otherAssetInvalid": "존재하는 자산의 ID를 입력하세요."
+      "otherAssetInvalid": "이 자산을 읽을 수 없습니다. ID를 확인하고 다시 시도하세요."
     },
     "dissolve": {
       "title": "자체 해산",

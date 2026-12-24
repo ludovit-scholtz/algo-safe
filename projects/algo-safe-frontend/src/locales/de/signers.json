@@ -199,7 +199,7 @@
       "count_other": "{{count}} Schutzlimits",
       "otherAsset": "Anderes Asset…",
       "otherAssetLabel": "Asset-ID",
-      "otherAssetInvalid": "Geben Sie die ID eines vorhandenen Assets ein."
+      "otherAssetInvalid": "Dieses Asset konnte nicht gelesen werden. Prüfen Sie die ID und versuchen Sie es erneut."
     },
     "dissolve": {
       "title": "Selbstauflösung",

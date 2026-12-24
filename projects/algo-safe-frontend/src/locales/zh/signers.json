@@ -196,7 +196,7 @@
       "count_other": "{{count}} 个防护",
       "otherAsset": "其他资产…",
       "otherAssetLabel": "资产 ID",
-      "otherAssetInvalid": "请输入现有资产的 ID。"
+      "otherAssetInvalid": "无法读取此资产。请检查 ID 后重试。"
     },
     "dissolve": {
       "title": "自行解散",

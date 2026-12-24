@@ -205,7 +205,7 @@
       "count_other": "Ochrán: {{count}}",
       "otherAsset": "Iné aktívum…",
       "otherAssetLabel": "ID aktíva",
-      "otherAssetInvalid": "Zadajte ID existujúceho aktíva."
+      "otherAssetInvalid": "Toto aktívum sa nepodarilo načítať. Skontrolujte ID a skúste to znova."
     },
     "dissolve": {
       "title": "Samorozpustenie",

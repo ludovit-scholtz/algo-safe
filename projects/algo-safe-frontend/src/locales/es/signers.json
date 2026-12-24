@@ -202,7 +202,7 @@
       "count_other": "{{count}} protecciones",
       "otherAsset": "Otro activo…",
       "otherAssetLabel": "ID del activo",
-      "otherAssetInvalid": "Introduzca el ID de un activo existente."
+      "otherAssetInvalid": "No se pudo leer este activo. Compruebe el ID e inténtelo de nuevo."
     },
     "dissolve": {
       "title": "Autodisolución",

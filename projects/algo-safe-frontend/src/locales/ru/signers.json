@@ -205,7 +205,7 @@
       "count_other": "Защитных лимитов: {{count}}",
       "otherAsset": "Другой актив…",
       "otherAssetLabel": "ID актива",
-      "otherAssetInvalid": "Введите ID существующего актива."
+      "otherAssetInvalid": "Не удалось прочитать этот актив. Проверьте ID и повторите попытку."
     },
     "dissolve": {
       "title": "Самороспуск",
