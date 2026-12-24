@@ -19,12 +19,7 @@
     "guardsDiffer": "Az új széfben olyan letétkezelői keretek vannak, amelyek ebben a széfben nincsenek. Először csökkentse vagy távolítsa el őket.",
     "targetOutdated": "Az a széf régebbi szerződésverziót futtat, mint ez.",
     "migrationStarted": "Ennek a széfnek a migrációja már elkezdődött. Folytassa azzal az új széffel ahelyett, hogy egy másikat telepítene.",
-    "guardProposalFailed": "A keretet nem sikerült javasolni az új széfben.",
-    "comparisonFailed": "Az új széfet nem sikerült összehasonlítani ezzel.",
-    "guardBeforeMigration": "A keretek csak a migráció befejezése után másolhatók.",
-    "guardExists": "Az új széfben már van ilyen keret.",
-    "adminGroupMissing": "A kiválasztott adminisztrátori csoport nem található az új széfben.",
-    "notSuccessor": "Ezt a széfet egy másik széf irányítja, nem a megadott."
+    "gapsFailed": "Nem sikerült ellenőrizni, mely csoportszámokat és kereteket változtatja meg a frissítés."
   },
   "version": {
     "title": "Szerződésverzió",
@@ -61,8 +56,7 @@
     "migrated": "Ez a széf már migrálva lett. Jelenlegi vezérlője:",
     "changeTarget": "Másik új széf használata",
     "started": "A migráció már elkezdődött: ezeket a címeket egy másik számla vezérli. A folytatáshoz adja meg fent az új széf App ID-ját. Ha szándékosan engedték el őket, először távolítsa el őket a nyilvántartásból.",
-    "cooldownHint": "A csoport várakozási ideje a(z) {{round}}. körig megakadályozza a végrehajtást. A javaslat azután is érvényes marad.",
-    "successorHint": "Adja meg az új széf alkalmazásazonosítóját, hogy lássa, mit kell még ott beállítani."
+    "cooldownHint": "A csoport várakozási ideje a(z) {{round}}. körig megakadályozza a végrehajtást. A javaslat azután is érvényes marad."
   },
   "registry": {
     "title": "Rekey-elt címek",
@@ -85,14 +79,9 @@
   "service": {
     "connectWallet": "A széf migrációs műveleteinek futtatása előtt csatlakoztasson pénztárcát."
   },
-  "clone": {
-    "renumbered": "Néhány csoport új számot kapott az új széfben. Frissítse a régi számot használó ügynököket és protokollokat:",
-    "missingGuards": "Ezek a letétkezelői keretek hiányoznak az új széfből, ezért a letétkezelők ott még nem mozgathatják ezeket az eszközöket. Az is lehet, hogy ott szándékosan távolították el őket.",
-    "guard": "{{group}}: {{amount}} {{asset}} alapegység",
-    "proposeGuard": "Javaslat az új széfben",
-    "openProposal": "Javaslat megnyitása ({{amount}} alapegység)",
-    "proposeEach": "Javasolja mindegyiket az új széfben:",
-    "afterMigration": "A migráció befejezése után itt javasolhatja őket:",
-    "unmatched": "Ezeket a csoportokat nem sikerült az új széf csoportjaihoz párosítani, ezért ellenőrizze ott a beállításaikat és kereteiket: {{groups}}"
+  "gaps": {
+    "renumbered": "Néhány csoport új számot kap az új széfben. Frissítse a régi számot használó ügynököket és protokollokat:",
+    "guards": "A frissítés nem másolja át a letétkezelők kereteit. Amíg az új széf adminisztrátorai a csoport oldalán be nem állítják őket, a letétkezelők nem mozgathatják ezeket az eszközöket. A migráció után állítsa be őket. Ennyi maradt most ebben a széfben:",
+    "guard": "{{group}}: {{amount}} {{asset}} alapegység"
   }
 }

@@ -1,6 +1,5 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useNetwork, useWallet } from '@txnlab/use-wallet-react'
-import type { SafeGuardCloneRecord } from 'algo-safe'
 import algosdk from 'algosdk'
 import { useState } from 'react'
 import { Trans, useTranslation } from 'react-i18next'
@@ -22,21 +21,18 @@ import {
 import { useSafeId } from '../lib/SafeContext'
 import {
   assertMigrationTarget,
-  fetchCloneComparison,
   fetchCooldownEndRound,
   fetchMigrationPlan,
   fetchMigrationState,
   fetchSafeRekeyedAddresses,
   fetchUnregisteredRekeyedAddresses,
+  fetchUpgradeGaps,
   getSafeUpgradeStatus,
-  proposeGuardCopy,
   proposeMigrationRekey,
   proposeRekeyedAddressChange,
   upgradeSafeToLatest,
 } from '../services/algoSafeMigration'
 import { getIndexerConfigForNetwork } from '../utils/network/getAlgoClientConfigs'
-
-const guardKey = (guard: SafeGuardCloneRecord) => `${guard.newGroupId}-${guard.assetId}`
 
 function AddressWarning({ message, addresses, testId }: { message: string; addresses: string[]; testId: string }) {
   return (
@@ -72,7 +68,7 @@ export function SafeUpgradePage() {
   const [errorMessage, setErrorMessage] = useState<string | null>(null)
   // Read per safe on every render: the page stays mounted when switching safes, and a stale
   // target would propose rekeying one safe to another safe's successor.
-  const savedTarget = getUpgradeTarget(safeId)
+  const upgradeTarget = getUpgradeTarget(safeId)
 
   const context = { algodClient, safe: safe!, activeAddress, transactionSigner }
   const walletReady = Boolean(isReady && activeAddress && transactionSigner)
@@ -110,8 +106,6 @@ export function SafeUpgradePage() {
     queryFn: () => fetchMigrationState(context),
   })
   const isMigrated = Boolean(safe && migrationState && migrationState.custodian !== safe.address)
-  // The browser may have saved another clone than the one that took over.
-  const upgradeTarget = isMigrated && savedTarget?.address !== migrationState!.custodian ? null : savedTarget
   const {
     data: migrationPlan,
     isError: planFailed,
@@ -131,17 +125,11 @@ export function SafeUpgradePage() {
     },
   })
 
-  // Also after the migration: until an admin copies them, custodians cannot move those assets.
-  const {
-    data: comparison,
-    isError: comparisonFailed,
-    refetch: refetchComparison,
-  } = useQuery({
-    queryKey: ['clone-comparison', safeId, safe?.appId, upgradeTarget?.appId],
-    enabled: Boolean(safe && upgradeTarget),
-    queryFn: () => fetchCloneComparison(context, BigInt(upgradeTarget!.appId)),
+  const { data: gaps, isError: gapsFailed } = useQuery({
+    queryKey: ['upgrade-gaps', safeId, safe?.appId],
+    enabled: Boolean(safe),
+    queryFn: () => fetchUpgradeGaps(context),
   })
-  const renumbered = comparison?.groups.filter((group) => group.sourceGroupId !== group.newGroupId) ?? []
 
   // Never offer a second clone once anything has moved: custody would be split. This relies on
   // the chain only, as this browser may not know about a clone deployed elsewhere.
@@ -223,11 +211,7 @@ export function SafeUpgradePage() {
     }
     try {
       setBusy('existing')
-      if (!isMigrated) {
-        await assertMigrationTarget(context, BigInt(appId))
-      } else if (algosdk.getApplicationAddress(appId).toString() !== migrationState!.custodian) {
-        throw new Error(t('errors.notSuccessor'))
-      }
+      await assertMigrationTarget(context, BigInt(appId))
       saveUpgradeTarget(safeId, appId)
       const network = normalizeNetworkId(activeNetwork)
       if (!getSafeRegistryEntryByAppId(appId, network)) {
@@ -251,21 +235,6 @@ export function SafeUpgradePage() {
   function handleChangeTarget() {
     clearUpgradeTarget(safeId)
     setTargetRevision((revision) => revision + 1)
-  }
-
-  async function handleCopyGuard(guard: SafeGuardCloneRecord) {
-    setErrorMessage(null)
-    if (!safe || !walletReady || !upgradeTarget) return
-
-    try {
-      setBusy(`guard-${guardKey(guard)}`)
-      await proposeGuardCopy(context, { newSafeAppId: BigInt(upgradeTarget.appId), adminGroupId: BigInt(adminGroupId), guard })
-      await refetchComparison()
-    } catch (error) {
-      reportError(error, t('errors.guardProposalFailed'))
-    } finally {
-      setBusy(null)
-    }
   }
 
   async function handleProposeMigration() {
@@ -433,71 +402,36 @@ export function SafeUpgradePage() {
                 )}
               </div>
             )}
-            {upgradeTarget && comparison && comparison.unmatchedGroups.length > 0 && (
-              <p className="text-sm text-warn" data-test-id="unmatched-groups">
-                {t('clone.unmatched', { groups: comparison.unmatchedGroups.join(', ') })}
-              </p>
-            )}
-            {upgradeTarget && comparisonFailed && <p className="text-sm text-warn">{t('errors.comparisonFailed')}</p>}
-            {upgradeTarget && renumbered.length > 0 && (
+            {gapsFailed && <p className="text-sm text-warn">{t('errors.gapsFailed')}</p>}
+            {gaps && gaps.renumbered.length > 0 && (
               <div className="text-sm text-warn" data-test-id="renumbered-groups">
-                <p>{t('clone.renumbered')}</p>
+                <p>{t('gaps.renumbered')}</p>
                 <ul className="list-disc pl-5">
-                  {renumbered.map((group) => (
-                    <li key={group.sourceGroupId.toString()}>
-                      {group.name}: {group.sourceGroupId.toString()} → {group.newGroupId.toString()}
+                  {gaps.renumbered.map((group) => (
+                    <li key={group.oldId.toString()}>
+                      {group.name}: {group.oldId.toString()} → {group.newId.toString()}
                     </li>
                   ))}
                 </ul>
               </div>
             )}
-            {upgradeTarget && comparison && comparison.missingGuards.length > 0 && (
-              <div className="text-sm text-warn" data-test-id="missing-guards">
-                <p>
-                  {t('clone.missingGuards')} {t(isMigrated ? 'clone.proposeEach' : 'clone.afterMigration')}
-                </p>
-                <ul className="space-y-1">
-                  {comparison.missingGuards.map((guard) => {
-                    const proposal = guard.openProposal
-                    return (
-                      <li key={guardKey(guard)} className="flex flex-wrap items-center gap-3">
-                        <span>
-                          {t('clone.guard', {
-                            group: guard.groupName,
-                            asset: guard.assetId === 0n ? 'ALGO' : `ASA ${guard.assetId}`,
-                            amount: guard.lockedAmount.toString(),
-                          })}
-                        </span>
-                        {proposal ? (
-                          <Button
-                            type="button"
-                            variant="ghost"
-                            onClick={() =>
-                              navigate(`/safe/${normalizeNetworkId(activeNetwork)}-${upgradeTarget.appId}/proposals/${proposal.id}`)
-                            }
-                          >
-                            {t('clone.openProposal', { amount: proposal.amount.toString() })}
-                          </Button>
-                        ) : (
-                          isMigrated && (
-                            <Button
-                              type="button"
-                              variant="ghost"
-                              disabled={busy !== null || !walletReady}
-                              onClick={() => void handleCopyGuard(guard)}
-                              data-test-id="copy-guard"
-                            >
-                              {t('clone.proposeGuard')}
-                            </Button>
-                          )
-                        )}
-                      </li>
-                    )
-                  })}
+            {gaps && gaps.guards.length > 0 && (
+              <div className="text-sm text-warn" data-test-id="guards-not-copied">
+                <p>{t('gaps.guards')}</p>
+                <ul className="list-disc pl-5">
+                  {gaps.guards.map((guard) => (
+                    <li key={`${guard.groupId}-${guard.assetId}`}>
+                      {t('gaps.guard', {
+                        group: guard.groupName,
+                        asset: guard.assetId === 0n ? 'ALGO' : `ASA ${guard.assetId}`,
+                        amount: guard.lockedAmount.toString(),
+                      })}
+                    </li>
+                  ))}
                 </ul>
               </div>
             )}
-            {!upgradeTarget && migrationState && (
+            {!upgradeTarget && migrationState && !isMigrated && (
               <form
                 className="flex flex-wrap items-end gap-3"
                 onSubmit={(event) => {
@@ -505,7 +439,7 @@ export function SafeUpgradePage() {
                   void handleUseExisting()
                 }}
               >
-                <FormField label={t('upgrade.existingLabel')} hint={t(isMigrated ? 'upgrade.successorHint' : 'upgrade.existingHint')}>
+                <FormField label={t('upgrade.existingLabel')} hint={t('upgrade.existingHint')}>
                   <input
                     className={inputCls}
                     inputMode="numeric"

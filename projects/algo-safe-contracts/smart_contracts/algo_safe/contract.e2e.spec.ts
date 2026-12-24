@@ -38,7 +38,6 @@ import {
   algosdkTxnsToSafeTxnGroup,
   buildMigrationRekeyPayload,
   checkMigrationTarget,
-  compareClonedSafe,
   createAdminChange,
   createAppCallPayload,
   createAppCallSafeTxn,
@@ -2868,76 +2867,6 @@ describe('AlgoSafe contract', () => {
     await governAdminChange(client, 1n, mkAdminChange({ changeType: ADM_ADD_MEMBER, targetGroupId: 1n, memberAddr: second.toString() }))
     expect(await check(cloned.appId)).toBe('groups-differ')
   }, 30_000)
-
-  test('compareClonedSafe lists renumbered groups and guards missing on the clone (2026-12-23 audit, L-04)', async () => {
-    const { client, deployer, validatorAppId } = await deployAndBootstrap()
-    const algod = localnet.algorand.client.algod
-    const member = (await localnet.context.generateAccount({ initialFunds: (1).algo() })).toString()
-    await governAdminChange(client, 1n, mkAdminChange({ changeType: ADM_CREATE_GROUP, groupName: 'Retired', threshold: 1n, memberAddr: member, allowedActions: ACT_PAY }))
-    await governAdminChange(client, 1n, mkAdminChange({ changeType: ADM_SET_ACTIVE, targetGroupId: 2n, activeFlag: 0n }))
-    await governAdminChange(client, 1n, mkAdminChange({ changeType: ADM_CREATE_CUSTODIAN, groupName: 'Protocol', threshold: 1n, memberAddr: member, allowedActions: ACT_PAY }))
-    const setGuard = (safe: AlgoSafeClient, targetGroupId: bigint, limitAssetId: bigint, guardAmount: bigint) =>
-      governAdminChange(safe, 1n, mkAdminChange({ changeType: ADM_SET_GUARD, targetGroupId, limitAssetId, guardAmount }))
-    await setGuard(client, 3n, 0n, 100n)
-    await setGuard(client, 3n, 77n, 0n)
-
-    const config = await fetchSafeCloneConfig(algod, { appId: client.appId, address: client.appAddress.toString() })
-    const cloned = await deployClonedSafe({
-      algodClient: algod,
-      sender: deployer.toString(),
-      signer: algosdk.makeBasicAccountTransactionSigner(deployer),
-      validatorAppId,
-      config,
-    })
-    const compare = () => compareClonedSafe(algod, { appId: client.appId, newSafeAppId: cloned.appId })
-
-    const guard = { sourceGroupId: 3n, newGroupId: 2n, groupName: 'Protocol' }
-    const before = await compare()
-    expect(before.groups.map((group) => [group.name, group.sourceGroupId, group.newGroupId])).toEqual([
-      [config.groups[0].seed.name, 1n, 1n],
-      ['Protocol', 3n, 2n],
-    ])
-    expect(before.missingGuards).toHaveLength(2)
-    expect(before.missingGuards).toEqual(
-      expect.arrayContaining([
-        { ...guard, assetId: 0n, lockedAmount: 100n },
-        { ...guard, assetId: 77n, lockedAmount: 0n },
-      ]),
-    )
-
-    // A lower amount counts as present: it may have been used.
-    const newClient = localnet.algorand.client.getTypedAppClientById(AlgoSafeClient, { appId: cloned.appId, defaultSender: deployer.addr })
-    await setGuard(newClient, 2n, 0n, 40n)
-    expect((await compare()).missingGuards).toEqual([{ ...guard, assetId: 77n, lockedAmount: 0n }])
-
-    // A pending proposal for the guard is reported, until it is cancelled.
-    const change = mkAdminChange({ changeType: ADM_SET_GUARD, targetGroupId: 2n, limitAssetId: 77n, guardAmount: 5n })
-    const { return: openProposalId } = await newClient.send.proposeAdminChange({
-      args: { groupId: 1n, change, expiryRound: FAR_EXPIRY, ensureBudgetValue: 0n },
-      suppressLog: true,
-    })
-    expect((await compare()).missingGuards).toEqual([{ ...guard, assetId: 77n, lockedAmount: 0n, openProposal: { id: openProposalId, amount: 5n } }])
-    await newClient.send.cancelProposal({ args: { proposalId: openProposalId!, ensureBudgetValue: 0n }, suppressLog: true })
-    expect((await compare()).missingGuards[0].openProposal).toBeUndefined()
-
-    // Later changes on the new safe do not hide what is still missing.
-    await governAdminChange(newClient, 1n, mkAdminChange({ changeType: ADM_ADD_MEMBER, targetGroupId: 1n, memberAddr: member }))
-    await governAdminChange(newClient, 1n, mkAdminChange({ changeType: ADM_SET_ACTIVE, targetGroupId: 2n, activeFlag: 0n }))
-    expect(await compare()).toMatchObject({ unmatchedGroups: [], missingGuards: [{ newGroupId: 2n, assetId: 77n }] })
-    await setGuard(newClient, 2n, 77n, 0n)
-    expect((await compare()).missingGuards).toEqual([])
-
-    // A guard removed on purpose is not offered again.
-    await governAdminChange(newClient, 1n, mkAdminChange({ changeType: ADM_REMOVE_GUARD, targetGroupId: 2n, limitAssetId: 77n }))
-    expect((await compare()).missingGuards).toEqual([])
-
-    await governAdminChange(client, 1n, mkAdminChange({ changeType: ADM_CREATE_GROUP, groupName: 'Later', threshold: 1n, memberAddr: member, allowedActions: ACT_PAY }))
-    expect((await compare()).unmatchedGroups).toEqual(['Later'])
-
-    // With two custodians of the same name, neither is matched.
-    await governAdminChange(client, 1n, mkAdminChange({ changeType: ADM_CREATE_CUSTODIAN, groupName: 'Protocol', threshold: 1n, memberAddr: member, allowedActions: ACT_PAY }))
-    expect((await compare()).unmatchedGroups).toEqual(['Protocol', 'Later', 'Protocol'])
-  }, 60_000)
 
   test('findUnregisteredRekeyedAddresses reports accounts a migration would strand (2026-12-23 audit, M-01)', async () => {
     const { client } = await deployAndBootstrap()

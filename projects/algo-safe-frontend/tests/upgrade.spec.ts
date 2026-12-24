@@ -1,10 +1,10 @@
 import { AlgorandClient, microAlgo } from '@algorandfoundation/algokit-utils'
 import { expect, test } from '@playwright/test'
-import { ACT_ALL, ACT_PAY, ADM_SET_GUARD, AlgoSafeFactory, deployValidator, fetchAlgoSafeSignerGroupDetail, GT_CUSTODIAN, GT_STANDARD, PRIV_ALL } from 'algo-safe'
+import { ACT_ALL, ACT_PAY, ADM_SET_ACTIVE, ADM_SET_GUARD, AlgoSafeFactory, deployValidator, fetchAlgoSafeSignerGroupDetail, GT_CUSTODIAN, GT_STANDARD, PRIV_ALL } from 'algo-safe'
 import algosdk from 'algosdk'
 import { adminChangeArgs } from '../src/services/adminChange'
 import { approveLiveProposal, executeLiveProposal } from '../src/services/algoSafeProposals'
-import { fetchCloneComparison, fetchCooldownEndRound, fetchSafeRekeyedAddresses, proposeGuardCopy, proposeMigrationRekey, proposeRekeyedAddressChange, upgradeSafeToLatest } from '../src/services/algoSafeMigration'
+import { fetchCooldownEndRound, fetchSafeRekeyedAddresses, fetchUpgradeGaps, proposeMigrationRekey, proposeRekeyedAddressChange, upgradeSafeToLatest } from '../src/services/algoSafeMigration'
 import type { Safe } from '../src/services/types'
 
 // Full safe-upgrade e2e against AlgoKit LocalNet (`algokit localnet start`):
@@ -102,25 +102,28 @@ test.describe('Safe upgrade (LocalNet)', () => {
       suppressLog: true,
     })
 
-    await oldSafeClient.send.bootstrapGroup({
-      args: {
-        seed: {
-          name: 'Protocol',
-          threshold: 1n,
-          adminPrivileges: 0n,
-          allowedActions: ACT_PAY,
-          limitAssetId: 0n,
-          dailyLimit: 0n,
-          monthlyLimit: 0n,
-          cooldownRounds: 0n,
-          groupType: GT_CUSTODIAN,
+    // Group 2 gets disabled below, so custodian group 3 becomes group 2 on the new safe.
+    for (const name of ['Retired', 'Protocol']) {
+      await oldSafeClient.send.bootstrapGroup({
+        args: {
+          seed: {
+            name,
+            threshold: 1n,
+            adminPrivileges: 0n,
+            allowedActions: ACT_PAY,
+            limitAssetId: 0n,
+            dailyLimit: 0n,
+            monthlyLimit: 0n,
+            cooldownRounds: 0n,
+            groupType: GT_CUSTODIAN,
+          },
+          members: [[adminOne.addr.toString(), 1n, 'custodian']],
+          ensureBudgetValue: 0n,
         },
-        members: [[adminOne.addr.toString(), 1n, 'protocol']],
-        ensureBudgetValue: 0n,
-      },
-      populateAppCallResources: true,
-      suppressLog: true,
-    })
+        populateAppCallResources: true,
+        suppressLog: true,
+      })
+    }
 
     // Four external addresses: with the safe itself, the largest batch one execution can carry.
     const externals = Array.from({ length: 4 }, () => algosdk.generateAccount())
@@ -169,14 +172,24 @@ test.describe('Safe upgrade (LocalNet)', () => {
       expect(registered.includes(external)).toBe(action === 'add')
     }
 
-    const { lastRound } = await algodClient.status().do()
-    const guardChange = { changeType: ADM_SET_GUARD, targetGroupId: 2n, limitAssetId: 0n, guardAmount: 5_000n }
-    const { return: guardProposal } = await oldSafeClient.send.proposeAdminChange({
-      args: adminChangeArgs(1n, guardChange, lastRound + 1000n),
-      suppressLog: true,
+    // --- What the upgrade cannot carry over: group IDs and guards (L-04). ---
+    for (const change of [
+      { changeType: ADM_SET_ACTIVE, targetGroupId: 2n, activeFlag: 0n },
+      { changeType: ADM_SET_GUARD, targetGroupId: 3n, limitAssetId: 0n, guardAmount: 5_000n },
+    ]) {
+      const { lastRound } = await algodClient.status().do()
+      const proposal = await oldSafeClient.send.proposeAdminChange({
+        args: adminChangeArgs(1n, change, lastRound + 1000n),
+        populateAppCallResources: true,
+        suppressLog: true,
+      })
+      await approveLiveProposal(adminTwoContext, proposal.return!.toString())
+      await executeLiveProposal(adminOneContext, proposal.return!.toString())
+    }
+    expect(await fetchUpgradeGaps(adminOneContext)).toEqual({
+      renumbered: [{ name: 'Protocol', oldId: 3n, newId: 2n }],
+      guards: [{ groupName: 'Protocol', groupId: 3n, assetId: 0n, lockedAmount: 5_000n }],
     })
-    await approveLiveProposal(adminTwoContext, guardProposal!.toString())
-    await executeLiveProposal(adminOneContext, guardProposal!.toString())
 
     // --- Step 1: deploy + clone via the frontend migration service. --------
     const upgrade = await upgradeSafeToLatest(adminOneContext)
@@ -184,12 +197,8 @@ test.describe('Safe upgrade (LocalNet)', () => {
     expect(upgrade.config.groups[0].seed.threshold).toBe(2n)
     expect(upgrade.config.groups[0].members).toHaveLength(2)
 
-    // The clone lacks the custodian guard. It must not be copied while the old one can still be used (L-04).
-    const missingGuards = async () => (await fetchCloneComparison(adminOneContext, upgrade.appId)).missingGuards
-    const [guard] = await missingGuards()
-    expect(guard.lockedAmount).toBe(5_000n)
-    const copyGuard = () => proposeGuardCopy(adminOneContext, { newSafeAppId: upgrade.appId, adminGroupId: 1n, guard })
-    await expect(copyGuard()).rejects.toThrow()
+    const custodian = await fetchAlgoSafeSignerGroupDetail(algodClient, { appId: upgrade.appId, address: upgrade.appAddress }, '2')
+    expect(custodian!.group).toMatchObject({ name: 'Protocol', guardCount: 0 })
 
     // --- Step 2: migration rekey — proposed by admin 1, approved by admin 2,
     // then executed once the 2-of-2 threshold is met. ------------------------
@@ -234,13 +243,6 @@ test.describe('Safe upgrade (LocalNet)', () => {
       activeAddress: admin.addr.toString(),
       transactionSigner: algosdk.makeBasicAccountTransactionSigner(admin),
     })
-    // Now the guard can be copied. Asking again returns the same open proposal.
-    const copy = await copyGuard()
-    expect((await copyGuard()).proposalId).toBe(copy.proposalId)
-    await approveLiveProposal(secondContext(adminTwo), copy.proposalId)
-    await executeLiveProposal(secondContext(adminOne), copy.proposalId)
-    expect(await missingGuards()).toEqual([])
-
     const secondUpgrade = await upgradeSafeToLatest(secondContext(adminOne))
     // Five addresses besides the second safe itself, so this takes two proposals.
     for (const isFinal of [false, true]) {

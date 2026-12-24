@@ -3,10 +3,8 @@ import { algo } from '@algorandfoundation/algokit-utils'
 import {
   ADM_ADD_REKEYED_ADDR,
   ADM_REMOVE_REKEYED_ADDR,
-  ADM_SET_GUARD,
   buildAlgoSafeAppClient,
   checkMigrationTarget,
-  compareClonedSafe,
   deployClonedSafe,
   deployValidator,
   resolveValidatorAppId,
@@ -19,12 +17,10 @@ import {
   planMigrationRekey,
   readSignerGroup,
   readSafeMigrationState,
-  type AdminChange,
-  type ClonedSafeComparison,
+  listAssetGuards,
   type MigrationRekeyPlan,
   type RekeyedAddressRecord,
   type SafeCloneConfig,
-  type SafeGuardCloneRecord,
   type SafeMigrationState,
   type SafeVersionStatus,
 } from 'algo-safe'
@@ -57,6 +53,33 @@ export function getSafeUpgradeStatus(context: MigrationContext): Promise<SafeVer
 
 export function fetchSafeRekeyedAddresses(context: MigrationContext): Promise<RekeyedAddressRecord[]> {
   return listRekeyedAddresses(context.algodClient, BigInt(context.safe.appId))
+}
+
+export type UpgradeGaps = {
+  /** Groups that get another ID on the new safe, because an earlier group is disabled or dissolved. */
+  renumbered: { name: string; oldId: bigint; newId: bigint }[]
+  /** Custodian allowances of this safe. The contract cannot seed them on the new one. */
+  guards: { groupName: string; groupId: bigint; assetId: bigint; lockedAmount: bigint }[]
+}
+
+/** What an upgrade of the safe does not carry over, judged by its current state. */
+export async function fetchUpgradeGaps(context: MigrationContext): Promise<UpgradeGaps> {
+  const { algodClient, safe } = context
+  const appId = BigInt(safe.appId)
+  const [{ groups }, guards] = await Promise.all([
+    fetchSafeCloneConfig(algodClient, { appId, address: safe.address }),
+    listAssetGuards(algodClient, appId),
+  ])
+  return {
+    // The clone numbers its groups 1, 2, 3 in list order.
+    renumbered: groups
+      .map(({ seed, sourceGroupId }, index) => ({ name: seed.name, oldId: sourceGroupId, newId: BigInt(index + 1) }))
+      .filter(({ oldId, newId }) => oldId !== newId),
+    guards: guards.flatMap(({ custodianGroupId, assetId, lockedAmount }) => {
+      const group = groups.find(({ sourceGroupId }) => sourceGroupId === custodianGroupId)
+      return group ? [{ groupName: group.seed.name, groupId: custodianGroupId, assetId, lockedAmount }] : []
+    }),
+  }
 }
 
 /**
@@ -114,55 +137,6 @@ export type AdminProposalResult = {
  * applies once the group's threshold approves and someone executes it.
  */
 export async function proposeRekeyedAddressChange(context: MigrationContext, params: RekeyedAddressChange): Promise<AdminProposalResult> {
-  return proposeAdminChange(context, params.adminGroupId, {
-    changeType: params.action === 'add' ? ADM_ADD_REKEYED_ADDR : ADM_REMOVE_REKEYED_ADDR,
-    memberAddr: params.address.trim(),
-    memberLabel: params.label?.trim() ?? '',
-  })
-}
-
-/** What the upgrade could not carry over to the new safe: changed group IDs and custodian guards. */
-export function fetchCloneComparison(context: MigrationContext, newSafeAppId: bigint): Promise<ClonedSafeComparison> {
-  return compareClonedSafe(context.algodClient, { appId: BigInt(context.safe.appId), newSafeAppId })
-}
-
-/**
- * Propose one of the old safe's custodian guards on the new safe. `context` and `adminGroupId`
- * are those of the old safe. Works from fresh chain data: the migration must be complete, or the
- * custodian could use its allowance on both safes, and an open proposal for the guard is returned
- * instead of making a second one, which would refill the allowance.
- */
-export async function proposeGuardCopy(
-  context: MigrationContext,
-  params: { newSafeAppId: bigint; adminGroupId: bigint; guard: Pick<SafeGuardCloneRecord, 'newGroupId' | 'assetId'> },
-): Promise<{ proposalId: string }> {
-  const { newSafeAppId, adminGroupId } = params
-  const newSafeAddress = algosdk.getApplicationAddress(newSafeAppId).toString()
-  if ((await fetchMigrationState(context)).custodian !== newSafeAddress) {
-    throw new Error(i18n.t('upgrade:errors.guardBeforeMigration'))
-  }
-
-  const { groups, missingGuards } = await fetchCloneComparison(context, newSafeAppId)
-  const guard = missingGuards.find(({ newGroupId, assetId }) => newGroupId === params.guard.newGroupId && assetId === params.guard.assetId)
-  if (!guard) throw new Error(i18n.t('upgrade:errors.guardExists'))
-  if (guard.openProposal) return { proposalId: guard.openProposal.id.toString() }
-  const adminGroup = groups.find(({ sourceGroupId }) => sourceGroupId === adminGroupId)
-  if (!adminGroup) throw new Error(i18n.t('upgrade:errors.adminGroupMissing'))
-
-  const newSafe = { ...context.safe, appId: Number(newSafeAppId), address: newSafeAddress }
-  return proposeAdminChange({ ...context, safe: newSafe }, adminGroup.newGroupId, {
-    changeType: ADM_SET_GUARD,
-    targetGroupId: guard.newGroupId,
-    limitAssetId: guard.assetId,
-    guardAmount: guard.lockedAmount,
-  })
-}
-
-async function proposeAdminChange(
-  context: MigrationContext,
-  adminGroupId: bigint,
-  change: Partial<AdminChange> & Pick<AdminChange, 'changeType'>,
-): Promise<AdminProposalResult> {
   assertWalletContext(context)
 
   const senderAddress = algosdk.Address.fromString(context.activeAddress!)
@@ -177,9 +151,14 @@ async function proposeAdminChange(
 
   const status = await context.algodClient.status().do()
   const expiryRound = BigInt(status.lastRound ?? 0) + DEFAULT_EXPIRY_ROUNDS
+  const change = {
+    changeType: params.action === 'add' ? ADM_ADD_REKEYED_ADDR : ADM_REMOVE_REKEYED_ADDR,
+    memberAddr: params.address.trim(),
+    memberLabel: params.label?.trim() ?? '',
+  }
 
   const result = await appClient.send.proposeAdminChange({
-    args: adminChangeArgs(adminGroupId, change, expiryRound),
+    args: adminChangeArgs(params.adminGroupId, change, expiryRound),
     maxFee: PROPOSAL_MAX_FEE,
     coverAppCallInnerTransactionFees: true,
     populateAppCallResources: true,

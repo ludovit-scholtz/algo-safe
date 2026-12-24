@@ -1,12 +1,12 @@
 import { AlgorandClient, microAlgo } from '@algorandfoundation/algokit-utils'
 import algosdk, { type TransactionSigner } from 'algosdk'
-import { buildAlgoSafeAppClient, listAssetGuards, readMember, readProposal, readSafeConfig, readSignerGroup, type AlgoSafeOnChainRef } from './on-chain'
+import { buildAlgoSafeAppClient, listAssetGuards, readMember, readSafeConfig, readSignerGroup, type AlgoSafeOnChainRef } from './on-chain'
 import { resolveValidatorAppId } from './validator'
 import { AlgoSafeFactory } from './latest-client'
 import { LATEST_CONTRACT_HASH } from './get-client'
 import { getAlgoSafeContractVersion, isOlderContractVersion, MODERN_ABI_CONTRACT_HASHES } from './version'
 import { createRekeySafeTxn, toSafeTxnGroup, ZERO_ADDR, type SafeTxnTuple } from './safe-tx'
-import { ACT_PAY, ACT_AXFER, ADM_SET_GUARD, GT_CUSTODIAN } from './constants'
+import { ACT_PAY, ACT_AXFER, GT_CUSTODIAN } from './constants'
 
 // ---------------------------------------------------------------------------
 // Safe migration / upgrade helpers.
@@ -26,10 +26,6 @@ import { ACT_PAY, ACT_AXFER, ADM_SET_GUARD, GT_CUSTODIAN } from './constants'
 // ---------------------------------------------------------------------------
 
 const REKEYED_BOX_PREFIX = 'r'.charCodeAt(0)
-const ADMIN_PAYLOAD_BOX_PREFIX = new TextEncoder().encode('dp')
-// Proposal statuses: 1 active, 2 ready, 3 executed, 4 cancelled.
-const STATUS_READY = 2n
-const STATUS_EXECUTED = 3n
 const MEMBER_BOX_PREFIX = 'm'.charCodeAt(0)
 const BOX_PAGE_SIZE = 10_000
 // ARC4 encoding of the RekeyedAddress struct: (label, addedRound).
@@ -66,20 +62,10 @@ export type SafeGroupCloneRecord = {
   members: SafeMemberSeedRecord[]
 }
 
-/** A custodian allowance of the source safe, with the group ID its custodian gets on the clone. */
-export type SafeGuardCloneRecord = {
-  sourceGroupId: bigint
-  newGroupId: bigint
-  groupName: string
-  assetId: bigint
-  lockedAmount: bigint
-}
-
 export type SafeCloneConfig = {
   name: string
   groups: SafeGroupCloneRecord[]
   rekeyedAddresses: RekeyedAddressRecord[]
-  guards: SafeGuardCloneRecord[]
 }
 
 export type SafeVersionStatus = {
@@ -94,10 +80,6 @@ function readUint64BigEndian(bytes: Uint8Array) {
     value = (value << 8n) | BigInt(byte)
   }
   return value
-}
-
-function safeRef(appId: bigint | number): AlgoSafeOnChainRef & { appId: bigint } {
-  return { appId: BigInt(appId), address: algosdk.getApplicationAddress(BigInt(appId)).toString() }
 }
 
 async function listBoxNames(algodClient: algosdk.Algodv2, appId: bigint | number) {
@@ -166,8 +148,7 @@ export async function listRekeyedAddresses(
  * privileges, and members), and the rekeyed-address registry plus the source
  * safe's own address, which the successor will control after the migration.
  * Usage counters, pending proposals, and inactive groups are intentionally not
- * cloned. Custodian guards are listed, but the contract cannot seed them: set
- * them on the new safe by proposal, see `compareClonedSafe`.
+ * cloned.
  */
 export async function fetchSafeCloneConfig(
   algodClient: algosdk.Algodv2,
@@ -258,22 +239,7 @@ export async function fetchSafeCloneConfig(
   if (!rekeyedAddresses.some((record) => record.address === sourceAddress)) {
     rekeyedAddresses.push({ address: sourceAddress, label: `previous safe ${safe.appId}`, addedRound: 0n })
   }
-
-  const guards = (await listAssetGuards(algodClient, safe.appId)).flatMap((guard) => {
-    const index = groups.findIndex((group) => group.sourceGroupId === guard.custodianGroupId)
-    if (index === -1) return []
-    const { assetId, lockedAmount } = guard
-    return [
-      {
-        sourceGroupId: guard.custodianGroupId,
-        newGroupId: BigInt(index + 1),
-        groupName: groups[index].seed.name,
-        assetId,
-        lockedAmount,
-      },
-    ]
-  })
-  return { name, groups, rekeyedAddresses, guards }
+  return { name, groups, rekeyedAddresses }
 }
 
 export type DeployClonedSafeParams = {
@@ -512,117 +478,6 @@ export type MigrationTargetProblem =
   | 'groups-differ'
   | 'guards-differ'
 
-/** Everything that decides who can do what, in a form that can be compared. */
-function describeGroups({ groups }: SafeCloneConfig): string {
-  return JSON.stringify(groups.map(({ seed, members }) => [...Object.values(seed).map(String), ...members.map((member) => member.addr)]))
-}
-
-export type ClonedSafeComparison = {
-  /** Every cloned group with its ID on both safes. The IDs differ after a disabled or dissolved group. */
-  groups: { name: string; sourceGroupId: bigint; newGroupId: bigint }[]
-  /**
-   * Names of the source's groups that have no counterpart on the new safe, for example because
-   * they were dissolved there, or that share their name, so that the counterpart is uncertain.
-   */
-  unmatchedGroups: string[]
-  /**
-   * Allowances the new safe has no guard for. Until an admin sets them, those
-   * custodians cannot move the asset. A guard that exists with a lower amount is
-   * left out: it may simply have been used. So is one that an executed proposal set
-   * on the new safe and that was removed again, unless that proposal was pruned.
-   * `openProposal` is a pending proposal on the new safe for the same guard, which
-   * may set another amount. Do not add a second one: it would refill the guard.
-   */
-  missingGuards: (SafeGuardCloneRecord & { openProposal?: { id: bigint; amount: bigint } })[]
-}
-
-/**
- * List what an upgrade could not carry over: changed group IDs, which agents and
- * protocols have to be told about, and missing custodian guards. Groups are
- * matched by name and type, so most changes made on the new safe since the upgrade
- * do not matter. This is not a security check; see `checkMigrationTarget`.
- *
- * Copy a guard only after the migration. Until then the custodian can still use
- * its allowance on the source safe, and a copy made earlier would give it back.
- */
-export async function compareClonedSafe(
-  algodClient: algosdk.Algodv2,
-  params: { appId: bigint | number; newSafeAppId: bigint | number },
-): Promise<ClonedSafeComparison> {
-  const newRef = safeRef(params.newSafeAppId)
-  const newClient = await buildAlgoSafeAppClient(algodClient, newRef)
-  const [source, { nextGroupId }, newGuards] = await Promise.all([
-    fetchSafeCloneConfig(algodClient, safeRef(params.appId)),
-    readSafeConfig(newClient),
-    listAssetGuards(algodClient, newRef.appId),
-  ])
-  const newGroups = (
-    await Promise.all(
-      Array.from({ length: Number(nextGroupId - 1n) }, async (_value, index) => {
-        const id = BigInt(index + 1)
-        const group = await readSignerGroup(newClient, id)
-        return group && { id, name: String(group.name), groupType: BigInt(group.groupType ?? 0n) }
-      }),
-    )
-  ).filter((group) => group !== undefined)
-
-  // A guard offered for the wrong custodian would give its funds away, so never guess between namesakes.
-  const newIds = source.groups.map(({ seed }) => {
-    const isNamesake = (group: { name: string; groupType: bigint }) => group.name === seed.name && group.groupType === seed.groupType
-    const candidates = newGroups.filter(isNamesake)
-    const isUnique = candidates.length === 1 && source.groups.filter((group) => isNamesake(group.seed)).length === 1
-    return isUnique ? candidates[0].id : undefined
-  })
-
-  const missing = source.guards.flatMap((guard) => {
-    const newGroupId = newIds[Number(guard.newGroupId) - 1]
-    if (newGroupId === undefined) return []
-    const exists = newGuards.some((entry) => entry.custodianGroupId === newGroupId && entry.assetId === guard.assetId)
-    return exists ? [] : [{ ...guard, newGroupId }]
-  })
-  const proposals = missing.length > 0 ? await listGuardProposals(algodClient, newClient, newRef.appId) : []
-  return {
-    groups: source.groups.flatMap(({ seed, sourceGroupId }, index) => {
-      const newGroupId = newIds[index]
-      return newGroupId === undefined ? [] : [{ name: seed.name, sourceGroupId, newGroupId }]
-    }),
-    unmatchedGroups: source.groups.filter((_group, index) => newIds[index] === undefined).map(({ seed }) => seed.name),
-    missingGuards: missing.flatMap((guard) => {
-      const own = proposals.filter((entry) => entry.groupId === guard.newGroupId && entry.assetId === guard.assetId)
-      if (own.some((entry) => entry.executed)) return []
-      return [{ ...guard, ...(own[0] && { openProposal: { id: own[0].proposalId, amount: own[0].amount } }) }]
-    }),
-  }
-}
-
-/** `ADM_SET_GUARD` proposals that were executed or still can be. */
-async function listGuardProposals(
-  algodClient: algosdk.Algodv2,
-  client: Awaited<ReturnType<typeof buildAlgoSafeAppClient>>,
-  appId: bigint,
-): Promise<{ proposalId: bigint; groupId: bigint; assetId: bigint; amount: bigint; executed: boolean }[]> {
-  const [names, { lastRound }] = await Promise.all([listBoxNames(algodClient, appId), algodClient.status().do()])
-  const proposalIds = names
-    .filter((name) => name.length === 10 && name[0] === ADMIN_PAYLOAD_BOX_PREFIX[0] && name[1] === ADMIN_PAYLOAD_BOX_PREFIX[1])
-    .map((name) => readUint64BigEndian(name.slice(2)))
-  const found = await Promise.all(
-    proposalIds.map(async (proposalId) => {
-      const change = await client.state.box.adminPayloads.value(proposalId)
-      if (!change || change.changeType !== ADM_SET_GUARD) return []
-      const proposal = await readProposal(client, proposalId)
-      if (!proposal) return []
-      const { targetGroupId: groupId, limitAssetId: assetId, guardAmount: amount } = change
-      if (proposal.status === STATUS_EXECUTED) return [{ proposalId, groupId, assetId, amount, executed: true }]
-      if (proposal.status > STATUS_READY || proposal.expiryRound < lastRound) return []
-      // Removing a member or disabling the group strands its proposals for good.
-      const group = await readSignerGroup(client, proposal.groupId)
-      if (group?.membershipEpoch !== proposal.epochAtCreation) return []
-      return [{ proposalId, groupId, assetId, amount, executed: false }]
-    }),
-  )
-  return found.flat()
-}
-
 /**
  * Check that a safe can take over from another one. It must run a known contract
  * version no older than the source, have finished seeding, still control its own
@@ -647,25 +502,30 @@ export async function checkMigrationTarget(
     return 'outdated'
   }
 
-  const oldRef = safeRef(params.appId)
-  const newRef = safeRef(params.newSafeAppId)
+  const refOf = (appId: bigint | number) => ({
+    appId: BigInt(appId),
+    address: algosdk.getApplicationAddress(BigInt(appId)).toString(),
+  })
+  const oldRef = refOf(params.appId)
+  const newRef = refOf(params.newSafeAppId)
   const newConfig = await readSafeConfig(await buildAlgoSafeAppClient(algodClient, newRef))
   if (!newConfig.bootstrapped) return 'not-finalized'
   if ((await readAuthAddress(algodClient, newRef.address)) !== newRef.address) return 'already-migrated'
 
-  const [oldClone, newClone, newGuards] = await Promise.all([
+  const [oldClone, newClone, oldGuards, newGuards] = await Promise.all([
     fetchSafeCloneConfig(algodClient, oldRef),
     fetchSafeCloneConfig(algodClient, newRef),
+    listAssetGuards(algodClient, oldRef.appId),
     listAssetGuards(algodClient, newRef.appId),
   ])
-  if (describeGroups(oldClone) !== describeGroups(newClone)) return 'groups-differ'
+  const describe = ({ groups }: SafeCloneConfig) =>
+    JSON.stringify(groups.map(({ seed, members }) => [...Object.values(seed).map(String), ...members.map((member) => member.addr)]))
+  if (describe(oldClone) !== describe(newClone)) return 'groups-differ'
 
   const exceedsSource = newGuards.some((guard) => {
-    const source = oldClone.guards.find(
-      (entry) =>
-        newClone.groups[Number(entry.newGroupId) - 1].sourceGroupId === guard.custodianGroupId &&
-        entry.assetId === guard.assetId,
-    )
+    const index = newClone.groups.findIndex((group) => group.sourceGroupId === guard.custodianGroupId)
+    const sourceGroupId = oldClone.groups[index]?.sourceGroupId
+    const source = oldGuards.find((entry) => entry.custodianGroupId === sourceGroupId && entry.assetId === guard.assetId)
     return !source || guard.lockedAmount > source.lockedAmount
   })
   return exceedsSource ? 'guards-differ' : undefined

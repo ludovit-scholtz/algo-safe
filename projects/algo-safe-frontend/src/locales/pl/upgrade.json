@@ -19,12 +19,7 @@
     "guardsDiffer": "Nowy sejf ma limity powiernika, których ten sejf nie ma. Najpierw je obniż lub usuń.",
     "targetOutdated": "Tamten sejf działa na starszej wersji kontraktu niż ten.",
     "migrationStarted": "Migracja tego sejfu już się rozpoczęła. Kontynuuj z tamtym nowym sejfem zamiast wdrażać kolejny.",
-    "guardProposalFailed": "Nie udało się zaproponować limitu w nowym sejfie.",
-    "comparisonFailed": "Nie udało się porównać nowego sejfu z tym.",
-    "guardBeforeMigration": "Limity można skopiować dopiero po zakończeniu migracji.",
-    "guardExists": "Nowy sejf ma już ten limit.",
-    "adminGroupMissing": "Wybranej grupy administratorów nie znaleziono w nowym sejfie.",
-    "notSuccessor": "Ten sejf jest kontrolowany przez inny sejf niż podany."
+    "gapsFailed": "Nie udało się sprawdzić, które numery grup i limity zmieni aktualizacja."
   },
   "version": {
     "title": "Wersja kontraktu",
@@ -61,8 +56,7 @@
     "migrated": "Ten sejf został zmigrowany. Teraz kontroluje go:",
     "changeTarget": "Użyj innego nowego sejfu",
     "started": "Migracja już się rozpoczęła: te adresy kontroluje inne konto. Aby kontynuować, podaj powyżej App ID nowego sejfu. Jeśli zwolniono je celowo, najpierw usuń je z rejestru.",
-    "cooldownHint": "Okres oczekiwania tej grupy blokuje wykonanie do rundy {{round}}. Propozycja pozostanie ważna także później.",
-    "successorHint": "Podaj App ID nowego sejfu, aby zobaczyć, co trzeba tam jeszcze skonfigurować."
+    "cooldownHint": "Okres oczekiwania tej grupy blokuje wykonanie do rundy {{round}}. Propozycja pozostanie ważna także później."
   },
   "registry": {
     "title": "Adresy z rekey",
@@ -85,14 +79,9 @@
   "service": {
     "connectWallet": "Przed uruchomieniem akcji migracji sejfu połącz portfel."
   },
-  "clone": {
-    "renumbered": "Niektóre grupy mają w nowym sejfie nowy numer. Zaktualizuj agentów i protokoły używające starego:",
-    "missingGuards": "Tych limitów powiernika nie ma w nowym sejfie, więc powiernicy nie mogą tam jeszcze przenosić tych aktywów. Mogły też zostać tam usunięte celowo.",
-    "guard": "{{group}}: {{amount}} jednostek bazowych {{asset}}",
-    "proposeGuard": "Zaproponuj w nowym sejfie",
-    "openProposal": "Otwórz propozycję ({{amount}} jednostek bazowych)",
-    "proposeEach": "Zaproponuj każdy z nich w nowym sejfie:",
-    "afterMigration": "Po zakończeniu migracji będzie można je tutaj zaproponować:",
-    "unmatched": "Tych grup nie udało się dopasować do grup w nowym sejfie, więc sprawdź tam ich ustawienia i limity: {{groups}}"
+  "gaps": {
+    "renumbered": "Niektóre grupy otrzymają w nowym sejfie nowy numer. Zaktualizuj agentów i protokoły używające starego:",
+    "guards": "Aktualizacja nie kopiuje limitów powierników. Dopóki administratorzy nowego sejfu nie ustawią ich tam na stronie grupy, powiernicy nie mogą przenosić tych aktywów. Ustaw je po migracji. Obecnie w tym sejfie pozostało:",
+    "guard": "{{group}}: {{amount}} jednostek bazowych {{asset}}"
   }
 }

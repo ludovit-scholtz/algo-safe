@@ -19,12 +19,7 @@
     "guardsDiffer": "La nueva caja fuerte tiene límites de custodio que esta no tiene. Redúzcalos o elimínelos primero.",
     "targetOutdated": "Esa caja fuerte usa una versión del contrato más antigua que esta.",
     "migrationStarted": "Ya se inició una migración de esta caja fuerte. Continúe con esa nueva caja fuerte en lugar de desplegar otra.",
-    "guardProposalFailed": "No se pudo proponer el límite en la nueva caja fuerte.",
-    "comparisonFailed": "No se pudo comparar la nueva caja fuerte con esta.",
-    "guardBeforeMigration": "Los límites solo se pueden copiar cuando la migración haya terminado.",
-    "guardExists": "La nueva caja fuerte ya tiene este límite.",
-    "adminGroupMissing": "El grupo de administración seleccionado no se encontró en la nueva caja fuerte.",
-    "notSuccessor": "Esta caja fuerte está controlada por otra distinta de la que ha introducido."
+    "gapsFailed": "No se pudo comprobar qué números de grupo y límites cambia una actualización."
   },
   "version": {
     "title": "Versión del contrato",
@@ -61,8 +56,7 @@
     "migrated": "Esta caja fuerte se ha migrado. Ahora la controla:",
     "changeTarget": "Usar otra caja fuerte nueva",
     "started": "Ya se inició una migración: otra cuenta controla estas direcciones. Introduzca arriba el App ID de la nueva caja fuerte para continuar. Si se liberaron a propósito, elimínelas primero del registro.",
-    "cooldownHint": "El período de espera de este grupo impide la ejecución hasta la ronda {{round}}. La propuesta seguirá siendo válida después.",
-    "successorHint": "Introduzca el App ID de la nueva caja fuerte para ver qué falta por configurar allí."
+    "cooldownHint": "El período de espera de este grupo impide la ejecución hasta la ronda {{round}}. La propuesta seguirá siendo válida después."
   },
   "registry": {
     "title": "Direcciones con rekey",
@@ -85,14 +79,9 @@
   "service": {
     "connectWallet": "Conecte una wallet antes de ejecutar acciones de migración de la caja fuerte."
   },
-  "clone": {
-    "renumbered": "Algunos grupos tienen un número nuevo en la nueva caja fuerte. Actualice los agentes y protocolos que usan el anterior:",
-    "missingGuards": "Estos límites de custodio no están en la nueva caja fuerte, por lo que los custodios aún no pueden mover allí estos activos. También es posible que se hayan eliminado allí a propósito.",
-    "guard": "{{group}}: {{amount}} unidades base de {{asset}}",
-    "proposeGuard": "Proponer en la nueva caja fuerte",
-    "openProposal": "Abrir propuesta ({{amount}} unidades base)",
-    "proposeEach": "Proponga cada uno en la nueva caja fuerte:",
-    "afterMigration": "Podrá proponerlos aquí cuando la migración haya terminado:",
-    "unmatched": "No se pudo encontrar el equivalente de estos grupos en la nueva caja fuerte; revise allí su configuración y sus límites: {{groups}}"
+  "gaps": {
+    "renumbered": "Algunos grupos reciben un número nuevo en la nueva caja fuerte. Actualice los agentes y protocolos que usan el anterior:",
+    "guards": "Una actualización no copia los límites de los custodios. Hasta que los administradores de la nueva caja fuerte los establezcan allí, en la página del grupo, los custodios no podrán mover estos activos. Establézcalos después de la migración. Lo que queda ahora en esta caja fuerte:",
+    "guard": "{{group}}: {{amount}} unidades base de {{asset}}"
   }
 }

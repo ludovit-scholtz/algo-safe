@@ -19,12 +19,7 @@
     "guardsDiffer": "Nový trezor má limity správcu, ktoré tento trezor nemá. Najprv ich znížte alebo odstráňte.",
     "targetOutdated": "Tamten trezor používa staršiu verziu kontraktu ako tento.",
     "migrationStarted": "Migrácia tohto trezora sa už začala. Pokračujte s tamtým novým trezorom namiesto nasadenia ďalšieho.",
-    "guardProposalFailed": "Limit sa v novom trezore nepodarilo navrhnúť.",
-    "comparisonFailed": "Nový trezor sa nepodarilo porovnať s týmto.",
-    "guardBeforeMigration": "Limity sa dajú skopírovať až po dokončení migrácie.",
-    "guardExists": "Nový trezor už tento limit má.",
-    "adminGroupMissing": "Vybraná správcovská skupina sa v novom trezore nenašla.",
-    "notSuccessor": "Tento trezor ovláda iný trezor, než ste zadali."
+    "gapsFailed": "Nepodarilo sa zistiť, ktoré čísla skupín a limity aktualizácia zmení."
   },
   "version": {
     "title": "Verzia kontraktu",
@@ -61,8 +56,7 @@
     "migrated": "Tento trezor bol migrovaný. Teraz ho ovláda:",
     "changeTarget": "Použiť iný nový trezor",
     "started": "Migrácia sa už začala: tieto adresy ovláda iný účet. Ak chcete pokračovať, zadajte vyššie App ID nového trezora. Ak boli uvoľnené zámerne, najprv ich odstráňte z registra.",
-    "cooldownHint": "Čakacia lehota tejto skupiny blokuje vykonanie do kola {{round}}. Návrh zostane platný aj potom.",
-    "successorHint": "Zadajte App ID nového trezora, aby ste videli, čo tam ešte treba nastaviť."
+    "cooldownHint": "Čakacia lehota tejto skupiny blokuje vykonanie do kola {{round}}. Návrh zostane platný aj potom."
   },
   "registry": {
     "title": "Adresy s rekey",
@@ -85,14 +79,9 @@
   "service": {
     "connectWallet": "Pred spustením migračných akcií trezora pripojte peňaženku."
   },
-  "clone": {
-    "renumbered": "Niektoré skupiny majú v novom trezore nové číslo. Aktualizujte agentov a protokoly, ktoré používajú staré:",
-    "missingGuards": "Tieto limity správcu v novom trezore chýbajú, takže správcovia tam tieto aktíva zatiaľ nemôžu presúvať. Možno ich tam niekto odstránil zámerne.",
-    "guard": "{{group}}: {{amount}} základných jednotiek {{asset}}",
-    "proposeGuard": "Navrhnúť v novom trezore",
-    "openProposal": "Otvoriť návrh ({{amount}} základných jednotiek)",
-    "proposeEach": "Navrhnite každý z nich v novom trezore:",
-    "afterMigration": "Po dokončení migrácie ich môžete navrhnúť tu:",
-    "unmatched": "Tieto skupiny sa nepodarilo priradiť ku skupinám v novom trezore, preto tam skontrolujte ich nastavenia a limity: {{groups}}"
+  "gaps": {
+    "renumbered": "Niektoré skupiny dostanú v novom trezore nové číslo. Aktualizujte agentov a protokoly, ktoré používajú staré:",
+    "guards": "Aktualizácia nekopíruje limity správcov. Kým ich správcovia nového trezora nenastavia na stránke skupiny, títo správcovia aktív nemôžu tieto aktíva presúvať. Nastavte ich po migrácii. V tomto trezore teraz zostáva:",
+    "guard": "{{group}}: {{amount}} základných jednotiek {{asset}}"
   }
 }
