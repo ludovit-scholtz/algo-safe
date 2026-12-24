@@ -4,8 +4,9 @@
 
 **Maintained by**: every audit performed per `AI-AUDIT-INSTRUCTIONS.md` MUST review and update this file — see that document's "Risk Registry Maintenance" section for the required process.
 
-**Last updated**: 2026-10-15 (Claude Fable 5.1 audit of commit `a651740`; remediated same day as contract **v3.4.0**, pending merge)
-**Reviewed against**: commit `a6517400676778bc6a760986e96cc2bf9015ee8c`, contract **v3.3.0** (committed; approval hash `b096f50b39dff57a9df61e36a9a74a35e9f892854495f4c5efc42e5d8822bf35`, 7,166/8,192 bytes, CI size gate green, one new `clients/b096f50b…/` folder). 133/133 tests pass on LocalNet across 6 files. See [2026-10-15 audit](./2026-10-15-audit-report-ai-claude-fable-5-1.md).
+**Last updated**: 2026-12-24 (remediation of the 2026-12-23 audit)
+**Reviewed against**: commit `79db55d233f73669a54174eaa0fb1ee2bd1934db`, contract **v3.4.0** (committed; approval hash `5b99b7491bc8448245d5eb83f1f80558c3b20141dcad958f87f2819441af526e`, 7,171/8,192 bytes, CI size gate green). 138/138 tests pass on LocalNet across 6 files. See [2026-12-23 audit](./2026-12-23-audit-report-ai-claude-opus-5-6.md).
+**Current contract**: **v3.7.0** (approval hash `bc204fa9250243b996cf08373335d1f8976563347fa94cc821069ba7966c9e11`, 7,222 bytes, CI size gate green). 148/148 tests pass on LocalNet. The changes since v3.4.0 were reviewed in their pull requests, not in a new audit.
 
 ---
 
@@ -36,7 +37,7 @@ Probabilities are independent per-risk estimates (not mutually exclusive outcome
 | R-06 | `activePrivGroupCount` desync via bootstrap-path mixing | State Machine | Medium | **<1%** | Low | **Mitigated** ([M-03]) |
 | R-07 | No functional emergency-pause capability | Availability/Governance | Medium | **3%** | Low | **Mitigated** ([M-01]) |
 | R-08 | Aggregate multi-chunk transaction count exceeds AVM group-size limit | Availability | Medium | **<1%** | Low | **Mitigated** ([M-02]) |
-| R-09 | Spending-limit bypass via close-out sweep miscounting | Economic | High | **<1%** | Low | Mitigated |
+| R-09 | Spending-limit bypass via close-out sweep miscounting | Economic | High | **<1%** | Low | **Mitigated** — inflow variant closed in v3.5.0 ([H-01 2026-12-23](./2026-12-23-audit-report-ai-claude-opus-5-6.md)) |
 | R-10 | Spending-limit bypass via multi-proposal/period-boundary timing | Economic | Medium | **5%** | Medium | Partially Mitigated |
 | R-11 | Double-execution / replay of an executed proposal | State Machine | Critical | **<1%** | Low | Mitigated |
 | R-12 | Box-key collision (proposal/payload/member/approval) | State Machine | Critical | **<1%** | Low | Mitigated |
@@ -47,13 +48,13 @@ Probabilities are independent per-risk estimates (not mutually exclusive outcome
 | R-17 | Rekey action misused to hand safe control to an unintended address | Governance | Critical | **6%** | High | Partially Mitigated |
 | R-18 | `ACT_APPL` grant enables unreviewed arbitrary external contract call | Governance | High | **10%** | Medium | Monitoring ([I-02]) |
 | R-19 | Migration to a compromised or buggy successor contract version | Upgrade/Migration | Critical | **5%** | High | Partially Mitigated |
-| R-20 | Incomplete migration leaves dual-custody exposure window | Upgrade/Migration | Medium | **8%** | Medium | Monitoring |
+| R-20 | Incomplete migration leaves dual-custody exposure window | Upgrade/Migration | Medium | **8%** | Medium | **Partially Mitigated** (see R-56, R-57) |
 | R-21 | ABI/constant drift between contract and off-chain library | Integration/Client | High | **4%** | Medium | Mitigated (verify per release) |
 | R-22 | Frontend misrepresents proposal content before signing | Integration/Client | High | **15%** | High | Open (frontend, out of contract scope) |
 | R-23 | Client fails to detect deployed contract version, uses wrong ABI | Integration/Client | Medium | **5%** | Low | Mitigated |
 | R-24 | Box MBR under-funding causes inconsistent partial state | Availability | Medium | **6%** | Low | Mitigated (atomic failure) |
-| R-25 | Approval-program size exceeds 8,192-byte ceiling in a future change | Availability | Medium | **15%** | Low | **Mitigated** — v3.0.0 size-reduction pass + CI size gate at 7,800 bytes ([C-01]); v3.3.0 at 7,166/8,192 (1,026 bytes free) |
-| R-26 | Algorand consensus parameter changes invalidate hard-coded resource limits | Protocol/AVM | Medium | **15%** | Medium | Monitoring |
+| R-25 | Approval-program size exceeds 8,192-byte ceiling in a future change | Availability | Medium | **15%** | Low | **Mitigated** — v3.0.0 size-reduction pass + CI size gate at 7,800 bytes ([C-01]); v3.4.0 at 7,171/8,192 (1,021 bytes free) |
+| R-26 | Algorand consensus parameter changes invalidate hard-coded resource limits | Protocol/AVM | Medium | **25%** | Medium | Monitoring — account limit raised to 8 in v3.7.0 ([I-01 2026-12-23](./2026-12-23-audit-report-ai-claude-opus-5-6.md)) |
 | R-27 | PuyaTs/compiler miscompilation producing incorrect bytecode | Supply Chain | Critical | **2%** | Medium | Accepted (industry-wide) |
 | R-28 | `algosdk`/`algokit-utils` dependency vulnerability | Supply Chain | Medium | **10%** | Low | Monitoring |
 | R-29 | ed25519 signature forgery via classical cryptanalysis | Cryptographic | Critical | **<1%** | Low | Accepted (industry-wide) |
@@ -82,6 +83,12 @@ Probabilities are independent per-risk estimates (not mutually exclusive outcome
 | R-52 | Frontend renders an asset *destroy* (reconfigure with all-zero roles) as "Reconfigure asset" | Integration/Client | Medium | **2%** | Low | **Mitigated** (frontend, v3.4.0 branch) ([L-02 2026-10-15](./2026-10-15-audit-report-ai-claude-fable-5-1.md)) |
 | R-53 | Staged keyreg inner transactions always carry fee 0, so a safe can never become incentive-eligible for staking payouts | Economic | Low | **15%** | Low | Open — product gap ([I-01 2026-10-15](./2026-10-15-audit-report-ai-claude-fable-5-1.md)) |
 | R-54 | Generated artifacts (`arc32`/`arc56`/client) depend on checkout line endings; rebuilds dirty the tree and break "artifacts up to date" checks | Supply Chain | Low | **<1%** | Low | **Closed** — withdrawn: `.gitattributes` already forces LF; the diff came from CRLF text in previously committed descriptions ([I-02 2026-10-15](./2026-10-15-audit-report-ai-claude-fable-5-1.md)) |
+| R-55 | App-call inflow plus close-out in one proposal bypasses spending limits (`ACT_APPL` + `ACT_AXFER`/`ACT_PAY` groups) | Economic | High | **<1%** | Low | **Mitigated** (v3.5.0) ([H-01 2026-12-23](./2026-12-23-audit-report-ai-claude-opus-5-6.md)) |
+| R-56 | A second upgrade leaves the original treasury address rekeyed to a safe that can no longer act (frozen, recoverable) | Upgrade/Migration | Medium | **2%** | Low | **Mitigated** off-chain; safes already upgraded once must still register the first address ([M-01 2026-12-23](./2026-12-23-audit-report-ai-claude-opus-5-6.md)) |
+| R-57 | Frontend registry form cannot add or remove rekeyed addresses on v2.0.0+ safes | Integration/Client | Low | **<1%** | Low | **Mitigated** ([L-01 2026-12-23](./2026-12-23-audit-report-ai-claude-opus-5-6.md)) |
+| R-58 | Reactivating a group revives its old approved proposals | State Machine | Low | **<1%** | Low | **Mitigated** (v3.6.0/v3.6.1) ([L-02 2026-12-23](./2026-12-23-audit-report-ai-claude-opus-5-6.md)) |
+| R-59 | x402 client only supports a pre-audit contract version and overpays fees | Integration/Client | Low | **3%** | Low | **Partially Mitigated** — not tested outside LocalNet ([L-03 2026-12-23](./2026-12-23-audit-report-ai-claude-opus-5-6.md)) |
+| R-60 | Upgrade omits custodian asset guards and renumbers groups | Upgrade/Migration | Low | **8%** | Low | **Partially Mitigated** — listed on the upgrade page; guards are still set by hand ([L-04 2026-12-23](./2026-12-23-audit-report-ai-claude-opus-5-6.md)) |
 
 ---
 
@@ -195,11 +202,15 @@ No group retains `PRIV_GROUP`, permanently freezing the non-upgradable contract'
 
 ### R-09 — Spending-Limit Bypass via Close-Out Sweep Miscounting
 
-**Category**: Economic · **Severity**: High · **5-Yr Probability**: <1% · **Residual Risk**: Low · **Status**: Mitigated
+**Category**: Economic · **Severity**: High · **5-Yr Probability**: <1% · **Residual Risk**: Low · **Status**: Mitigated (v3.5.0, see R-55)
 
 A `hasClose`/`hasAssetClose` payment/transfer sweeping the full account balance while only the declared `amount` counts against the daily/monthly limit.
 
 **Why <1%**: independently re-verified in this audit — `_executeTransactionGroup` (contract.algo.ts:915-934) correctly reads live `op.balance`/`op.AssetHolding.assetBalance` for close-outs rather than the declared amount. Residual probability reflects only the general possibility of an undiscovered edge case in this logic, not a known gap.
+
+**2026-12-23 update — re-opened**: the original fix still counts the live balance, but reads it before any inner transaction runs. An app-call inflow earlier in the same proposal is therefore swept without being counted. This also corrects the 2026-07-06 v3 audit's [I-05], which concluded the tally never under-counts. The score mirrors R-55, which carries the reasoning; close both together.
+
+**2026-12-24 update**: closed together with R-55. Safes older than v3.5.0 remain exposed until they are migrated.
 
 ---
 
@@ -293,6 +304,10 @@ A group with `ACT_APPL` can trigger a call into any application ID with the safe
 
 **Mitigation path**: documentation/UX callout per the audit recommendation.
 
+**2026-12-23 update**: raised because `ACT_APPL` combined with a transfer right currently defeats the group's spending limit (R-55). Return to 10% / Medium once R-55 is fixed.
+
+**2026-12-24 update**: back to its earlier score, as R-55 is fixed in v3.5.0.
+
 ---
 
 ### R-19 — Migration to a Compromised or Buggy Successor Contract
@@ -309,13 +324,17 @@ A group with `ACT_APPL` can trigger a call into any application ID with the safe
 
 ### R-20 — Incomplete Migration Leaves Dual-Custody Exposure
 
-**Category**: Upgrade/Migration · **Severity**: Medium · **5-Yr Probability**: 8% · **Residual Risk**: Medium · **Status**: Monitoring
+**Category**: Upgrade/Migration · **Severity**: Medium · **5-Yr Probability**: 8% · **Residual Risk**: Medium · **Status**: Partially Mitigated
 
 Between `finalizeBootstrap` on the new safe and the old safe's rekey proposal actually executing, the old safe remains the sole custodian of all registered addresses (confirmed correct in this audit — the new safe controls nothing until the rekey lands). The risk is procedural: an operator believing migration is "done" after deploying/seeding the new safe, while the old safe (and its original signer set/threshold) remains the actual point of control until the rekey proposal executes.
 
 **Why 8%**: a plausible operational sequencing mistake (declaring migration complete prematurely) rather than a code defect; the underlying mechanics are sound and atomic once the rekey proposal does execute.
 
 **Mitigation path**: `fetchSafeVersionStatus`/UI should clearly distinguish "new safe deployed and seeded" from "migration complete" (rekey executed) states.
+
+**2026-12-23 update**: addresses missing from the registry are left behind by a migration, and the old safe cannot use them after it rekeys itself. The registry form that should prevent this is broken (R-57). The specific repeated-upgrade case is scored separately as R-56.
+
+**2026-12-24 update**: the upgrade page now reads the migration state from the chain, moves long address lists in several proposals with the safe itself last, and warns about unregistered addresses if the network has an indexer. The registry form works again (R-57).
 
 ---
 
@@ -372,17 +391,23 @@ An under-funded safe attempting an operation that needs a new box. Algorand's bo
 
 **2026-10-15 update**: v3.3.0 measures 7,166/8,192 bytes (1,026 bytes to the ceiling, 634 to the gate) — ~200 bytes consumed by v3.1.0–v3.3.0 hardening. The R-49 fix set (drop the cancelled-prune gate, add an expiry cap, prune approval boxes) is net-neutral to slightly negative in size. Unchanged at 15%/Mitigated.
 
+**2026-12-23 update**: v3.4.0 measures 7,171/8,192 bytes (1,021 to the ceiling, 629 to the gate). Consensus v43 also allows more program pages for a surcharge (R-26). Unchanged at 15%/Mitigated.
+
 ---
 
 ### R-26 — Algorand Consensus Parameter Changes Invalidate Hard-Coded Limits
 
-**Category**: Protocol/AVM · **Severity**: Medium · **5-Yr Probability**: 15% · **Residual Risk**: Medium · **Status**: Monitoring
+**Category**: Protocol/AVM · **Severity**: Medium · **5-Yr Probability**: 25% (was 15%) · **Residual Risk**: Medium · **Status**: Monitoring
 
 `MAX_APP_ARGS`, `MAX_APP_TOTAL_ARG_LEN`, `MAX_APP_ACCOUNTS`, `MAX_APP_FOREIGN_APPS/ASSETS`, `MAX_APP_TOTAL_REFS`, and the implicit 16-transaction group-size assumption (M-02/R-08) all hard-code current Algorand consensus parameters. A future consensus upgrade raising (or, less likely, lowering) any of these would not break the contract's safety, but could make it needlessly conservative (raised limits: leaving capability on the table) or, in the lowering direction, could in principle make an already-approved-but-unexecuted proposal's assumptions stale.
 
 **Why 15%**: Algorand has changed these exact parameters before over its history (application resource limits have been raised multiple times since inception), making at least one more such change over 5 years quite plausible; severity is Medium because the contract is non-upgradable, so adapting to a favorable change (e.g. supporting bigger app calls) would require a full migration (R-19/R-20 apply), not because of any safety break.
 
 **Mitigation path**: periodic review of these constants against current consensus parameters, documented as a recurring audit checklist item (already present in `AI-AUDIT-INSTRUCTIONS.md`).
+
+**2026-12-23 update**: consensus v43 is live on MainNet and TestNet. It allows 8 accounts per app call (the contract allows 4), up to 16,384 argument bytes (contract: 2,048) and 7 extra program pages (documented ceiling: 3). All drift so far is in the safe direction. Raised because some safes will probably meet a legitimate app call they cannot make.
+
+**2026-12-24 update**: v3.7.0 allows 8 accounts per app call, as consensus v43 does. Larger app arguments and transaction access lists are still unsupported, and any further change again requires a migration, so the score stays.
 
 ---
 
@@ -405,6 +430,10 @@ A bug in the PuyaTs compiler or the underlying `puya` toolchain producing AVM by
 **Why 10%**: reflects general npm-ecosystem dependency-vulnerability base rates over a 5-year window for actively-used packages; severity capped at Medium (not Critical) because these libraries are client/tooling-side, not part of the on-chain trust boundary — a vulnerability here would most plausibly affect transaction construction/signing tooling rather than the deployed contract's own guarantees.
 
 **Mitigation path**: standard dependency-scanning/update hygiene (Dependabot or equivalent), not specific to Algo Safe.
+
+**2026-12-23 update**: `pnpm audit` reports one high advisory (`decode-uri-component`, denial of service, through wallet connectors), five moderate and one low in the workspace root. None affects keys, signing or on-chain code, so the score is unchanged. Stale x402 lockfiles should be regenerated. See [I-02](./2026-12-23-audit-report-ai-claude-opus-5-6.md).
+
+**2026-12-24 update**: build and test tooling advisories were resolved and the x402 lockfiles refreshed. Three remain: `decode-uri-component` (1 high, 1 moderate; the patched release is ESM-only and WalletConnect v1 cannot load it) and `elliptic` (low; the fixed version is not on npm). Score unchanged.
 
 ---
 
@@ -466,6 +495,10 @@ Operators deploying Algo Safe instances to custody third-party funds (as opposed
 **2026-07-16 same-day remediation**: both wording gaps closed — `CLAUDE.md`/`PRODUCT-DESCRIPTION.md` now say "re-created" (I-02); the custodian opt-in guard precondition (R-42/L-01 fix) and the `FAR_EXPIRY` test-only guidance (R-41/M-01 fix) are documented in `PRODUCT-DESCRIPTION.md` and `README.md` respectively, plus a new v3.2.0 `CLAUDE.md` breaking-changes bullet. The structural CI doc-sync check is still absent (unchanged, kept at 12%/Partially Mitigated) — this remains the one open recommendation from R-33 across every audit to date.
 
 **2026-10-15 update — kept at 12%/Partially Mitigated**: v3.3.0 is documented (`CLAUDE.md` bullet, README cancel note). Residual drift found: `CLAUDE.md` still tells readers to use the removed `isRekeyedAddress`/`getRekeyedAddress`/`getActivePrivGroupCount` getters and says `getAlgoSafeContractVersion` returns `undefined` when the code returns `'latest'`; `PRODUCT-DESCRIPTION.md` still describes `pruneProposal` as "terminal, expired" and its state diagram predates the v3.3.0 cancel rule; `AI-AUDIT-INSTRUCTIONS.md` still lists the removed getters. See [I-03 2026-10-15](./2026-10-15-audit-report-ai-claude-fable-5-1.md).
+
+**2026-12-23 update**: new drift found, including a claim in `CLAUDE.md` and `PRODUCT-DESCRIPTION.md` that a close-out cannot bypass a spending limit (disproved by R-55) and an incorrect statement about control after an upgrade (R-56). Score unchanged at 12% because v3.4.0's own changes are documented. The CI doc-sync check is still absent. See [I-03](./2026-12-23-audit-report-ai-claude-opus-5-6.md).
+
+**2026-12-24 update**: the drift listed in I-03 is corrected, and v3.5.0 to v3.7.0 are documented. The CI doc-sync check is still absent, so the score stays.
 
 ---
 
@@ -582,6 +615,8 @@ The 2026-07-12 L-02 remediation added a zero-address guard to `_adminAddMember`,
 
 **2026-10-15 update — re-opened as Partially Mitigated, 2%**: the retained `STATUS_CANCELLED` past-expiry gate is exactly the mechanism that makes R-49 *permanent*: a proposal created with `expiryRound = 2^64-1` by a hostile member can (after eviction) be cancelled but never pruned. The honest-usage probability stays low (every frontend flow uses current round + 2,000; `FAR_EXPIRY` is documented as test-only), hence 2% rather than higher; the adversarial path is scored under R-49. Closes to Mitigated when the cancelled-proposal gate is removed and/or `expiryRound` is bounded at creation.
 
+**2026-12-23 update**: re-verified at committed code (`79db55d`); regression tests pass. Unchanged.
+
 ---
 
 ### R-42 — Custodian 0-Amount Transfers Bypass Guard Gating (Ungoverned ASA Opt-Ins)
@@ -696,6 +731,8 @@ Any member of any active group — including a group with `allowedActions = 0` a
 
 **Original mitigation path**: (1) remove the past-expiry prune gate for `STATUS_CANCELLED` (cancellation is terminal and ledger-recorded); (2) cap `expiryRound - Global.round` at creation (reuse `MAX_COOLDOWN_ROUNDS`); (3) let `pruneProposal` delete caller-named approval boxes; (4) longer term, proposer-funded box MBR refunded on prune; (5) defence-in-depth: reject proposals from `allowedActions = 0` groups and bound `groupName`/`memberLabel` lengths. Items 1–3 shrink the program. Re-score to <1% once 1 and 2 ship with regression tests; proposer-funded MBR closes the entry.
 
+**2026-12-23 update**: re-verified at committed code (`79db55d`); regression tests pass. Unchanged.
+
 ---
 
 ### R-50 — Live Proposals of a Dissolved Custodian Group Are Uncancellable by Non-Proposers
@@ -708,6 +745,8 @@ Any member of any active group — including a group with `allowedActions = 0` a
 **Why <1%**: needs a custodian dissolution with live proposals outstanding; the custodian's own last member can cancel them before dissolving, and custodian groups are still rare. Bounded per proposal as R-49.
 
 **Mitigation path**: treat a missing group box as stale in `cancelProposal` and waive the membership requirement in that case, mirroring `pruneProposal`; document "cancel outstanding proposals before dissolving".
+
+**2026-12-23 update**: re-verified at committed code (`79db55d`); regression tests pass. Unchanged.
 
 ---
 
@@ -722,6 +761,8 @@ Any member of any active group — including a group with `allowedActions = 0` a
 
 **Mitigation path**: one assert in `_seedGroup`; reject unknown types in `fetchSafeCloneConfig`.
 
+**2026-12-23 update**: re-verified at committed code (`79db55d`); regression tests pass. Unchanged.
+
 ---
 
 ### R-52 — Asset Destroy Rendered as "Reconfigure Asset"
@@ -734,6 +775,8 @@ Under go-algorand's apply rule an asset-config transaction with `ConfigAsset` se
 **Why 2%**: needs a safe that manages an asset it created and still holds in full, plus a payload with all-zero roles (either a hostile proposer or an operator trying to "clear roles"). Rare, but the outcome is irreversible and the display is the only thing between the signer and it (R-22 class).
 
 **Mitigation path**: detect all-zero roles and label "Destroy asset" with a warning; always render role addresses; document the protocol rule.
+
+**2026-12-23 update**: the destroy label is present in committed code (`79db55d`), checked by reading. No automated test covers it. Unchanged.
 
 ---
 
@@ -763,6 +806,96 @@ The compiler copies JSDoc into `"desc"` fields of the ARC-32/ARC-56 JSON and the
 
 ---
 
+### R-55 — Spending-Limit Bypass via App-Call Inflow and Close-Out
+
+**Category**: Economic · **Severity if realized**: High · **5-Yr Probability**: <1% · **Residual Risk**: Low · **Status**: Mitigated (v3.5.0)
+**Related Finding**: [H-01 (2026-12-23)](./2026-12-23-audit-report-ai-claude-opus-5-6.md) — PoC confirmed on LocalNet
+
+`_executeTransactionGroup` counts a close-out by the balance read in pass 1, before pass 2 runs any inner transaction. A proposal that first calls an app which pays the tracked asset to the safe, then closes that asset out, moves the inflow uncounted.
+
+**Why 8%**: it needs a hostile proposal that reaches threshold, a group holding both app-call and transfer rights, and an external position that pays out to the safe. Key compromise is common (R-02, 35%), and 1-of-1 agent groups are an intended use, but the combination of rights and an external position narrows the exposure.
+
+**Mitigation path**: reject a tracked close-out that follows a `TX_APP` entry in the same proposal (v3.5.0). Until then, do not combine these rights on a group that relies on its limit. Re-score to <1% once fixed with a regression test.
+
+**2026-12-24 update**: fixed in v3.5.0 ([#25](https://github.com/ludovit-scholtz/algo-safe/pull/25)). A tracked close-out is rejected after an app call in the same proposal, with regression tests. Safes older than v3.5.0 remain exposed until they are migrated.
+
+---
+
+### R-56 — Repeated Upgrade Strands the Original Treasury Address
+
+**Category**: Upgrade/Migration · **Severity if realized**: Medium · **5-Yr Probability**: 2% · **Residual Risk**: Low · **Status**: Mitigated
+**Related Finding**: [M-01 (2026-12-23)](./2026-12-23-audit-report-ai-claude-opus-5-6.md) — PoC and recovery confirmed on LocalNet
+
+Funds stay at the first safe's address after an upgrade, but the successor's registry never records that address. The next upgrade leaves it rekeyed to a safe that has rekeyed itself away and can no longer send inner transactions. The treasury is frozen until governance on both safes carries out a recovery sequence. Rated Medium, as in the finding, because recovery works and needs the signers who have just approved the second upgrade. If those signers can no longer reach their threshold, treat it as High.
+
+**Why 20%**: no attacker or mistake is needed, only two upgrades with current tooling. The contract has shipped several security releases this year, so a second upgrade within five years is likely for an active safe. The estimate allows for a prompt off-chain fix.
+
+**Mitigation path**: add the source safe's address in `fetchSafeCloneConfig`; warn about unregistered rekeyed accounts before migrating; document recovery; add a two-upgrade test. Re-score to 2% once released, since safes already upgraded once must still be corrected.
+
+**2026-12-24 update**: fixed off-chain ([#22](https://github.com/ludovit-scholtz/algo-safe/pull/22)). A clone registers the source safe, the migration plan warns about addresses the new safe lacks, and a test covers two consecutive upgrades. Safes that were already upgraded once must still register the first address.
+
+---
+
+### R-57 — Rekeyed-Address Registry Form Broken on Modern Safes
+
+**Category**: Integration/Client · **Severity if realized**: Low · **5-Yr Probability**: <1% · **Residual Risk**: Low · **Status**: Mitigated
+**Related Finding**: [L-01 (2026-12-23)](./2026-12-23-audit-report-ai-claude-opus-5-6.md) — confirmed on LocalNet
+
+`algoSafeMigration.ts` encodes `AdminChange` with 14 fields; contracts since v2.0.0 expect 15. Every add or remove attempt throws.
+
+**Why 40%**: anyone who uses the form on a modern safe hits it. The estimate reflects how many operators use rekeyed addresses at all. The failure is loud and loses nothing directly. Residual risk is Medium because it blocks the workaround for R-56.
+
+**Mitigation path**: share one version-aware tuple helper and test registry changes end to end.
+
+**2026-12-24 update**: fixed ([#23](https://github.com/ludovit-scholtz/algo-safe/pull/23)) with one version-aware helper for admin changes. A Playwright test adds and removes an address through the frontend service; CI does not run it.
+
+---
+
+### R-58 — Reactivated Group Revives Approved Proposals
+
+**Category**: State Machine · **Severity if realized**: Low · **5-Yr Probability**: <1% · **Residual Risk**: Low · **Status**: Mitigated (v3.6.1)
+**Related Finding**: [L-02 (2026-12-23)](./2026-12-23-audit-report-ai-claude-opus-5-6.md) — PoC confirmed on LocalNet
+
+Deactivating a group blocks execution but leaves approvals valid. When the group is reactivated, an old proposal that had reached its threshold can be executed by anyone until it expires.
+
+**Why 3%**: it needs a contested, already-approved proposal, a deactivation, and a reactivation before expiry without removing the offending member. The frontend's default expiry of about 2,000 rounds makes that window short for ordinary proposals; an attacker can choose a longer one.
+
+**Mitigation path**: bump `membershipEpoch` on deactivation (v3.5.0). Until then, remove the member before reactivating.
+
+**2026-12-24 update**: fixed in v3.6.0 ([#27](https://github.com/ludovit-scholtz/algo-safe/pull/27)); v3.6.1 ([#29](https://github.com/ludovit-scholtz/algo-safe/pull/29)) behaves the same and passes the CI scan. Revoking and later restoring privileges, allowed actions or a threshold can still make an old proposal executable again. That is documented, not changed. Older safes need a migration.
+
+---
+
+### R-59 — x402 Client Tied to a Pre-Audit Contract Version
+
+**Category**: Integration/Client · **Severity if realized**: Low · **5-Yr Probability**: 3% · **Residual Risk**: Low · **Status**: Partially Mitigated
+**Related Finding**: [L-03 (2026-12-23)](./2026-12-23-audit-report-ai-claude-opus-5-6.md)
+
+The client pays through `proposeAssetTransfer`, which exists only in client `ebd1cf10…` from June 2026. Using it means keeping funds in a contract without any audit remediation. It also sets a fixed 0.4 ALGO fee per payment.
+
+**Why 10%**: the client is a demo, which limits funded use. Agent payments are a headline use case, though, so some operators may copy it as is.
+
+**Mitigation path**: move to `proposeTransactionGroup`, derive fees from simulation, and require an explicit safe configuration.
+
+**2026-12-24 update**: the client was rewritten for the current contract, with an explicit safe configuration and a fee cap ([#28](https://github.com/ludovit-scholtz/algo-safe/pull/28)). It has LocalNet tests, but was not tried with the hosted facilitator or on TestNet or MainNet.
+
+---
+
+### R-60 — Upgrade Omits Custodian Guards and Renumbers Groups
+
+**Category**: Upgrade/Migration · **Severity if realized**: Low · **5-Yr Probability**: 8% · **Residual Risk**: Low · **Status**: Partially Mitigated
+**Related Finding**: [L-04 (2026-12-23)](./2026-12-23-audit-report-ai-claude-opus-5-6.md) — PoC confirmed on LocalNet
+
+Cloned custodian groups have no guards, so they cannot move funds until an admin recreates them. Group IDs shift when inactive or dissolved groups are skipped.
+
+**Why 15%**: it affects any upgraded safe that has custodians or retired groups. Both effects fail closed, so the usual cost is an interruption.
+
+**Mitigation path**: include guards and the ID mapping in the clone configuration and show both in the upgrade UI.
+
+**2026-12-24 update**: the upgrade page lists allowances that are not copied and groups that get a new number ([#31](https://github.com/ludovit-scholtz/algo-safe/pull/31)). Guards are not copied automatically, because that could restore an allowance that was already spent or revoked.
+
+---
+
 ## Change Log
 
 | Date | Change | Audit Reference |
@@ -780,3 +913,5 @@ The compiler copies JSDoc into `"desc"` fields of the ARC-32/ARC-56 JSON and the
 | 2026-10-14 | Claude Sonnet 5.5 audit of commit `9859b30` (contract unchanged at **v3.2.0**; `git diff 7a8e8ec HEAD` shows no change under `smart_contracts/`). Fresh `pnpm build` (7,054/8,192 bytes, gate green, approval hash `3f8d0cb0…` unchanged) and `pnpm test` (**123/123** pass across 6 files on LocalNet). All earlier entries re-reviewed against the live code: no regressions; R-05, R-09, R-11–R-13, R-35–R-42 re-verified Mitigated; R-25 margin now 1,138 bytes. Five new risks: **R-44** (any single group member can cancel any pending/READY proposal — minority veto, Medium, [M-01], PoC confirmed), **R-45** (unbounded bitmasks on `ADM_SET_POLICY`/`ADM_SET_PRIVILEGES` and unknown `changeType` acting as pause, Low, [L-01]/[I-01], PoC confirmed), **R-46** (`assetSender` clawback silently dropped by `algosdkTxnsToSafeTxnGroup`, Low, [L-02]), **R-47** (ARC-56 "verified" trust anchor: unauthenticated registry, 4-byte selector, mutable `:latest` image, Medium, [L-04]), **R-48** (ARC-4 15-argument packing decode error, Low, [L-03]). Notes on existing entries: R-02/R-03 mitigation assumptions ("a single compromised key cannot act alone above a threshold >1") hold for spending but not for blocking — see R-44. R-22 (frontend misrepresentation) is partly addressed by the new ARC-56 decoding but see R-47/R-48 for its new failure modes; kept at 15%/Open. R-33 unchanged at 12%: new minor staleness (`CLAUDE.md` ~6,970-byte figure, `AI-AUDIT-INSTRUCTIONS.md` getter references) noted in [I-03]. R-39 unchanged (`VALIDATOR_DEPLOYMENTS` still `0n` placeholders). R-43 unchanged. | `2026-10-14-audit-report-ai-claude-sonnet-5-5.md` |
 | 2026-10-15 | Claude Fable 5.1 audit of commit `a651740` (**v3.3.0 committed**; approval hash `b096f50b…`, 7,166/8,192 bytes, gate green, one new client folder). Fresh `pnpm build` + `pnpm test`: **133/133** pass across 6 files on LocalNet. All v3.3.0 remediations re-verified at the committed code with their regression tests: R-44, R-45, R-46, R-48 → **Mitigated/<1%**; R-47 stays Partially Mitigated/6% (spec-bytecode binding landed, image digest pin pending). **R-41 re-opened to Partially Mitigated/2%**: the retained `STATUS_CANCELLED` prune gate is the permanence mechanism of the new High finding. Six new risks: **R-49** (any single member, even in a zero-privilege agent group, permanently locks the safe's spendable ALGO in unprunable box MBR via a never-expiring proposal — High, 8%, [H-01], PoC: 4,764,000 µALGO locked per proposal, cancel blocked for non-proposers, prune rejected after eviction), **R-50** (dissolved-group live proposals uncancellable, Low, [M-01]), **R-51** (unvalidated seed `groupType`, Low, [L-01], PoC), **R-52** (asset destroy rendered as reconfigure, Medium severity/2%, [L-02]), **R-53** (keyreg fee 0 blocks incentive eligibility, Low/15%, [I-01]), **R-54** (line-ending-dependent artifacts, Low/30%, [I-02]). Notes added to R-02/R-03 (single-key consequence set widened by R-49), R-22 (R-52 instance), R-25 (7,166 bytes), R-33 (stale getter references in `CLAUDE.md`, `version.ts` return value misdocumented, `PRODUCT-DESCRIPTION.md` prune/cancel wording; kept 12%), R-43 (approval-box leak tied into the R-49 fix). R-39 unchanged. | `2026-10-15-audit-report-ai-claude-fable-5-1.md` |
 | 2026-10-15 | Same-day remediation of the Fable 5.1 findings, shipping as contract **v3.4.0** (approval hash `5b99b749…`, 7,171/8,192 bytes, gate green). R-49/H-01 → **Mitigated/<1%** (`expiryRound` capped at 20,000,000 rounds; cancelled proposals prunable immediately), R-41 → **Mitigated/<1%**, R-50/M-01 → **Mitigated** (missing group = stale for cancel), R-51/L-01 → **Mitigated** (`groupType` bound), R-52/L-02 → **Mitigated** (frontend labels asset destroy). R-54 → **Closed** (withdrawn: `.gitattributes` already forces LF). R-53 stays Open (product gap). Follow-ups: prune of approval boxes, proposer-funded MBR. | `2026-10-15-audit-report-ai-claude-fable-5-1.md` §Remediation |
+| 2026-12-23 | Claude Opus 5.6 audit of commit `79db55d` (contract unchanged at **v3.4.0**, approval hash `5b99b749…`, 7,171/8,192 bytes). Fresh build and `pnpm test`: **138/138** pass on LocalNet. v3.4.0 remediations (R-41, R-49, R-50, R-51) verified at the committed code with their tests; R-52 verified by reading only. **R-09 re-opened** (<1% → 8%): close-outs do not count inflows from the same proposal. R-18 10% → 12%, R-20 8% → 10%, R-26 15% → 25%. Six new risks: **R-55** (limit bypass, High), **R-56** (repeated upgrade strands treasury, Medium), **R-57** (registry form broken), **R-58** (reactivation revives proposals), **R-59** (x402 client on legacy contract), **R-60** (guards not cloned). Notes added to R-25, R-28 and R-33, scores unchanged. Other Open, Partially Mitigated and Monitoring entries keep their scores; operational, regulatory and industry-wide entries were re-read, not re-investigated. | `2026-12-23-audit-report-ai-claude-opus-5-6.md` |
+| 2026-12-24 | Remediation of the 2026-12-23 findings, shipped in contracts v3.5.0 to **v3.7.0** (approval hash `bc204fa9…`, 7,222 bytes) and off-chain changes. R-09 and R-55 → **Mitigated/<1%**, R-56 → **Mitigated/2%**, R-57 and R-58 → **Mitigated/<1%**, R-59 → **Partially Mitigated/3%**, R-60 → **Partially Mitigated/8%**. R-18 back to 10%/Medium, R-20 back to 8% and Partially Mitigated. R-26, R-28 and R-33 updated, scores unchanged. Contract fixes reach existing safes only by migration. | `2026-12-23-audit-report-ai-claude-opus-5-6.md` §Remediation |
