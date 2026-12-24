@@ -147,7 +147,13 @@ it('reads payments of contracts older than v1.5.0, which have no sender', async 
   const [txType, upgraded] = addMissingSender([algoSafe.TX_PAYMENT, data])
   const { summary, detail } = await line({ txType, data: upgraded })
   expect(summary).toContain('Send 1 ALGO to ')
-  expect(detail).toBe(`entire remaining balance to ${CLOSE_TO} · ${MEMBER} · Note: “hi”`)
+  expect(detail).toBe(`entire remaining balance to ${CLOSE_TO} · ${MEMBER} · Note: "hi"`)
+})
+
+it('shows the complete note, with its special characters escaped', async () => {
+  const note = `{"to":"${'x'.repeat(500)}"}\n\u202Eend`
+  const { detail } = await line(algoSafe.createPaymentSafeTxn({ ...base, ...noClose, receiver: MEMBER, amount: 1n, note }))
+  expect(detail).toContain(`Note: "{\\"to\\":\\"${'x'.repeat(500)}\\"}\\n\\u{202e}end"`)
 })
 
 it('refuses to describe what it does not know', async () => {

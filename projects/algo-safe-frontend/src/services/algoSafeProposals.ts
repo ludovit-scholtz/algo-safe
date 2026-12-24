@@ -306,7 +306,12 @@ export function addMissingSender([txType, rawData]: EnvelopeTxTuple): EnvelopeTx
 const ON_COMPLETION = ['NoOp', 'OptIn', 'CloseOut', 'ClearState', 'UpdateApplication', 'DeleteApplication']
 
 const joinDetails = (...parts: (string | false)[]) => parts.filter(Boolean).join(' · ')
-const noteDetail = (note: string) => note !== '' && tr('service.tx.note', { note: quoteText(note, 200) })
+/** The complete note, since a bridge or exchange may act on it. Quotes, line breaks and invisible characters are escaped. */
+const noteDetail = (note: string) =>
+  note !== '' &&
+  tr('service.tx.note', {
+    note: JSON.stringify(note).replace(/[\p{C}\p{Zl}\p{Zp}]/gu, (char) => `\\u{${char.codePointAt(0)!.toString(16)}}`),
+  })
 
 /**
  * Describes one queued transaction to the people who approve it. Everything that decides where funds or control go

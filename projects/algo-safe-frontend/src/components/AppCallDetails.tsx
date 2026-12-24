@@ -325,11 +325,11 @@ function RawCall({ appCall }: { appCall: AppCall }) {
   const { t } = useTranslation('proposals')
   const rows = [
     ...appCall.appArgs.map((arg, index) => [`args[${index}]`, `0x${algosdk.bytesToHex(Uint8Array.from(arg))}`]),
-    ...(appCall.accounts ?? []).map((account, index) => [`accounts[${index}]`, account]),
-    ...(appCall.foreignApps ?? []).map((app, index) => [`apps[${index}]`, app.toString()]),
+    // As the called app numbers them: entry 0 is the sender and the app itself.
+    ...[appCall.sender ?? '', ...(appCall.accounts ?? [])].map((account, index) => [`accounts[${index}]`, account]),
+    ...[appCall.appId, ...(appCall.foreignApps ?? [])].map((app, index) => [`apps[${index}]`, app.toString()]),
     ...(appCall.foreignAssets ?? []).map((asset, index) => [`assets[${index}]`, asset.toString()]),
   ]
-  if (rows.length === 0) return null
   return (
     <div className="mt-2 rounded border border-outline-variant px-3 py-2 text-xs">
       <p className="font-semibold text-on-surface">{t('appCall.rawTitle')}</p>
