@@ -17,7 +17,8 @@
     "avgConsensus": "Átl. konszenzus",
     "awaitingOtherSigners": "Más aláírókra vár",
     "completed": "Befejezett",
-    "empty": "Nem található javaslat."
+    "empty": "Nem található javaslat.",
+    "loadFailed": "A javaslatokat nem sikerült betölteni. Ellenőrizze a kapcsolatot, és töltse újra az oldalt."
   },
   "row": {
     "consensus": "Konszenzus {{approvals}}/{{threshold}}",
@@ -192,7 +193,8 @@
       "connectWallet": "A javaslatműveletek aláírása előtt csatlakoztasson egy tárcát.",
       "proposeExecuteRequiresLatest": "A javaslat beküldése és végrehajtása egyetlen hívásban a széf szerződésének legújabb verzióját igényli.",
       "expiryOutOfRange": "A lejárat 1 és {{max}} kör között lehet.",
-      "txIdUnknown": "Nem állapítható meg a beküldött végrehajtási tranzakció azonosítója."
+      "txIdUnknown": "Nem állapítható meg a beküldött végrehajtási tranzakció azonosítója.",
+      "senderUnsupported": "A széf szerződésverziója csak magáról a széfről tud küldeni."
     },
     "none": "nincs",
     "actions": {

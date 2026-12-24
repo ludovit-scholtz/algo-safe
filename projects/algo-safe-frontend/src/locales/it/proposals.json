@@ -17,7 +17,8 @@
     "avgConsensus": "Consenso medio",
     "awaitingOtherSigners": "In attesa di altri firmatari",
     "completed": "Completate",
-    "empty": "Nessuna proposta trovata."
+    "empty": "Nessuna proposta trovata.",
+    "loadFailed": "Impossibile caricare le proposte. Controlla la connessione e ricarica la pagina."
   },
   "row": {
     "consensus": "Consenso {{approvals}}/{{threshold}}",
@@ -195,7 +196,8 @@
       "connectWallet": "Collega un wallet prima di firmare le azioni sulla proposta.",
       "proposeExecuteRequiresLatest": "Proporre ed eseguire in una sola chiamata richiede l'ultima versione del contratto della cassaforte.",
       "expiryOutOfRange": "La scadenza deve essere tra 1 e {{max}} round.",
-      "txIdUnknown": "Impossibile determinare l'ID della transazione di esecuzione inviata."
+      "txIdUnknown": "Impossibile determinare l'ID della transazione di esecuzione inviata.",
+      "senderUnsupported": "La versione del contratto di questa cassaforte può inviare solo dalla cassaforte stessa."
     },
     "none": "nessuna",
     "actions": {

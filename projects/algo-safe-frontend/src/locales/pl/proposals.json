@@ -17,7 +17,8 @@
     "avgConsensus": "Śr. konsensus",
     "awaitingOtherSigners": "Oczekują na innych sygnatariuszy",
     "completed": "Zakończone",
-    "empty": "Nie znaleziono wniosków."
+    "empty": "Nie znaleziono wniosków.",
+    "loadFailed": "Nie udało się wczytać wniosków. Sprawdź połączenie i odśwież stronę."
   },
   "row": {
     "consensus": "Konsensus {{approvals}}/{{threshold}}",
@@ -198,7 +199,8 @@
       "connectWallet": "Przed podpisaniem akcji wniosku połącz portfel.",
       "proposeExecuteRequiresLatest": "Złożenie i wykonanie wniosku jednym wywołaniem wymaga najnowszej wersji kontraktu sejfu.",
       "expiryOutOfRange": "Ważność musi wynosić od 1 do {{max}} rund.",
-      "txIdUnknown": "Nie udało się ustalić ID wysłanej transakcji wykonującej."
+      "txIdUnknown": "Nie udało się ustalić ID wysłanej transakcji wykonującej.",
+      "senderUnsupported": "Wersja kontraktu tego sejfu może wysyłać tylko z samego sejfu."
     },
     "none": "brak",
     "actions": {

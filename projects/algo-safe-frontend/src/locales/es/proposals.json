@@ -17,7 +17,8 @@
     "avgConsensus": "Consenso medio",
     "awaitingOtherSigners": "Pendientes de otros firmantes",
     "completed": "Completadas",
-    "empty": "No se encontraron propuestas."
+    "empty": "No se encontraron propuestas.",
+    "loadFailed": "No se pudieron cargar las propuestas. Compruebe la conexión y vuelva a cargar la página."
   },
   "row": {
     "consensus": "Consenso {{approvals}}/{{threshold}}",
@@ -195,7 +196,8 @@
       "connectWallet": "Conecte una cartera antes de firmar acciones de la propuesta.",
       "proposeExecuteRequiresLatest": "Proponer y ejecutar en una sola llamada requiere la última versión del contrato de la caja fuerte.",
       "expiryOutOfRange": "El vencimiento debe estar entre 1 y {{max}} rondas.",
-      "txIdUnknown": "No se pudo determinar el ID de la transacción de ejecución enviada."
+      "txIdUnknown": "No se pudo determinar el ID de la transacción de ejecución enviada.",
+      "senderUnsupported": "La versión del contrato de esta caja fuerte solo puede enviar desde la propia caja fuerte."
     },
     "none": "ninguna",
     "actions": {

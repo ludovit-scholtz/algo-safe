@@ -21,6 +21,7 @@ import {
   ADM_SET_POLICY,
   ADM_SET_PRIVILEGES,
   hasModernAbi,
+  hasSenderlessPayloads,
   PRIV_GROUP,
   PRIV_POLICY,
   TX_ACFG,
@@ -61,6 +62,7 @@ import type { AssetMetadata } from '../lib/assetMetadata'
 import { fmtUnits } from '../lib/format'
 import { readAssetUnits, resolveAssetMetadata } from '../lib/assetMetadata'
 import { formatUnits } from '../lib/onChainSafe'
+import { addMissingSender, payloadForVersion } from '../lib/payloadLayout'
 import { ellipseAddress } from '../utils/ellipseAddress'
 import { mapStatus, STATUS_READY } from './proposalStatus'
 import type { PolicyCheck, Proposal, Safe, TxLine } from './types'
@@ -76,14 +78,13 @@ const PROPOSAL_MAX_FEE = algo(0.05)
 
 const PAYLOAD_TRANSACTION_GROUP = 1n
 const METHOD_EXECUTE_PROPOSAL = 'executeProposal(uint64)void'
-const METHOD_EXECUTE_PROPOSAL_LATEST = 'executeProposal(uint64,uint64)void'
+const METHOD_EXECUTE_PROPOSAL_WITH_BUDGET = 'executeProposal(uint64,uint64)void'
 // Opcode-budget headroom for on-chain execution's decode/validate/stage passes.
 // Every ~700 requested spawns one opup inner call (one min fee each), so keep this
 // as tight as the contract e2e suite proves sufficient — larger values directly
 // overcharge the caller. 6000 matches the value the e2e tests execute with.
 const EXECUTION_ENSURE_BUDGET = 6000n
 
-type AlgoSafeClientInstance = InstanceType<ReturnType<typeof getClient>>
 // (txType, data) payload envelope entries as returned by readTransactionGroup
 // (the getTransactionGroup ABI getter was removed from the contract in v3.0.0).
 type TxTuple = NonNullable<Awaited<ReturnType<typeof readTransactionGroup>>>[number]
@@ -121,14 +122,21 @@ async function buildAppClient({ algodClient, safe, activeAddress, transactionSig
   // which no longer exists on those contracts.
   const isLatest = hasModernAbi(clientVersion)
 
+  const client = algorand.client.getTypedAppClientById(getClient(clientVersion ?? 'latest'), {
+    appId: BigInt(safe.appId),
+    defaultSender: sender,
+  })
   return {
-    client: algorand.client.getTypedAppClientById(getClient(clientVersion ?? 'latest'), {
-      appId: BigInt(safe.appId),
-      defaultSender: sender,
-    }),
+    client,
+    clientVersion,
     isLatest,
+    // 1 before v1.2.0: (proposalId). 2 before v1.7.0: (proposalId, ensureBudgetValue).
+    // 3 since: (proposalId, expectedPayloadVersion, ensureBudgetValue).
+    approveArgCount: client.appClient.getABIMethod('approveProposal').args.length,
   }
 }
+
+type SafeClient = Awaited<ReturnType<typeof buildAppClient>>
 
 function getCurrentRound(status: Record<string, unknown>) {
   const candidate = status.lastRound ?? status['last-round']
@@ -283,25 +291,6 @@ function decodeStrict<T>(data: Uint8Array, decode: (data: Uint8Array) => T, enco
   const value = decode(data)
   if (!sameBytes(encode(value).data, data)) throw new Error('Unexpected payload encoding')
   return value
-}
-
-// The first envelope contracts (before v1.5.0) had no `sender` field in payments and asset transfers.
-const SENDERLESS_PAYMENT_CODEC = algosdk.ABIType.from('(address,uint64,uint64,address,string)')
-const SENDERLESS_ASSET_CODEC = algosdk.ABIType.from('(uint64,address,uint64,uint64,address,string)')
-
-/** Only for contracts known to use that layout: a crafted note can make a payload valid in both, so never guess. */
-export function addMissingSender([txType, rawData]: EnvelopeTxTuple): EnvelopeTxTuple {
-  if (txType !== TX_PAYMENT && txType !== TX_ASSET) return [txType, rawData]
-  const data = Uint8Array.from(rawData)
-  const codec = txType === TX_PAYMENT ? SENDERLESS_PAYMENT_CODEC : SENDERLESS_ASSET_CODEC
-  const fields = codec.decode(data) as algosdk.ABIValue[]
-  if (!sameBytes(codec.encode(fields), data)) throw new Error('Unexpected payload encoding')
-  if (txType === TX_PAYMENT) {
-    const [receiver, amount, hasClose, closeRemainderTo, note] = fields as [string, bigint, bigint, string, string]
-    return toSafeTxnTuple(createPaymentSafeTxn({ sender: ZERO_ADDR, receiver, amount, hasClose, closeRemainderTo, note }))
-  }
-  const [xferAsset, assetReceiver, assetAmount, hasClose, assetCloseTo, note] = fields as [bigint, string, bigint, bigint, string, string]
-  return toSafeTxnTuple(createAssetSafeTxn({ sender: ZERO_ADDR, xferAsset, assetReceiver, assetAmount, hasClose, assetCloseTo, note }))
 }
 
 const ON_COMPLETION = ['NoOp', 'OptIn', 'CloseOut', 'ClearState', 'UpdateApplication', 'DeleteApplication']
@@ -488,12 +477,12 @@ function legacyToEnvelope(tx: LegacyTxTuple): EnvelopeTxTuple {
   }
 }
 
-function mapTxPreview(txns: TxTuple[], isLatest: boolean, resolver: TxLineResolver): Promise<TxLine[]> {
+function mapTxPreview(txns: TxTuple[], senderless: boolean, resolver: TxLineResolver): Promise<TxLine[]> {
   return Promise.all(
     txns.map(async (tx) => {
       if (tx.length === 2) {
         const envelope = tx as unknown as EnvelopeTxTuple
-        return mapEnvelopeTxLine(isLatest ? envelope : addMissingSender(envelope), resolver)
+        return mapEnvelopeTxLine(senderless ? addMissingSender(envelope) : envelope, resolver)
       }
       const line = await mapEnvelopeTxLine(legacyToEnvelope(tx as unknown as LegacyTxTuple), resolver)
       // Flat tuples carry no accounts, apps or assets: such an argument can only be shown as an unresolved index.
@@ -662,46 +651,35 @@ export async function deriveAdminChangePresentation(
   throw new Error(`Unknown admin change type ${change.changeType}`)
 }
 
-// The latest contract keys payloads by slot (1..numPayloads) and requires the
-// payloadIndex (and ensureBudgetValue) args; older contracts only take proposalId.
+// Since v1.2.0 payloads are read from their boxes, keyed by slot (1..numPayloads). Older contracts have a getter.
 async function fetchTransactionGroupPayloads(
-  client: AlgoSafeClientInstance,
-  isLatest: boolean,
+  { client, approveArgCount }: SafeClient,
   proposalId: bigint,
-  numPayloads: bigint,
+  { numPayloads = 0n, totalTxns }: Partial<ContractProposal>,
 ): Promise<TxTuple[]> {
-  if (!isLatest) {
+  // Proposals created before numPayloads existed report 0; they still have slot 1.
+  const slots = Array.from({ length: Math.max(1, Number(numPayloads)) }, (_value, index) => BigInt(index + 1))
+  if (approveArgCount === 1) {
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     const legacyClient = client as any
-    // The getter took (proposalId), then (proposalId, payloadIndex). Versions with a third argument
-    // (ensureBudgetValue) exist with and without `sender` in the payload, so they need their own handling.
+    // The getter took (proposalId), then (proposalId, payloadIndex).
     const argCount: number = legacyClient.appClient.getABIMethod('getTransactionGroup').args.length
-    if (argCount > 2) throw new Error('Unsupported contract version')
-    const count = argCount === 1 || numPayloads === 0n ? 1 : Number(numPayloads)
     const groups = await Promise.all(
-      Array.from({ length: count }, (_value, index) =>
-        legacyClient.getTransactionGroup({ args: [proposalId, BigInt(index + 1)].slice(0, argCount) }),
-      ),
+      (argCount === 1 ? [1n] : slots).map((slot) => legacyClient.getTransactionGroup({ args: [proposalId, slot].slice(0, argCount) })),
     )
     return groups.flat()
   }
 
-  // Proposals created before numPayloads existed report 0; they still have slot 1.
-  // v3.0.0 removed the getTransactionGroup ABI getter — read the payload boxes directly.
-  const slots = numPayloads > 0n ? Number(numPayloads) : 1
-  const chunks = await Promise.all(
-    Array.from({ length: slots }, async (_value, index) => {
-      // eslint-disable-next-line @typescript-eslint/no-explicit-any
-      const chunk = await readTransactionGroup(client as any, proposalId, BigInt(index + 1))
-      return (chunk ?? []) as TxTuple[]
-    }),
-  )
-  return chunks.flat()
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const chunks = await Promise.all(slots.map((slot) => readTransactionGroup(client as any, proposalId, slot)))
+  const txns = chunks.flatMap((chunk) => (chunk ?? []) as TxTuple[])
+  // A node that lags behind can miss a chunk that was just added. Before v1.7.0 there is no count to compare with.
+  if (totalTxns === undefined ? chunks.includes(undefined) : BigInt(txns.length) !== totalTxns) throw new Error('Incomplete payload')
+  return txns
 }
 
 async function readProposalContents(
-  client: AlgoSafeClientInstance,
-  isLatest: boolean,
+  safeClient: SafeClient,
   proposalId: bigint,
   contractProposal: ContractProposal,
   safe: Safe,
@@ -709,13 +687,11 @@ async function readProposalContents(
   algodClient: algosdk.Algodv2,
 ): Promise<Pick<Proposal, 'title' | 'description' | 'txPreview' | 'amount' | 'asset'>> {
   if (contractProposal.payloadType !== PAYLOAD_TRANSACTION_GROUP) {
-    const change = (await client.state.box.adminPayloads.value(proposalId)) as AdminChange
+    const change = (await safeClient.client.state.box.adminPayloads.value(proposalId)) as AdminChange
     return deriveAdminChangePresentation(change, contractProposal, resolveAsset, algodClient)
   }
-  const txns = await fetchTransactionGroupPayloads(client, isLatest, proposalId, contractProposal.numPayloads ?? 0n)
-  // A node that lags behind can miss a chunk that was just added.
-  if (isLatest && BigInt(txns.length) !== contractProposal.totalTxns) throw new Error('Incomplete payload')
-  const txPreview = await mapTxPreview(txns, isLatest, { safeAddress: safe.address, resolveAsset })
+  const txns = await fetchTransactionGroupPayloads(safeClient, proposalId, contractProposal)
+  const txPreview = await mapTxPreview(txns, hasSenderlessPayloads(safeClient.clientVersion), { safeAddress: safe.address, resolveAsset })
   return {
     title: deriveHeadline(txPreview, contractProposal.payloadType),
     description: deriveDescription(contractProposal, txPreview),
@@ -724,9 +700,9 @@ async function readProposalContents(
   }
 }
 
+/** Undefined when the proposal does not exist (any more): a finished one can be pruned. */
 async function hydrateProposal(
-  client: AlgoSafeClientInstance,
-  isLatest: boolean,
+  safeClient: SafeClient,
   proposalId: bigint,
   currentRound: bigint,
   safe: Safe,
@@ -734,37 +710,19 @@ async function hydrateProposal(
   algodClient: algosdk.Algodv2,
   activeAddress?: string | null,
 ) {
-  // v3.0.0 removed the read-only ABI getters — the latest contract is read via
-  // box-state readers; older versions still expose the getters. The client type
-  // unions every historical contract version, so the legacy calls keep their
-  // narrow `as any` cast rather than fighting the union.
-  const contractProposal = (
-    isLatest
-      ? // eslint-disable-next-line @typescript-eslint/no-explicit-any
-        await readProposal(client as any, proposalId)
-      : // eslint-disable-next-line @typescript-eslint/no-explicit-any
-        await (client as any).getProposal({ args: [proposalId] })
-  ) as ContractProposal | undefined
-  if (!contractProposal) {
-    throw new Error(tr('service.errors.proposalNotFound', { id: proposalId.toString() }))
-  }
-  // Only open proposals on modern contracts are checked; the others need no extra read.
-  const epochAtCreation = isLatest && contractProposal.status <= STATUS_READY ? contractProposal.epochAtCreation : undefined
-  const groupEpoch =
-    epochAtCreation === undefined
-      ? undefined
-      : // eslint-disable-next-line @typescript-eslint/no-explicit-any
-        (await readSignerGroup(client as any, contractProposal.groupId))?.membershipEpoch
-  const userHasApproved = activeAddress
-    ? isLatest
-      ? // eslint-disable-next-line @typescript-eslint/no-explicit-any
-        await readHasApproved(client as any, proposalId, activeAddress)
-      : // eslint-disable-next-line @typescript-eslint/no-explicit-any
-        await (client as any).hasApproved({ args: [proposalId, activeAddress] })
-    : false
+  // The client type unions every contract version, so the box readers need a cast.
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const client = safeClient.client as any
+  // The type is the latest struct; older contracts lack its newer fields.
+  const contractProposal = await readProposal(client, proposalId)
+  if (!contractProposal) return undefined
+  // Only open proposals are checked; contracts before v1.4.0 have no epoch.
+  const epochAtCreation = contractProposal.status <= STATUS_READY ? contractProposal.epochAtCreation : undefined
+  const groupEpoch = epochAtCreation === undefined ? undefined : (await readSignerGroup(client, contractProposal.groupId))?.membershipEpoch
+  const userHasApproved = activeAddress ? await readHasApproved(client, proposalId, activeAddress) : false
 
   // A payload that cannot be read or decoded must never look like a complete proposal.
-  const contents = await readProposalContents(client, isLatest, proposalId, contractProposal, safe, resolveAsset, algodClient).catch(
+  const contents = await readProposalContents(safeClient, proposalId, contractProposal, safe, resolveAsset, algodClient).catch(
     () => undefined,
   )
   const isOpen = contractProposal.status <= STATUS_READY
@@ -791,12 +749,9 @@ async function hydrateProposal(
 }
 
 export async function fetchLiveProposals(context: Omit<ProposalContext, 'transactionSigner'>) {
-  const { client, isLatest } = await buildAppClient(context)
-  const nextProposalId = isLatest
-    ? // eslint-disable-next-line @typescript-eslint/no-explicit-any
-      (await readSafeConfig(client as any)).nextProposalId
-    : // eslint-disable-next-line @typescript-eslint/no-explicit-any
-      (((await (client as any).getConfig({ args: {} }))[3] ?? 1n) as bigint)
+  const safeClient = await buildAppClient(context)
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const { nextProposalId } = await readSafeConfig(safeClient.client as any)
   const status = (await context.algodClient.status().do()) as unknown as Record<string, unknown>
   const currentRound = getCurrentRound(status)
   const resolveAsset = createAssetResolver(context.algodClient, context.safe)
@@ -804,20 +759,19 @@ export async function fetchLiveProposals(context: Omit<ProposalContext, 'transac
   const proposalIds = Array.from({ length: Number(nextProposalId - 1n) }, (_value, index) => BigInt(index + 1)).reverse()
   const proposals = await Promise.all(
     proposalIds.map((proposalId) =>
-      hydrateProposal(client, isLatest, proposalId, currentRound, context.safe, resolveAsset, context.algodClient, context.activeAddress),
+      hydrateProposal(safeClient, proposalId, currentRound, context.safe, resolveAsset, context.algodClient, context.activeAddress),
     ),
   )
-  return proposals
+  return proposals.filter((proposal) => proposal !== undefined)
 }
 
 export async function fetchLiveProposal(context: Omit<ProposalContext, 'transactionSigner'>, proposalId: string) {
-  const { client, isLatest } = await buildAppClient(context)
+  const safeClient = await buildAppClient(context)
   const status = (await context.algodClient.status().do()) as unknown as Record<string, unknown>
   const currentRound = getCurrentRound(status)
   const resolveAsset = createAssetResolver(context.algodClient, context.safe)
-  return hydrateProposal(
-    client,
-    isLatest,
+  const proposal = await hydrateProposal(
+    safeClient,
     BigInt(proposalId),
     currentRound,
     context.safe,
@@ -825,6 +779,8 @@ export async function fetchLiveProposal(context: Omit<ProposalContext, 'transact
     context.algodClient,
     context.activeAddress,
   )
+  if (!proposal) throw new Error(tr('service.errors.proposalNotFound', { id: proposalId }))
+  return proposal
 }
 
 function assertWalletContext(context: ProposalContext) {
@@ -872,9 +828,12 @@ export async function approveLiveProposal(context: ProposalContext, reviewed: Re
     throw new Error('payload changed since review')
   }
   const proposalId = reviewed.id
-  const { client, isLatest } = await buildAppClient(context)
-  // approveProposal (v1.7+) takes (proposalId, expectedPayloadVersion, ensureBudgetValue).
-  const args = isLatest ? [BigInt(proposalId), BigInt(reviewed.payloadVersion ?? 1), 0n] : [BigInt(proposalId)]
+  const { client, approveArgCount } = await buildAppClient(context)
+  const args = [
+    BigInt(proposalId),
+    ...(approveArgCount === 3 ? [BigInt(reviewed.payloadVersion ?? 1)] : []),
+    ...(approveArgCount > 1 ? [0n] : []),
+  ]
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   await (client.send as any).approveProposal({ args, suppressLog: true })
   return fetchLiveProposal(context, proposalId)
@@ -882,8 +841,8 @@ export async function approveLiveProposal(context: ProposalContext, reviewed: Re
 
 export async function cancelLiveProposal(context: ProposalContext, proposalId: string) {
   assertWalletContext(context)
-  const { client, isLatest } = await buildAppClient(context)
-  const args = isLatest ? [BigInt(proposalId), 0n] : [BigInt(proposalId)]
+  const { client, approveArgCount } = await buildAppClient(context)
+  const args = approveArgCount > 1 ? [BigInt(proposalId), 0n] : [BigInt(proposalId)]
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   await (client.send as any).cancelProposal({ args, suppressLog: true })
   return fetchLiveProposal(context, proposalId)
@@ -912,19 +871,11 @@ export async function fetchSelfExecuteCapability(
 
   try {
     const { client, isLatest } = await buildAppClient(context)
-    const group = isLatest
-      ? // eslint-disable-next-line @typescript-eslint/no-explicit-any
-        await readSignerGroup(client as any, groupId)
-      : // eslint-disable-next-line @typescript-eslint/no-explicit-any
-        await (client as any).getSignerGroup({ args: [groupId] })
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const group = await readSignerGroup(client as any, groupId)
     if (!group) return null
-    const isMember = Boolean(
-      isLatest
-        ? // eslint-disable-next-line @typescript-eslint/no-explicit-any
-          await readIsMember(client as any, groupId, context.activeAddress)
-        : // eslint-disable-next-line @typescript-eslint/no-explicit-any
-          await (client as any).isMember({ args: [groupId, context.activeAddress] }),
-    )
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const isMember = await readIsMember(client as any, groupId, context.activeAddress)
     const groupActive = group.active !== 0n
     const canSelfExecute =
       isLatest && isMember && groupActive && group.threshold === 1n && (group.allowedActions & requiredActions) === requiredActions
@@ -960,7 +911,7 @@ export async function proposeLiveTransactionGroup(
 ): Promise<ProposeTransactionGroupResult> {
   assertWalletContext(context)
   assertExpiryRounds(params.expiryRounds)
-  const { client, isLatest } = await buildAppClient(context)
+  const { client, clientVersion, isLatest } = await buildAppClient(context)
   const executeNow = Boolean(params.executeNow)
 
   if (executeNow && !isLatest) {
@@ -974,7 +925,7 @@ export async function proposeLiveTransactionGroup(
   const result = await (client.send as any).proposeTransactionGroup({
     args: {
       groupId: params.groupId,
-      payload: params.payload,
+      payload: payloadForVersion(params.payload, clientVersion),
       expiryRound,
       execute: executeNow,
       ensureBudgetValue: executeNow ? EXECUTION_ENSURE_BUDGET : 0n,
@@ -1005,7 +956,7 @@ export async function prepareTransactionGroupSignature(
 ): Promise<PrepareTransactionGroupSignatureResult> {
   assertWalletContext(context)
   assertExpiryRounds(params.expiryRounds)
-  const { client } = await buildAppClient(context)
+  const { client, clientVersion } = await buildAppClient(context)
 
   const status = (await context.algodClient.status().do()) as unknown as Record<string, unknown>
   const expiryRound = getCurrentRound(status) + params.expiryRounds
@@ -1014,7 +965,7 @@ export async function prepareTransactionGroupSignature(
   const built = await (client.createTransaction as any).proposeTransactionGroup({
     args: {
       groupId: params.groupId,
-      payload: params.payload,
+      payload: payloadForVersion(params.payload, clientVersion),
       expiryRound,
       execute: false,
       ensureBudgetValue: 0n,
@@ -1037,21 +988,16 @@ export async function executeLiveProposal(
   lifecycle?: ExecuteProposalLifecycle,
 ): Promise<ExecuteProposalResult> {
   assertWalletContext(context)
-  const { client, isLatest } = await buildAppClient(context)
+  const { client, approveArgCount } = await buildAppClient(context)
   const proposalIdValue = BigInt(proposalId)
-  const contractProposal = (
-    isLatest
-      ? // eslint-disable-next-line @typescript-eslint/no-explicit-any
-        await readProposal(client as any, proposalIdValue)
-      : // eslint-disable-next-line @typescript-eslint/no-explicit-any
-        await (client as any).getProposal({ args: [proposalIdValue] })
-  ) as ContractProposal | undefined
-  if (!contractProposal) {
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  if (!(await readProposal(client as any, proposalIdValue))) {
     throw new Error(tr('service.errors.proposalNotFound', { id: proposalId }))
   }
+  const takesBudget = approveArgCount > 1
   const submissionParams = {
-    method: isLatest ? METHOD_EXECUTE_PROPOSAL_LATEST : METHOD_EXECUTE_PROPOSAL,
-    args: isLatest ? [proposalIdValue, EXECUTION_ENSURE_BUDGET] : [proposalIdValue],
+    method: takesBudget ? METHOD_EXECUTE_PROPOSAL_WITH_BUDGET : METHOD_EXECUTE_PROPOSAL,
+    args: takesBudget ? [proposalIdValue, EXECUTION_ENSURE_BUDGET] : [proposalIdValue],
     maxFee: EXECUTION_CALL_FEE,
     // Population adds exactly the boxes, accounts and apps the execution touches. Don't add
     // references by hand: one wrong entry wastes a slot that a full migration batch needs.

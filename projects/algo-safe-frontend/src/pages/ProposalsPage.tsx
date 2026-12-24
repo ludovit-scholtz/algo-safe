@@ -6,13 +6,14 @@ import { useProposals, useApproveProposal, useExecuteProposal } from '../hooks'
 import { approveErrorKey } from '../services/proposalStatus'
 import { ProposalRow } from '../components/ProposalRow'
 import { Card } from '../components/ui/Card'
+import { Skeleton } from '../components/ui/Skeleton'
 import { StatCard } from '../components/ui/StatCard'
 
 export function ProposalsPage() {
   const { t } = useTranslation('proposals')
   const { enqueueSnackbar } = useSnackbar()
   const safeId = useSafeId()
-  const { data: proposals } = useProposals()
+  const { data: proposals, isError, isLoading } = useProposals()
   const approve = useApproveProposal()
   const execute = useExecuteProposal()
 
@@ -52,6 +53,12 @@ export function ProposalsPage() {
     <div className="space-y-6">
       <h1 className="text-3xl font-bold text-on-surface">{t('list.title')}</h1>
 
+      {isError && (
+        <div role="alert" className="rounded-md border border-error/40 bg-error/10 p-4 text-sm text-error">
+          {t('list.loadFailed')}
+        </div>
+      )}
+
       {/* Stat cards */}
       <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
         <StatCard label={t('list.readyToExecute')} value={actionRequired.length} />
@@ -66,11 +73,12 @@ export function ProposalsPage() {
       {section(t('list.completed'), completed)}
 
       {/* Empty state */}
-      {ps.length === 0 && (
+      {proposals?.length === 0 && (
         <div className="rounded-md border border-outline-variant bg-surface-container p-10 text-center text-sm text-on-surface-variant">
           {t('list.empty')}
         </div>
       )}
+      {isLoading && <Skeleton className="h-48 w-full" />}
     </div>
   )
 }

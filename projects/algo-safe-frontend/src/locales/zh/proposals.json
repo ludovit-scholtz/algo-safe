@@ -17,7 +17,8 @@
     "avgConsensus": "平均共识度",
     "awaitingOtherSigners": "等待其他签名者",
     "completed": "已完成",
-    "empty": "未找到提案。"
+    "empty": "未找到提案。",
+    "loadFailed": "无法加载提案。请检查连接并重新加载页面。"
   },
   "row": {
     "consensus": "共识 {{approvals}}/{{threshold}}",
@@ -189,7 +190,8 @@
       "connectWallet": "签署提案操作前请先连接钱包。",
       "proposeExecuteRequiresLatest": "一次调用完成提议并执行需要最新版本的保险库合约。",
       "expiryOutOfRange": "有效期必须介于 1 和 {{max}} 轮之间。",
-      "txIdUnknown": "无法确定已提交的执行交易 ID。"
+      "txIdUnknown": "无法确定已提交的执行交易 ID。",
+      "senderUnsupported": "此保险库的合约版本只能从保险库自身发送。"
     },
     "none": "无",
     "actions": {

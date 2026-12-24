@@ -4,7 +4,8 @@ import algosdk from 'algosdk'
 import i18n from '../i18n/instance'
 import { resolveAssetMetadata } from '../lib/assetMetadata'
 import en from '../locales/en/proposals.json'
-import { addMissingSender, deriveAdminChangePresentation, mapEnvelopeTxLine } from './algoSafeProposals'
+import { addMissingSender, payloadForVersion } from '../lib/payloadLayout'
+import { deriveAdminChangePresentation, mapEnvelopeTxLine } from './algoSafeProposals'
 
 const MEMBER = algosdk.getApplicationAddress(2).toString()
 
@@ -187,4 +188,25 @@ const changeTypes = Object.entries(algoSafe).filter(([name]) => name.startsWith(
 it.each(changeTypes)('has its own complete text for %s', async (_name, changeType) => {
   const { title, description } = await present({ changeType })
   expect(title + description).not.toMatch(/service\.|{{/)
+})
+
+describe('payloadForVersion', () => {
+  const SENDERLESS = '5e990dc32389d1e858570d22be22b068b646dcd8823dcc154ce95c5042b2b50c' // v1.2.0
+  const other = algosdk.generateAccount().addr.toString()
+  const payment = (sender: string) =>
+    algoSafe.toSafeTxnTuple(
+      algoSafe.createPaymentSafeTxn({ sender, receiver: other, amount: 5n, hasClose: 0n, closeRemainderTo: algoSafe.ZERO_ADDR, note: 'n' }),
+    )
+
+  it('leaves out the sender only for contracts before v1.5.0', () => {
+    const entry = payment(algoSafe.ZERO_ADDR)
+    expect(payloadForVersion([entry], algoSafe.LATEST_CONTRACT_HASH)).toEqual([entry])
+    const [converted] = payloadForVersion([entry], SENDERLESS) as [bigint, Uint8Array][]
+    expect(converted[1].length).toBe(entry[1].length - 32)
+    expect(addMissingSender(converted)).toEqual(entry)
+  })
+
+  it('refuses another sender, which those contracts would ignore', () => {
+    expect(() => payloadForVersion([payment(other)], SENDERLESS)).toThrow()
+  })
 })
